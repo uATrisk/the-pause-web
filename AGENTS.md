@@ -28,12 +28,13 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Stack (decided, do not swap)
 - Next.js 16 App Router, TypeScript strict, npm.
-- Homepage: its own CSS, no Tailwind. All other screens: Tailwind CSS and shadcn/ui.
+- Public pages in app/(site): the homepage's own CSS, no Tailwind. Booking and staff screens in app/(app): Tailwind CSS and shadcn/ui.
 - Added in later steps: Neon Postgres (Singapore) with Drizzle and `pg`, Better Auth (patients log in with a one-time email code), Razorpay, Resend, Vitest.
 - Hosting: Vercel, functions in Singapore (`sin1`).
 
 ## Structure
 - `app/(site)` and `app/(app)` each have their own root layout, so their styles never mix. There is no `app/layout.tsx`.
+- Public page content: content/site.ts
 - Use Server Components by default. Add client code only where interaction needs it.
 - Money is stored as whole paise. Times are stored in UTC and shown in Asia/Kolkata.
 

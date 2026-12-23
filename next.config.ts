@@ -30,6 +30,9 @@ const nextConfig: NextConfig = {
   turbopack: {
     rules: {
       "*.css": {
+        condition: {
+          path: /app\/\(app\)\/.*\.css$/,
+        },
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",
       },

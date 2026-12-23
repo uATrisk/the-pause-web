@@ -73,8 +73,9 @@ test("public site / loads cleanly without Tailwind and with security headers", a
   expect(response!.status()).toBe(200);
   assertSecurityHeaders(response!.headers());
 
-  await expect(page.getByRole("heading", { name: "The Pause" })).toBeVisible();
-  await expect(page.getByText("Website in progress")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: /A space to\s+feel heard\./i })
+  ).toBeVisible();
 
   const robotsMeta = page.locator('meta[name="robots"]');
   await expect(robotsMeta).toHaveAttribute("content", /noindex/i);
@@ -85,12 +86,16 @@ test("public site / loads cleanly without Tailwind and with security headers", a
     const hasTwVar = getComputedStyle(document.documentElement)
       .getPropertyValue("--primary")
       .trim();
-    return { bodyMargin, stylesheetCount, hasTwVar };
+    const inkVar = getComputedStyle(document.documentElement)
+      .getPropertyValue("--ink")
+      .trim();
+    return { bodyMargin, stylesheetCount, hasTwVar, inkVar };
   });
 
-  expect(hasTailwind.stylesheetCount).toBe(0);
+  expect(hasTailwind.stylesheetCount).toBeGreaterThan(0);
   expect(hasTailwind.hasTwVar).toBe("");
-  expect(hasTailwind.bodyMargin).toBe("8px");
+  expect(hasTailwind.inkVar.toLowerCase()).toBe("#102949");
+  expect(hasTailwind.bodyMargin).toBe("0px");
 
   issues.assertClean();
 });
