@@ -102,7 +102,7 @@ export default function FeesPage() {
           className="sp-band-yellow"
           aria-labelledby="good-to-know-title"
         >
-          <div className="wrap sp-band-grid">
+          <div className="wrap sp-band-grid sp-band-grid-center">
             <div className="sp-band-lead">
               <h2 id="good-to-know-title">Good to know</h2>
             </div>

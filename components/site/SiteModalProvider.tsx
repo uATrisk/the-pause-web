@@ -194,10 +194,6 @@ export function SiteModalProvider({ children }: { children: ReactNode }) {
               <a className="outline" href={CLINIC_PHONE_HREF}>
                 Call {CLINIC_PHONE_DISPLAY}
               </a>
-              <small>
-                WhatsApp opens with a draft you can edit before sending. You can
-                keep personal details for your session.
-              </small>
             </>
           )}
           {modalState?.kind === "contact" && (
@@ -234,10 +230,6 @@ export function SiteModalProvider({ children }: { children: ReactNode }) {
                   </a>
                 </div>
               </div>
-              <small>
-                WhatsApp opens with a draft you can edit before sending. You can
-                keep personal details for your session.
-              </small>
             </>
           )}
           {modalState?.kind === "art" && (
