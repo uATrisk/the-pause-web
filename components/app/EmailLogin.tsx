@@ -10,9 +10,9 @@ const RESEND_SECONDS = 30;
 const OFFLINE = "We could not reach The Pause. Check your internet and try again.";
 
 function sendError(status?: number) {
-  return status === 429
-    ? "Too many codes were asked for. Please wait a while, then try again."
-    : "We could not send the code. Check the address and try again.";
+  if (status === 429) return "Too many codes were asked for. Please wait a while, then try again.";
+  if (status === 400) return "We could not send the code. Check the address and try again.";
+  return "We could not send the code. This is a problem on our side. Please try again later, or call the clinic.";
 }
 
 function codeError(code?: string, status?: number) {

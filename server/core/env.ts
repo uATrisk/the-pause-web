@@ -3,7 +3,15 @@ import "server-only";
 const onVercel = () => Boolean(process.env.VERCEL);
 
 export function appUrl() {
-  return (process.env.BETTER_AUTH_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const url = process.env.BETTER_AUTH_URL || (vercel ? `https://${vercel}` : "http://localhost:3000");
+  return url.replace(/\/$/, "");
+}
+
+/** This project's own addresses on Vercel. Login works from each of them. */
+export function ownVercelUrls() {
+  return [process.env.VERCEL_PROJECT_PRODUCTION_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_URL]
+    .filter(Boolean).map((host) => `https://${host}`);
 }
 
 /** Online sessions stay hidden until the video service passes its privacy check. */

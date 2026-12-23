@@ -514,6 +514,32 @@ describe("emails, reminders and limits", () => {
   });
 });
 
+it("login codes: works on this project's Vercel addresses, and says so when the email fails", async () => {
+  vi.stubEnv("BETTER_AUTH_SECRET", "a-test-secret-of-at-least-32-characters");
+  vi.stubEnv("BETTER_AUTH_URL", "");
+  vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "pause.example.app");
+  vi.stubEnv("VERCEL_URL", "pause-abc.example.app");
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const { getAuth } = await import("@/server/auth");
+  const ask = async () => (await getAuth().handler(new Request(
+    "https://pause.example.app/api/auth/email-otp/send-verification-otp",
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "login@example.com", type: "sign-in" }),
+    },
+  ))).status;
+  // Better Auth skips its address check in tests, so look at the list it uses.
+  expect(getAuth().options).toMatchObject({
+    baseURL: "https://pause.example.app",
+    trustedOrigins: ["https://pause.example.app", "https://pause-abc.example.app"],
+  });
+  expect(await ask()).toBe(200);
+  vi.stubEnv("RESEND_API_KEY", "key");
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 403 })));
+  expect(await ask()).toBe(503);
+});
+
 it("settling an unknown order is refused", async () => {
   await expect(settle("nope", "p")).rejects.toEqual(code("NOT_FOUND"));
   expect(await db.select().from(intake)).toHaveLength(0);

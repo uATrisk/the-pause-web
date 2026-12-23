@@ -29,7 +29,11 @@ async function deliver(message: Message) {
     }),
     signal: AbortSignal.timeout(10_000),
   });
-  if (!response.ok) throw new Error(`Email service answered ${response.status}`);
+  if (!response.ok) {
+    // 401: wrong key. 403: without an own domain, only the Resend account's own address gets email.
+    console.error(`[resend] answered ${response.status}`);
+    throw new Error(`Email service answered ${response.status}`);
+  }
 }
 
 export async function sendLoginCode(email: string, code: string) {
