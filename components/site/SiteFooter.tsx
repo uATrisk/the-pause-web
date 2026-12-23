@@ -1,6 +1,12 @@
 import Link from "next/link";
-import { CLINIC_PHONE_DISPLAY, CLINIC_PHONE_HREF } from "@/content/site";
+import {
+  CLINIC_MAPS_HREF,
+  CLINIC_PHONE_DISPLAY,
+  CLINIC_PHONE_HREF,
+  CLINIC_STREET_ADDRESS,
+} from "@/content/site";
 import { BookButton } from "./BookButton";
+import { LabelIcon } from "./LabelIcon";
 
 export function SiteFooter() {
   return (
@@ -12,6 +18,20 @@ export function SiteFooter() {
             The Pause
           </Link>
           <p>Center for Mental Health &amp; Psychological Care</p>
+          <div className="footer-location">
+            <LabelIcon kind="location" />
+            <div>
+              <p className="footer-address">{CLINIC_STREET_ADDRESS}</p>
+              <a
+                className="maps-link"
+                href={CLINIC_MAPS_HREF}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Open in Google Maps
+              </a>
+            </div>
+          </div>
         </div>
         <a href={CLINIC_PHONE_HREF}>{CLINIC_PHONE_DISPLAY}</a>
         <BookButton className="contact">Book a session</BookButton>

@@ -129,6 +129,13 @@ export function SiteSymbols() {
         />
         <circle cx="62" cy="52" r="3.4" fill="currentColor" />
       </symbol>
+      <symbol id="pin" viewBox="0 0 100 100">
+        <path
+          strokeWidth="5.6"
+          d="M50 85Q27 59 27 40C27 25 37 16 50 16C63 16 73 25 73 40Q73 59 50 85Z"
+        />
+        <circle cx="50" cy="40" r="10" strokeWidth="5.2" />
+      </symbol>
     </svg>
   );
 }

@@ -12,12 +12,15 @@ import {
   type SyntheticEvent,
 } from "react";
 import {
+  CLINIC_MAPS_HREF,
   CLINIC_PHONE_DISPLAY,
   CLINIC_PHONE_HREF,
+  CLINIC_STREET_ADDRESS,
   WHATSAPP_BOOK_DRAFT,
   WHATSAPP_CONTACT_DRAFT,
   getWhatsAppHref,
 } from "@/content/site";
+import { LabelIcon } from "./LabelIcon";
 
 type ModalState =
   | { kind: "book" }
@@ -217,6 +220,20 @@ export function SiteModalProvider({ children }: { children: ReactNode }) {
               <a className="outline" href={CLINIC_PHONE_HREF}>
                 Call {CLINIC_PHONE_DISPLAY}
               </a>
+              <div className="modal-location">
+                <LabelIcon kind="location" />
+                <div>
+                  <p className="modal-address">{CLINIC_STREET_ADDRESS}</p>
+                  <a
+                    className="maps-link"
+                    href={CLINIC_MAPS_HREF}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Open in Google Maps
+                  </a>
+                </div>
+              </div>
               <small>
                 WhatsApp opens with a draft you can edit before sending. You can
                 keep personal details for your session.

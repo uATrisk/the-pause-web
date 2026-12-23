@@ -5,7 +5,8 @@ export type LabelIconKind =
   | "registration"
   | "evening-availability"
   | "how-to-pay"
-  | "cancellation";
+  | "cancellation"
+  | "location";
 
 const LABEL_SYMBOLS: Record<LabelIconKind, string> = {
   where: "#window",
@@ -15,6 +16,7 @@ const LABEL_SYMBOLS: Record<LabelIconKind, string> = {
   "evening-availability": "#moon",
   "how-to-pay": "#rupee",
   cancellation: "#door",
+  location: "#pin",
 };
 
 interface LabelIconProps {

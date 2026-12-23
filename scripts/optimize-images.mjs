@@ -15,40 +15,51 @@ const IMAGE_TARGETS = [
   { file: "valley.webp", widths: [640, 1080, 1440], quality: 84 },
 ];
 
-async function generateHeardMask() {
+async function generateHeardAssets() {
   const inputPath = path.join(SOURCE_DIR, "heard.webp");
-  const outPath = path.join(OUTPUT_DIR, "heard-mask.webp");
 
   const { data, info } = await sharp(inputPath)
     .grayscale()
     .raw()
     .toBuffer({ resolveWithObject: true });
 
-  // Invert dark-ink-on-white into white-ink-on-pure-black so Safari does not
-  // need CSS filter: invert(1) inside an SVG luminance mask.
-  // Clamp faint compression residue near white (original >= 248 -> 0) and
-  // deep ink (original <= 16 -> 255) for spotless edges with no rectangle tint.
-  const inverted = Buffer.alloc(info.width * info.height);
-  for (let i = 0; i < inverted.length; i++) {
-    const src = data[i];
-    if (src >= 248) {
-      inverted[i] = 0;
-    } else if (src <= 16) {
-      inverted[i] = 255;
-    } else {
-      inverted[i] = Math.round(((248 - src) / (248 - 16)) * 255);
-    }
+  // Pure invert ONLY: preserve every single grey tone (0..255 -> 255..0) with
+  // zero thresholding, sharpening, tracing, or contrast adjustment.
+  const invertedGray = Buffer.alloc(info.width * info.height);
+  for (let i = 0; i < invertedGray.length; i++) {
+    invertedGray[i] = 255 - data[i];
   }
 
-  const outInfo = await sharp(inverted, {
+  // Pure inverted grayscale luminance mask (full 1350x450, lossless).
+  const maskOut = path.join(OUTPUT_DIR, "heard-mask.webp");
+  const maskInfo = await sharp(invertedGray, {
     raw: { width: info.width, height: info.height, channels: 1 },
   })
-    .webp({ quality: 92, effort: 6, nearLossless: false })
-    .toFile(outPath);
-
-  const kb = (outInfo.size / 1024).toFixed(1);
+    .webp({ lossless: true, effort: 6 })
+    .toFile(maskOut);
   console.log(
-    `Generated public/home/heard-mask.webp (${outInfo.width}x${outInfo.height}, ${kb} KB)`
+    `Generated public/home/heard-mask.webp (${maskInfo.width}x${maskInfo.height}, ${(maskInfo.size / 1024).toFixed(1)} KB, lossless)`
+  );
+
+  // Also bake the exact theme brush ink (#164baa) with pure inverted grayscale
+  // as alpha (1:1 dry-brush marks, rough edges, and faded underline tail).
+  // RGB = (22, 75, 170). Lossless keeps every single dry-brush tone intact.
+  const rgba = Buffer.alloc(info.width * info.height * 4);
+  for (let i = 0; i < invertedGray.length; i++) {
+    const o = i * 4;
+    rgba[o] = 0x16;
+    rgba[o + 1] = 0x4b;
+    rgba[o + 2] = 0xaa;
+    rgba[o + 3] = invertedGray[i];
+  }
+  const brushOut = path.join(OUTPUT_DIR, "heard-brush.webp");
+  const brushInfo = await sharp(rgba, {
+    raw: { width: info.width, height: info.height, channels: 4 },
+  })
+    .webp({ alphaQuality: 100, quality: 92, effort: 6 })
+    .toFile(brushOut);
+  console.log(
+    `Generated public/home/heard-brush.webp (${brushInfo.width}x${brushInfo.height}, ${(brushInfo.size / 1024).toFixed(1)} KB)`
   );
 }
 
@@ -75,7 +86,7 @@ async function run() {
     }
   }
 
-  await generateHeardMask();
+  await generateHeardAssets();
 }
 
 run().catch((err) => {

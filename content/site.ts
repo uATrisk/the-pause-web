@@ -66,6 +66,9 @@ export interface SiteContent {
 export const CLINIC_PHONE_DISPLAY = "+91 95603 33537";
 export const CLINIC_PHONE_HREF = "tel:+919560333537";
 export const CLINIC_WHATSAPP_NUMBER = "919560333537";
+export const CLINIC_STREET_ADDRESS =
+  "Flat no. 26, Rehayashi Apartment, Pocket 7, Sector 12 Dwarka, New Delhi, Delhi 110078";
+export const CLINIC_MAPS_HREF = "https://maps.app.goo.gl/BBUp2wv6ypBtrQiw9";
 
 export const WHATSAPP_BOOK_DRAFT =
   "Hello The Pause, I’d like to book a session. Could you share available times and fees?";
@@ -77,7 +80,7 @@ export const siteContent: SiteContent = {
     phoneDisplay: CLINIC_PHONE_DISPLAY,
     phoneHref: CLINIC_PHONE_HREF,
     whatsappNumber: CLINIC_WHATSAPP_NUMBER,
-    streetAddress: unconfirmed,
+    streetAddress: confirmed(CLINIC_STREET_ADDRESS),
     eveningHours: unconfirmed,
   },
   services: [

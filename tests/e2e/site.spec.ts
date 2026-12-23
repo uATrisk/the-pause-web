@@ -376,16 +376,62 @@ test("all public text stays visible when JavaScript is disabled", async ({
   await context.close();
 });
 
-test("homepage lettering mask uses pre-inverted image with no CSS filter", async ({
+test("homepage lettering uses full dry-brush image with no SVG mask and plays once per visit", async ({
   page,
 }) => {
   await page.goto("/", { waitUntil: "networkidle" });
-  const maskImage = page.locator("#ink image");
-  await expect(maskImage).toHaveAttribute("href", "/home/heard-mask.webp");
-  const filterValue = await maskImage.evaluate(
-    (el) => getComputedStyle(el).filter
-  );
-  expect(filterValue).toBe("none");
+  const img = page.locator(".writing img.heard-final");
+  await expect(img).toHaveAttribute("src", "/home/heard-brush.webp");
+  await expect(page.locator("#ink")).toHaveCount(0);
+
+  // Wait for the writing to complete.
+  await expect(page.locator(".writing")).toHaveAttribute("data-writing", "done", {
+    timeout: 5000,
+  });
+
+  // Returning to Home via client-side nav should show finished lettering immediately.
+  await page
+    .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("link", { name: "Services" })
+    .click();
+  await expect(page).toHaveURL(/\/services$/);
+  await page
+    .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("link", { name: "Home" })
+    .click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator(".writing")).toHaveAttribute("data-writing", "done");
+});
+
+test("clinic address and Google Maps link appear in clinic section, footer and Get in touch modal", async ({
+  page,
+}) => {
+  const expectedAddress =
+    "Flat no. 26, Rehayashi Apartment, Pocket 7, Sector 12 Dwarka, New Delhi, Delhi 110078";
+  const expectedMaps = "https://maps.app.goo.gl/BBUp2wv6ypBtrQiw9";
+
+  await page.goto("/");
+  await expect(page.locator("#clinic")).toContainText(expectedAddress);
+  const clinicMaps = page.locator("#clinic a.maps-link");
+  await expect(clinicMaps).toHaveText("Open in Google Maps");
+  await expect(clinicMaps).toHaveAttribute("href", expectedMaps);
+  await expect(clinicMaps).toHaveAttribute("target", "_blank");
+  await expect(clinicMaps).toHaveAttribute("rel", "noopener noreferrer");
+
+  await expect(page.locator("footer")).toContainText(expectedAddress);
+  const footerMaps = page.locator("footer a.maps-link");
+  await expect(footerMaps).toHaveAttribute("href", expectedMaps);
+  await expect(footerMaps).toHaveAttribute("target", "_blank");
+  await expect(footerMaps).toHaveAttribute("rel", "noopener noreferrer");
+
+  await page.locator("header [data-contact]").click();
+  const dialog = page.locator("#modal");
+  await expect(dialog).toContainText(expectedAddress);
+  const modalMaps = dialog.locator("a.maps-link");
+  await expect(modalMaps).toHaveText("Open in Google Maps");
+  await expect(modalMaps).toHaveAttribute("href", expectedMaps);
+  await expect(modalMaps).toHaveAttribute("target", "_blank");
+  await expect(modalMaps).toHaveAttribute("rel", "noopener noreferrer");
 });
 
 test("no double separator lines on /team, /fees and /services", async ({
@@ -553,12 +599,17 @@ for (const route of PUBLIC_ROUTES) {
     page,
   }) => {
     await page.goto(route, { waitUntil: "networkidle" });
+    if (route === "/") {
+      await expect(page.locator(".writing")).toHaveAttribute("data-writing", "done", {
+        timeout: 5000,
+      });
+    }
     await page.evaluate(async () => {
       document.querySelectorAll(".reveal").forEach((el) => el.classList.add("in"));
       await document.fonts.ready;
     });
-    // Allow reveal opacity transitions to finish before measuring color contrast.
-    await page.waitForTimeout(600);
+    // Allow reveal and hero settle transitions to finish before measuring color contrast.
+    await page.waitForTimeout(route === "/" ? 1200 : 600);
     const results = await new AxeBuilder({ page }).analyze();
     const severe = results.violations.filter(
       (v) => v.impact === "serious" || v.impact === "critical"
