@@ -1,0 +1,136 @@
+PAGE METADATA
+────────────────────────────
+title  ·  The Pause — Mental Health & Psychological Care
+meta  ·  Find a place to talk at The Pause. Explore what’s on your mind, see the clinic, or get in touch to arrange a first session.
+
+SHARED
+────────────────────────────
+a  ·  Skip to main content
+href  ·  #support
+aria-label  ·  Close
+
+HOME
+────────────────────────────
+aria-label  ·  The Pause
+h1  ·  A space to feel heard.
+p  ·  Personalised therapy and psychological care for whatever’s on your mind.
+button  ·  Book a session
+button  ·  Take a minute
+aria-label  ·  Art on our wall
+aria-label  ·  Enlarge the flower print
+alt  ·  Orange flowers growing from a cobalt blue silhouette
+aria-label  ·  Enlarge the lake painting
+alt  ·  A watercolour of a person sitting beneath a pine tree by a blue mountain lake
+aria-label  ·  Enlarge the sun print
+alt  ·  An orange sun rising above blue waves
+
+NAVIGATION
+────────────────────────────
+a  ·  The Pause
+href  ·  #home
+aria-label  ·  Main navigation
+a  ·  Home
+href  ·  #home
+a  ·  How we help
+href  ·  #support
+a  ·  Our clinic
+href  ·  #clinic
+a  ·  FAQs
+href  ·  #faq
+button  ·  Get in touch
+aria-label  ·  Open menu
+Control or note  ·  Close menu
+
+QUIET MINUTE
+────────────────────────────
+h2  ·  One quiet minute
+p  ·  Give yourself a moment to settle.
+button  ·  End early
+button  ·  Sound off
+aria-label  ·  Choose a landscape and soundscape
+aria-label  ·  Meadow
+aria-label  ·  Shore
+aria-label  ·  Forest
+Control or note  ·  Sound on
+Control or note  ·  Audio unavailable
+Control or note  ·  Back to The Pause
+0 seconds  ·  Give yourself a moment to settle.
+12 seconds  ·  Notice a small detail in the distance.
+24 seconds  ·  Let your shoulders rest.
+36 seconds  ·  Listen for a sound nearby.
+48 seconds  ·  Take these last few seconds for yourself.
+60 seconds  ·  Your minute is complete.
+
+SUPPORT
+────────────────────────────
+h2  ·  What’s on your mind?
+p  ·  Choose a topic to see how you might put what you’re feeling into words.
+alt  ·  A tangled thread loosens as two people talk.
+summary  ·  Stress & anxiety
+blockquote  ·  “Even when I’m trying to rest, my mind is making a list of everything that could go wrong.”
+p  ·  You might start with the last time you felt that pressure and how it affected the rest of your day.
+button  ·  Book a session
+summary  ·  Low mood
+blockquote  ·  “Even the things I look forward to have started to feel like work.”
+p  ·  You can talk about changes you’ve noticed in your energy, sleep or interest in the people around you.
+button  ·  Book a session
+summary  ·  Relationships
+blockquote  ·  “We keep having the same argument and I want to understand why.”
+p  ·  Think of one conversation that felt difficult. What did you wish the other person understood?
+button  ·  Book a session
+summary  ·  Life changes
+blockquote  ·  “I wanted this change, but I’m finding it harder than I expected.”
+p  ·  A move, a loss or a new responsibility can change how you see yourself. There’s room to talk about what you miss and what you want next.
+button  ·  Book a session
+
+CLINIC
+────────────────────────────
+alt  ·  The Pause sign above the reception desk
+alt  ·  The olive sofa and armchair in the clinic’s consultation room
+h2  ·  Inside The Pause
+p  ·  These are the rooms where we meet. Some people arrive with a question they’ve had for years. Others want to talk about something that happened this morning.
+p  ·  Either is a good place to start.
+button  ·  Talk to the clinic
+
+FAQ
+────────────────────────────
+h2  ·  Before your first session
+summary  ·  How do I book an appointment?
+p  ·  Choose “Book a session” and call or message the clinic. Let us know a day or time that works for you. The clinic will confirm your appointment directly.
+button  ·  Book a session
+summary  ·  What if I don’t know what to say?
+p  ·  “I’m not sure where to start” is enough. Bring questions, jot down a few thoughts beforehand, or begin with how today has been.
+summary  ·  What does a session cost?
+p  ·  Ask the clinic for current fees, the session length and the available appointment formats before choosing a time.
+button  ·  Ask about fees
+summary  ·  What do I need to share when booking?
+p  ·  Your preferred day and time are enough to start the conversation. You can save personal details for your appointment and ask your clinician how confidentiality works.
+
+FOOTER
+────────────────────────────
+a  ·  The Pause
+href  ·  #home
+p  ·  Center for Mental Health & Psychological Care
+a  ·  +91 95603 33537
+href  ·  tel:+919560333537
+button  ·  Book a session
+
+BOOKING
+────────────────────────────
+Heading  ·  Book a session
+Body  ·  Ask the clinic about available times and fees. Your appointment is confirmed directly by the clinic.
+WhatsApp draft  ·  Hello The Pause, I’d like to book a session. Could you share available times and fees?
+
+CONTACT
+────────────────────────────
+Heading  ·  Get in touch
+Body  ·  Call or message The Pause with questions about our care, location or appointment options.
+WhatsApp draft  ·  Hello The Pause, I have a question about your clinic.
+
+BOTH DIALOGS
+────────────────────────────
+Control or note  ·  Message on WhatsApp
+Control or note  ·  Call +91 95603 33537
+Control or note  ·  WhatsApp opens with a draft you can edit before sending. You can keep personal details for your session.
+Control or note  ·  https://wa.me/919560333537?text=
+Control or note  ·  tel:+919560333537

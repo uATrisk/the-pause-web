@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img"><title>rain</title><defs><filter id="pencil" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+ <feTurbulence type="fractalNoise" baseFrequency=".42" numOctaves="3" seed="34" result="speck"/>
+ <feDisplacementMap in="SourceGraphic" in2="speck" scale="3.5" xChannelSelector="R" yChannelSelector="G"/>
+</filter></defs><g filter="url(#pencil)"><g color="#0b203b" fill="none" stroke="currentColor" stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M25 51C9 50 9 31 27 29C31 13 56 11 62 28Q78 21 79 37C94 40 88 54 77 54Q46 50 25 51Z" fill="currentColor"/>
+ <path stroke-width="4.7" d="m29 60-5 7m20-7-9 14m22-13-4 7m17-6-10 16M48 76l-4 6m35-18-4 6"/>
+</g></g></svg>

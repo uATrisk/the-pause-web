@@ -1,0 +1,608 @@
+[
+  {
+    "section": "Page metadata",
+    "element": "title",
+    "text": "The Pause — Mental Health & Psychological Care",
+    "source": "index.html line 7"
+  },
+  {
+    "section": "Page metadata",
+    "element": "meta",
+    "text": "Find a place to talk at The Pause. Explore what’s on your mind, see the clinic, or get in touch to arrange a first session.",
+    "source": "index.html line 8"
+  },
+  {
+    "section": "Shared",
+    "element": "a",
+    "text": "Skip to main content",
+    "source": "index.html line 19"
+  },
+  {
+    "section": "Shared",
+    "element": "href",
+    "text": "#support",
+    "source": "index.html line 19"
+  },
+  {
+    "section": "Home",
+    "element": "aria-label",
+    "text": "The Pause",
+    "source": "index.html line 47"
+  },
+  {
+    "section": "Navigation",
+    "element": "a",
+    "text": "The Pause",
+    "source": "index.html line 55"
+  },
+  {
+    "section": "Navigation",
+    "element": "href",
+    "text": "#home",
+    "source": "index.html line 55"
+  },
+  {
+    "section": "Navigation",
+    "element": "aria-label",
+    "text": "Main navigation",
+    "source": "index.html line 56"
+  },
+  {
+    "section": "Navigation",
+    "element": "a",
+    "text": "Home",
+    "source": "index.html line 57"
+  },
+  {
+    "section": "Navigation",
+    "element": "href",
+    "text": "#home",
+    "source": "index.html line 57"
+  },
+  {
+    "section": "Navigation",
+    "element": "a",
+    "text": "How we help",
+    "source": "index.html line 58"
+  },
+  {
+    "section": "Navigation",
+    "element": "href",
+    "text": "#support",
+    "source": "index.html line 58"
+  },
+  {
+    "section": "Navigation",
+    "element": "a",
+    "text": "Our clinic",
+    "source": "index.html line 59"
+  },
+  {
+    "section": "Navigation",
+    "element": "href",
+    "text": "#clinic",
+    "source": "index.html line 59"
+  },
+  {
+    "section": "Navigation",
+    "element": "a",
+    "text": "FAQs",
+    "source": "index.html line 60"
+  },
+  {
+    "section": "Navigation",
+    "element": "href",
+    "text": "#faq",
+    "source": "index.html line 60"
+  },
+  {
+    "section": "Navigation",
+    "element": "button",
+    "text": "Get in touch",
+    "source": "index.html line 62"
+  },
+  {
+    "section": "Navigation",
+    "element": "aria-label",
+    "text": "Open menu",
+    "source": "index.html line 63"
+  },
+  {
+    "section": "Home",
+    "element": "h1",
+    "text": "A space to feel heard.",
+    "source": "index.html line 68"
+  },
+  {
+    "section": "Home",
+    "element": "p",
+    "text": "Personalised therapy and psychological care for whatever’s on your mind.",
+    "source": "index.html line 77"
+  },
+  {
+    "section": "Home",
+    "element": "button",
+    "text": "Book a session",
+    "source": "index.html line 79"
+  },
+  {
+    "section": "Home",
+    "element": "button",
+    "text": "Take a minute",
+    "source": "index.html line 80"
+  },
+  {
+    "section": "Home",
+    "element": "aria-label",
+    "text": "Art on our wall",
+    "source": "index.html line 83"
+  },
+  {
+    "section": "Home",
+    "element": "aria-label",
+    "text": "Enlarge the flower print",
+    "source": "index.html line 84"
+  },
+  {
+    "section": "Home",
+    "element": "alt",
+    "text": "Orange flowers growing from a cobalt blue silhouette",
+    "source": "index.html line 84"
+  },
+  {
+    "section": "Home",
+    "element": "aria-label",
+    "text": "Enlarge the lake painting",
+    "source": "index.html line 85"
+  },
+  {
+    "section": "Home",
+    "element": "alt",
+    "text": "A watercolour of a person sitting beneath a pine tree by a blue mountain lake",
+    "source": "index.html line 85"
+  },
+  {
+    "section": "Home",
+    "element": "aria-label",
+    "text": "Enlarge the sun print",
+    "source": "index.html line 86"
+  },
+  {
+    "section": "Home",
+    "element": "alt",
+    "text": "An orange sun rising above blue waves",
+    "source": "index.html line 86"
+  },
+  {
+    "section": "Quiet minute",
+    "element": "h2",
+    "text": "One quiet minute",
+    "source": "index.html line 91"
+  },
+  {
+    "section": "Quiet minute",
+    "element": "p",
+    "text": "Give yourself a moment to settle.",
+    "source": "index.html line 93"
+  },
+  {
+    "section": "Quiet minute",
+    "element": "button",
+    "text": "End early",
+    "source": "index.html line 94"
+  },
+  {
+    "section": "Quiet minute",
+    "element": "button",
+    "text": "Sound off",
+    "source": "index.html line 97"
+  },
+  {
+    "section": "Quiet minute",
+    "element": "aria-label",
+    "text": "Choose a landscape and soundscape",
+    "source": "index.html line 98"
+  },
+  {
+    "section": "Quiet minute",
+    "element": "aria-label",
+    "text": "Meadow",
+    "source": "index.html line 99"
+  },
+  {
+    "section": "Quiet minute",
+    "element": "aria-label",
+    "text": "Shore",
+    "source": "index.html line 100"
+  },
+  {
+    "section": "Quiet minute",
+    "element": "aria-label",
+    "text": "Forest",
+    "source": "index.html line 101"
+  },
+  {
+    "section": "Support",
+    "element": "h2",
+    "text": "What’s on your mind?",
+    "source": "index.html line 107"
+  },
+  {
+    "section": "Support",
+    "element": "p",
+    "text": "Choose a topic to see how you might put what you’re feeling into words.",
+    "source": "index.html line 108"
+  },
+  {
+    "section": "Support",
+    "element": "alt",
+    "text": "A tangled thread loosens as two people talk.",
+    "source": "index.html line 109"
+  },
+  {
+    "section": "Support",
+    "element": "summary",
+    "text": "Stress & anxiety",
+    "source": "index.html line 111"
+  },
+  {
+    "section": "Support",
+    "element": "blockquote",
+    "text": "“Even when I’m trying to rest, my mind is making a list of everything that could go wrong.”",
+    "source": "index.html line 111"
+  },
+  {
+    "section": "Support",
+    "element": "p",
+    "text": "You might start with the last time you felt that pressure and how it affected the rest of your day.",
+    "source": "index.html line 111"
+  },
+  {
+    "section": "Support",
+    "element": "button",
+    "text": "Book a session",
+    "source": "index.html line 111"
+  },
+  {
+    "section": "Support",
+    "element": "summary",
+    "text": "Low mood",
+    "source": "index.html line 112"
+  },
+  {
+    "section": "Support",
+    "element": "blockquote",
+    "text": "“Even the things I look forward to have started to feel like work.”",
+    "source": "index.html line 112"
+  },
+  {
+    "section": "Support",
+    "element": "p",
+    "text": "You can talk about changes you’ve noticed in your energy, sleep or interest in the people around you.",
+    "source": "index.html line 112"
+  },
+  {
+    "section": "Support",
+    "element": "button",
+    "text": "Book a session",
+    "source": "index.html line 112"
+  },
+  {
+    "section": "Support",
+    "element": "summary",
+    "text": "Relationships",
+    "source": "index.html line 113"
+  },
+  {
+    "section": "Support",
+    "element": "blockquote",
+    "text": "“We keep having the same argument and I want to understand why.”",
+    "source": "index.html line 113"
+  },
+  {
+    "section": "Support",
+    "element": "p",
+    "text": "Think of one conversation that felt difficult. What did you wish the other person understood?",
+    "source": "index.html line 113"
+  },
+  {
+    "section": "Support",
+    "element": "button",
+    "text": "Book a session",
+    "source": "index.html line 113"
+  },
+  {
+    "section": "Support",
+    "element": "summary",
+    "text": "Life changes",
+    "source": "index.html line 114"
+  },
+  {
+    "section": "Support",
+    "element": "blockquote",
+    "text": "“I wanted this change, but I’m finding it harder than I expected.”",
+    "source": "index.html line 114"
+  },
+  {
+    "section": "Support",
+    "element": "p",
+    "text": "A move, a loss or a new responsibility can change how you see yourself. There’s room to talk about what you miss and what you want next.",
+    "source": "index.html line 114"
+  },
+  {
+    "section": "Support",
+    "element": "button",
+    "text": "Book a session",
+    "source": "index.html line 114"
+  },
+  {
+    "section": "Clinic",
+    "element": "alt",
+    "text": "The Pause sign above the reception desk",
+    "source": "index.html line 121"
+  },
+  {
+    "section": "Clinic",
+    "element": "alt",
+    "text": "The olive sofa and armchair in the clinic’s consultation room",
+    "source": "index.html line 122"
+  },
+  {
+    "section": "Clinic",
+    "element": "h2",
+    "text": "Inside The Pause",
+    "source": "index.html line 124"
+  },
+  {
+    "section": "Clinic",
+    "element": "p",
+    "text": "These are the rooms where we meet. Some people arrive with a question they’ve had for years. Others want to talk about something that happened this morning.",
+    "source": "index.html line 125"
+  },
+  {
+    "section": "Clinic",
+    "element": "p",
+    "text": "Either is a good place to start.",
+    "source": "index.html line 125"
+  },
+  {
+    "section": "Clinic",
+    "element": "button",
+    "text": "Talk to the clinic",
+    "source": "index.html line 126"
+  },
+  {
+    "section": "Faq",
+    "element": "h2",
+    "text": "Before your first session",
+    "source": "index.html line 131"
+  },
+  {
+    "section": "Faq",
+    "element": "summary",
+    "text": "How do I book an appointment?",
+    "source": "index.html line 133"
+  },
+  {
+    "section": "Faq",
+    "element": "p",
+    "text": "Choose “Book a session” and call or message the clinic. Let us know a day or time that works for you. The clinic will confirm your appointment directly.",
+    "source": "index.html line 133"
+  },
+  {
+    "section": "Faq",
+    "element": "button",
+    "text": "Book a session",
+    "source": "index.html line 133"
+  },
+  {
+    "section": "Faq",
+    "element": "summary",
+    "text": "What if I don’t know what to say?",
+    "source": "index.html line 134"
+  },
+  {
+    "section": "Faq",
+    "element": "p",
+    "text": "“I’m not sure where to start” is enough. Bring questions, jot down a few thoughts beforehand, or begin with how today has been.",
+    "source": "index.html line 134"
+  },
+  {
+    "section": "Faq",
+    "element": "summary",
+    "text": "What does a session cost?",
+    "source": "index.html line 135"
+  },
+  {
+    "section": "Faq",
+    "element": "p",
+    "text": "Ask the clinic for current fees, the session length and the available appointment formats before choosing a time.",
+    "source": "index.html line 135"
+  },
+  {
+    "section": "Faq",
+    "element": "button",
+    "text": "Ask about fees",
+    "source": "index.html line 135"
+  },
+  {
+    "section": "Faq",
+    "element": "summary",
+    "text": "What do I need to share when booking?",
+    "source": "index.html line 136"
+  },
+  {
+    "section": "Faq",
+    "element": "p",
+    "text": "Your preferred day and time are enough to start the conversation. You can save personal details for your appointment and ask your clinician how confidentiality works.",
+    "source": "index.html line 136"
+  },
+  {
+    "section": "Footer",
+    "element": "a",
+    "text": "The Pause",
+    "source": "index.html line 143"
+  },
+  {
+    "section": "Footer",
+    "element": "href",
+    "text": "#home",
+    "source": "index.html line 143"
+  },
+  {
+    "section": "Footer",
+    "element": "p",
+    "text": "Center for Mental Health & Psychological Care",
+    "source": "index.html line 143"
+  },
+  {
+    "section": "Footer",
+    "element": "a",
+    "text": "+91 95603 33537",
+    "source": "index.html line 144"
+  },
+  {
+    "section": "Footer",
+    "element": "href",
+    "text": "tel:+919560333537",
+    "source": "index.html line 144"
+  },
+  {
+    "section": "Footer",
+    "element": "button",
+    "text": "Book a session",
+    "source": "index.html line 144"
+  },
+  {
+    "section": "Shared",
+    "element": "aria-label",
+    "text": "Close",
+    "source": "index.html line 147"
+  },
+  {
+    "section": "Booking",
+    "element": "Heading",
+    "text": "Book a session",
+    "source": "page.js line 21"
+  },
+  {
+    "section": "Booking",
+    "element": "Body",
+    "text": "Ask the clinic about available times and fees. Your appointment is confirmed directly by the clinic.",
+    "source": "page.js line 21"
+  },
+  {
+    "section": "Booking",
+    "element": "WhatsApp draft",
+    "text": "Hello The Pause, I’d like to book a session. Could you share available times and fees?",
+    "source": "page.js line 20"
+  },
+  {
+    "section": "Contact",
+    "element": "Heading",
+    "text": "Get in touch",
+    "source": "page.js line 21"
+  },
+  {
+    "section": "Contact",
+    "element": "Body",
+    "text": "Call or message The Pause with questions about our care, location or appointment options.",
+    "source": "page.js line 21"
+  },
+  {
+    "section": "Contact",
+    "element": "WhatsApp draft",
+    "text": "Hello The Pause, I have a question about your clinic.",
+    "source": "page.js line 20"
+  },
+  {
+    "section": "Both dialogs",
+    "element": "Control or note",
+    "text": "Message on WhatsApp",
+    "source": "page.js line 21"
+  },
+  {
+    "section": "Both dialogs",
+    "element": "Control or note",
+    "text": "Call +91 95603 33537",
+    "source": "page.js line 21"
+  },
+  {
+    "section": "Both dialogs",
+    "element": "Control or note",
+    "text": "WhatsApp opens with a draft you can edit before sending. You can keep personal details for your session.",
+    "source": "page.js line 21"
+  },
+  {
+    "section": "Both dialogs",
+    "element": "Control or note",
+    "text": "https://wa.me/919560333537?text=",
+    "source": "page.js line 21"
+  },
+  {
+    "section": "Both dialogs",
+    "element": "Control or note",
+    "text": "tel:+919560333537",
+    "source": "page.js line 21"
+  },
+  {
+    "section": "Quiet minute",
+    "element": "Control or note",
+    "text": "Sound on",
+    "source": "page.js line 32"
+  },
+  {
+    "section": "Quiet minute",
+    "element": "Control or note",
+    "text": "Audio unavailable",
+    "source": "page.js line 36"
+  },
+  {
+    "section": "Quiet minute",
+    "element": "Control or note",
+    "text": "Back to The Pause",
+    "source": "page.js line 68"
+  },
+  {
+    "section": "Navigation",
+    "element": "Control or note",
+    "text": "Close menu",
+    "source": "page.js line 6"
+  },
+  {
+    "section": "Quiet minute",
+    "element": "0 seconds",
+    "text": "Give yourself a moment to settle.",
+    "source": "page.js line 60"
+  },
+  {
+    "section": "Quiet minute",
+    "element": "12 seconds",
+    "text": "Notice a small detail in the distance.",
+    "source": "page.js line 60"
+  },
+  {
+    "section": "Quiet minute",
+    "element": "24 seconds",
+    "text": "Let your shoulders rest.",
+    "source": "page.js line 60"
+  },
+  {
+    "section": "Quiet minute",
+    "element": "36 seconds",
+    "text": "Listen for a sound nearby.",
+    "source": "page.js line 60"
+  },
+  {
+    "section": "Quiet minute",
+    "element": "48 seconds",
+    "text": "Take these last few seconds for yourself.",
+    "source": "page.js line 60"
+  },
+  {
+    "section": "Quiet minute",
+    "element": "60 seconds",
+    "text": "Your minute is complete.",
+    "source": "page.js line 60"
+  }
+]

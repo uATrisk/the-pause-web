@@ -1,0 +1,102 @@
+﻿Area,Element,Text or destination,Website source
+Page metadata,title,The Pause — Mental Health & Psychological Care,index.html line 7
+Page metadata,meta,"Find a place to talk at The Pause. Explore what’s on your mind, see the clinic, or get in touch to arrange a first session.",index.html line 8
+Shared,a,Skip to main content,index.html line 19
+Shared,href,#support,index.html line 19
+Home,aria-label,The Pause,index.html line 47
+Navigation,a,The Pause,index.html line 55
+Navigation,href,#home,index.html line 55
+Navigation,aria-label,Main navigation,index.html line 56
+Navigation,a,Home,index.html line 57
+Navigation,href,#home,index.html line 57
+Navigation,a,How we help,index.html line 58
+Navigation,href,#support,index.html line 58
+Navigation,a,Our clinic,index.html line 59
+Navigation,href,#clinic,index.html line 59
+Navigation,a,FAQs,index.html line 60
+Navigation,href,#faq,index.html line 60
+Navigation,button,Get in touch,index.html line 62
+Navigation,aria-label,Open menu,index.html line 63
+Home,h1,A space to feel heard.,index.html line 68
+Home,p,Personalised therapy and psychological care for whatever’s on your mind.,index.html line 77
+Home,button,Book a session,index.html line 79
+Home,button,Take a minute,index.html line 80
+Home,aria-label,Art on our wall,index.html line 83
+Home,aria-label,Enlarge the flower print,index.html line 84
+Home,alt,Orange flowers growing from a cobalt blue silhouette,index.html line 84
+Home,aria-label,Enlarge the lake painting,index.html line 85
+Home,alt,A watercolour of a person sitting beneath a pine tree by a blue mountain lake,index.html line 85
+Home,aria-label,Enlarge the sun print,index.html line 86
+Home,alt,An orange sun rising above blue waves,index.html line 86
+Quiet minute,h2,One quiet minute,index.html line 91
+Quiet minute,p,Give yourself a moment to settle.,index.html line 93
+Quiet minute,button,End early,index.html line 94
+Quiet minute,button,Sound off,index.html line 97
+Quiet minute,aria-label,Choose a landscape and soundscape,index.html line 98
+Quiet minute,aria-label,Meadow,index.html line 99
+Quiet minute,aria-label,Shore,index.html line 100
+Quiet minute,aria-label,Forest,index.html line 101
+Support,h2,What’s on your mind?,index.html line 107
+Support,p,Choose a topic to see how you might put what you’re feeling into words.,index.html line 108
+Support,alt,A tangled thread loosens as two people talk.,index.html line 109
+Support,summary,Stress & anxiety,index.html line 111
+Support,blockquote,"“Even when I’m trying to rest, my mind is making a list of everything that could go wrong.”",index.html line 111
+Support,p,You might start with the last time you felt that pressure and how it affected the rest of your day.,index.html line 111
+Support,button,Book a session,index.html line 111
+Support,summary,Low mood,index.html line 112
+Support,blockquote,“Even the things I look forward to have started to feel like work.”,index.html line 112
+Support,p,"You can talk about changes you’ve noticed in your energy, sleep or interest in the people around you.",index.html line 112
+Support,button,Book a session,index.html line 112
+Support,summary,Relationships,index.html line 113
+Support,blockquote,“We keep having the same argument and I want to understand why.”,index.html line 113
+Support,p,Think of one conversation that felt difficult. What did you wish the other person understood?,index.html line 113
+Support,button,Book a session,index.html line 113
+Support,summary,Life changes,index.html line 114
+Support,blockquote,"“I wanted this change, but I’m finding it harder than I expected.”",index.html line 114
+Support,p,"A move, a loss or a new responsibility can change how you see yourself. There’s room to talk about what you miss and what you want next.",index.html line 114
+Support,button,Book a session,index.html line 114
+Clinic,alt,The Pause sign above the reception desk,index.html line 121
+Clinic,alt,The olive sofa and armchair in the clinic’s consultation room,index.html line 122
+Clinic,h2,Inside The Pause,index.html line 124
+Clinic,p,These are the rooms where we meet. Some people arrive with a question they’ve had for years. Others want to talk about something that happened this morning.,index.html line 125
+Clinic,p,Either is a good place to start.,index.html line 125
+Clinic,button,Talk to the clinic,index.html line 126
+Faq,h2,Before your first session,index.html line 131
+Faq,summary,How do I book an appointment?,index.html line 133
+Faq,p,Choose “Book a session” and call or message the clinic. Let us know a day or time that works for you. The clinic will confirm your appointment directly.,index.html line 133
+Faq,button,Book a session,index.html line 133
+Faq,summary,What if I don’t know what to say?,index.html line 134
+Faq,p,"“I’m not sure where to start” is enough. Bring questions, jot down a few thoughts beforehand, or begin with how today has been.",index.html line 134
+Faq,summary,What does a session cost?,index.html line 135
+Faq,p,"Ask the clinic for current fees, the session length and the available appointment formats before choosing a time.",index.html line 135
+Faq,button,Ask about fees,index.html line 135
+Faq,summary,What do I need to share when booking?,index.html line 136
+Faq,p,Your preferred day and time are enough to start the conversation. You can save personal details for your appointment and ask your clinician how confidentiality works.,index.html line 136
+Footer,a,The Pause,index.html line 143
+Footer,href,#home,index.html line 143
+Footer,p,Center for Mental Health & Psychological Care,index.html line 143
+Footer,a,+91 95603 33537,index.html line 144
+Footer,href,tel:+919560333537,index.html line 144
+Footer,button,Book a session,index.html line 144
+Shared,aria-label,Close,index.html line 147
+Booking,Heading,Book a session,page.js line 21
+Booking,Body,Ask the clinic about available times and fees. Your appointment is confirmed directly by the clinic.,page.js line 21
+Booking,WhatsApp draft,"Hello The Pause, I’d like to book a session. Could you share available times and fees?",page.js line 20
+Contact,Heading,Get in touch,page.js line 21
+Contact,Body,"Call or message The Pause with questions about our care, location or appointment options.",page.js line 21
+Contact,WhatsApp draft,"Hello The Pause, I have a question about your clinic.",page.js line 20
+Both dialogs,Control or note,Message on WhatsApp,page.js line 21
+Both dialogs,Control or note,Call +91 95603 33537,page.js line 21
+Both dialogs,Control or note,WhatsApp opens with a draft you can edit before sending. You can keep personal details for your session.,page.js line 21
+Both dialogs,Control or note,https://wa.me/919560333537?text=,page.js line 21
+Both dialogs,Control or note,tel:+919560333537,page.js line 21
+Quiet minute,Control or note,Sound on,page.js line 32
+Quiet minute,Control or note,Audio unavailable,page.js line 36
+Quiet minute,Control or note,Back to The Pause,page.js line 68
+Navigation,Control or note,Close menu,page.js line 6
+Quiet minute,0 seconds,Give yourself a moment to settle.,page.js line 60
+Quiet minute,12 seconds,Notice a small detail in the distance.,page.js line 60
+Quiet minute,24 seconds,Let your shoulders rest.,page.js line 60
+Quiet minute,36 seconds,Listen for a sound nearby.,page.js line 60
+Quiet minute,48 seconds,Take these last few seconds for yourself.,page.js line 60
+Quiet minute,60 seconds,Your minute is complete.,page.js line 60

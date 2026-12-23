@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img"><title>tangle</title><defs><filter id="pencil" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+ <feTurbulence type="fractalNoise" baseFrequency=".42" numOctaves="3" seed="34" result="speck"/>
+ <feDisplacementMap in="SourceGraphic" in2="speck" scale="3.5" xChannelSelector="R" yChannelSelector="G"/>
+</filter></defs><g filter="url(#pencil)"><g color="#0b203b" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M4 67C16 58 27 83 53 68S82 34 65 28S23 41 24 60S68 90 70 57S55 4 38 29S8 74 40 67S92 31 68 23S13 47 28 66S92 52 76 42S31 12 31 40S46 89 60 64S68 10 39 34S21 83 51 68S84 30 57 37S30 58 39 61S62 60 61 44S30 51 46 51C62 51 74 71 96 52"/>
+</g></g></svg>

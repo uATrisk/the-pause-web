@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img"><title>song</title><defs><filter id="pencil" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+ <feTurbulence type="fractalNoise" baseFrequency=".42" numOctaves="3" seed="34" result="speck"/>
+ <feDisplacementMap in="SourceGraphic" in2="speck" scale="3.5" xChannelSelector="R" yChannelSelector="G"/>
+</filter></defs><g filter="url(#pencil)"><g color="#0b203b" fill="none" stroke="currentColor" stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round">
+ <path fill="currentColor" d="M8 69L15 59Q17 23 34 28Q42 29 43 37L48 40L42 42Q43 69 19 65Z M54 40L60 36Q63 23 76 29Q85 32 86 56L94 67L82 64Q60 71 60 42Z"/>
+ <path d="M26 65L25 73M32 64V72M72 64V72M78 63L79 72M8 76Q43 70 92 73"/>
+ <g stroke="#ffa374"><path d="M20 52Q28 54 34 44M69 43Q70 51 80 52M36 35v.6M68 35v.6"/></g>
+</g></g></svg>

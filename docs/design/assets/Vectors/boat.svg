@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img"><title>boat</title><defs><filter id="pencil" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+ <feTurbulence type="fractalNoise" baseFrequency=".42" numOctaves="3" seed="34" result="speck"/>
+ <feDisplacementMap in="SourceGraphic" in2="speck" scale="3.5" xChannelSelector="R" yChannelSelector="G"/>
+</filter></defs><g filter="url(#pencil)"><g color="#0b203b" fill="none" stroke="currentColor" stroke-width="2.55" stroke-linecap="round" stroke-linejoin="round">
+ <path fill="currentColor" d="M9 51L41 56L87 48L74 65L25 67Z"/>
+ <path d="M46 48L48 11L23 48ZM54 23L55 47L78 43Z" stroke-width="3.8"/>
+ <path d="M13 77Q20 81 29 75Q40 82 49 75Q59 81 68 74Q79 80 86 73M32 86Q39 90 48 84Q57 90 67 84"/>
+</g></g></svg>
