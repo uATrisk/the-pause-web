@@ -29,9 +29,9 @@ button svg,.solid svg{width:1.24em;height:1.24em;fill:none;stroke:currentColor;s
 header,nav,.logo,.contact,.actions,.solid,.outline,.minute,.foot-controls,.sound,.scenes,.wave,footer .wrap{display:flex;align-items:center}
 header,.foot-controls{justify-content:space-between;margin-inline:var(--side);z-index:20}
 header{padding-top:clamp(25px,3.8vh,54px);position:relative;z-index:20}
-.logo{gap:.35em;font:400 clamp(1.85rem,2.29vw,2.9rem)/1 Fraunces,Georgia,serif;letter-spacing:-.065em;white-space:nowrap;width:fit-content}
+.logo{font:400 clamp(1.85rem,2.29vw,2.9rem)/1 Fraunces,Georgia,serif;letter-spacing:-.065em;white-space:nowrap;width:fit-content}
 .mark{width:.66em;height:.84em;border-radius:.025em;display:inline-block;flex:none;background:linear-gradient(90deg,currentColor 38%,transparent 38% 62%,currentColor 62%)}
-.logo .mark{height:.84em;width:.66em;color:#5584a8}
+.logo img{height:1.02em;width:auto;display:block;margin-left:-.1em}
 nav{position:absolute;left:50%;transform:translateX(-50%);gap:clamp(28px,3.2vw,64px)}
 nav a,header .contact,.actions,dialog button,dialog a{font-weight:700}
 nav a{position:relative;white-space:nowrap;padding:.35em 0;font-size:clamp(.95rem,1.18vw,1.18rem);letter-spacing:-.022em}
@@ -408,7 +408,6 @@ dialog:has(.art-view) .close,.close:hover,.skip:focus{
 @media(max-width:760px){nav{background-color:var(--paper);background-image:var(--paper-cream);background-size:512px 512px}}
 footer,.solid,header .contact{background-color:var(--ink);background-image:var(--paper-dark);background-size:512px 512px}
 footer{color:#fffaf0}
-footer .mark{color:#a2cdec}
 .minute span{position:relative}
 .minute:hover span{background:var(--ink);color:#fffefa;border-color:var(--ink)}
 #support{background-color:#fff0a5;background-image:var(--paper-yellow);background-size:512px 512px;--line:#152c5061;position:relative}

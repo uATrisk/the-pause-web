@@ -54,7 +54,7 @@ export default function TeamPage() {
                   style={{ backgroundColor: member.paperColour }}
                   aria-label={`${member.name} photo to be confirmed`}
                 >
-                  <i className="mark" aria-hidden="true" />
+                  <img src="/brand/symbol-navy.svg" alt="" width={348} height={512} />
                 </div>
                 <div className="sp-team-body">
                   <h2>{member.name}</h2>

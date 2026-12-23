@@ -18,9 +18,6 @@ export const metadata: Metadata = {
   title: "The Pause — Mental Health & Psychological Care",
   description:
     "Find a place to talk at The Pause. Explore what’s on your mind, see the clinic, or get in touch to arrange a first session.",
-  icons: {
-    icon: "/home/mark.svg",
-  },
   robots: defaultRobots,
 };
 

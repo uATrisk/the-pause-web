@@ -7,6 +7,7 @@ import {
 } from "@/content/site";
 import { BookButton } from "./BookButton";
 import { LabelIcon } from "./LabelIcon";
+import { Logo } from "./Logo";
 
 export function SiteFooter() {
   return (
@@ -14,8 +15,7 @@ export function SiteFooter() {
       <div className="wrap">
         <div>
           <Link className="logo" href="/">
-            <i className="mark" aria-hidden="true" />
-            The Pause
+            <Logo tone="on-navy" />
           </Link>
           <p>Center for Mental Health &amp; Psychological Care</p>
           <div className="footer-location">

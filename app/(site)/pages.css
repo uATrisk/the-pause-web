@@ -84,7 +84,7 @@
 .sp-team-tilt-2{transform:rotate(-1.1deg)}
 .sp-team-tilt-2:before{transform:rotate(-4deg)}
 .sp-team-row:hover .sp-team-portrait{transform:translateY(-2px) rotate(0deg)}
-.sp-team-portrait .mark{font-size:clamp(2.4rem,4vw,3.4rem);color:var(--ink)}
+.sp-team-portrait img{height:clamp(2.6rem,4.4vw,3.7rem);width:auto}
 .sp-team-body h2{font-size:clamp(1.9rem,3vw,2.85rem);letter-spacing:-.04em;line-height:1.1}
 .sp-team-summary{margin:1.35em 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 28px}
 .sp-team-summary dt{font-weight:700;font-size:.95rem;color:#3c5064;margin-bottom:.38em}

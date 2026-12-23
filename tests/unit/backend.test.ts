@@ -452,6 +452,18 @@ describe("Razorpay", () => {
     vi.stubEnv("VERCEL", "1");
     await expect(bookings.startBooking(ann, details(slotId))).rejects.toThrow("local computer");
   });
+
+  it("allows demo payments on Vercel, but never on a real site", async () => {
+    const slotId = await addSlot(48);
+    vi.stubEnv("PAYMENTS_MODE", "demo");
+    vi.stubEnv("VERCEL", "1");
+    for (const name of ["PAYMENTS_LIVE", "SITE_INDEXABLE"]) {
+      vi.stubEnv(name, "true");
+      await expect(bookings.startBooking(ann, details(slotId))).rejects.toThrow("only for a test site");
+      vi.stubEnv(name, "");
+    }
+    expect(await bookings.startBooking(ann, details(slotId))).toMatchObject({ provider: "mock", keyId: null });
+  });
 });
 
 describe("emails, reminders and limits", () => {

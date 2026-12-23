@@ -78,12 +78,3 @@ export function Sketch({ name, className = "size-10" }: { name: SketchName; clas
     </svg>
   );
 }
-
-export function PauseMark() {
-  return (
-    <svg viewBox="0 0 32 32" aria-hidden="true" className="size-8 shrink-0">
-      <rect width="32" height="32" rx="7" fill="#102949" />
-      <path fill="#faf8ed" d="M7 5h7v22H7zm11 0h7v22h-7z" />
-    </svg>
-  );
-}

@@ -34,3 +34,5 @@ Two values are fixed when the site is built, so rebuild after changing them:
 
 - `NEXT_PUBLIC_BOOKING_OPEN=true` shows "Book on this website" and "Log in", and opens `/book`. The browser tests need it.
 - `NEXT_PUBLIC_ONLINE_OPEN=true` makes Services and Fees say sessions are also online. `ONLINE_BOOKING_ENABLED=true` is what lets people book online sessions.
+
+`PAYMENTS_MODE=demo` is for an online test site: payments are pretend and every booking screen says so. It refuses to run with `PAYMENTS_LIVE=true` or `SITE_INDEXABLE=true`. Remove it once the clinic's Razorpay keys are in place.

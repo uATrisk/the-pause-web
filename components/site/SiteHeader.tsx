@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BOOKING_OPEN } from "@/lib/flags";
+import { Logo } from "./Logo";
 import { useSiteModal } from "./SiteModalProvider";
 
 const NAV_LINKS = [
@@ -59,8 +60,7 @@ export function SiteHeader({ className }: SiteHeaderProps) {
   return (
     <header className={className}>
       <Link className="logo" href="/">
-        <i className="mark" aria-hidden="true" />
-        The Pause
+        <Logo />
       </Link>
       <nav
         ref={navRef}

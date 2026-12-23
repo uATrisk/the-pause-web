@@ -11,11 +11,23 @@ export function onlineEnabled() {
   return process.env.ONLINE_BOOKING_ENABLED === "true";
 }
 
+/** An online test site: pretend payments, with a notice on every booking screen. */
+export function demoPayments() {
+  return process.env.PAYMENTS_MODE === "demo";
+}
+
 export type PaymentConfig =
   | { mode: "mock" }
   | { mode: "razorpay"; keyId: string; keySecret: string };
 
 export function paymentConfig(): PaymentConfig {
+  if (demoPayments()) {
+    // Never beside real payments, or on a site that people can find in search.
+    if (process.env.PAYMENTS_LIVE === "true" || process.env.SITE_INDEXABLE === "true") {
+      throw new Error("PAYMENTS_MODE=demo is only for a test site.");
+    }
+    return { mode: "mock" };
+  }
   if (process.env.PAYMENTS_MODE === "mock") {
     // Pretend payments confirm bookings for free, so never on a public site.
     if (onVercel()) throw new Error("PAYMENTS_MODE=mock is only for a local computer.");
