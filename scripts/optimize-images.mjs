@@ -15,6 +15,43 @@ const IMAGE_TARGETS = [
   { file: "valley.webp", widths: [640, 1080, 1440], quality: 84 },
 ];
 
+async function generateHeardMask() {
+  const inputPath = path.join(SOURCE_DIR, "heard.webp");
+  const outPath = path.join(OUTPUT_DIR, "heard-mask.webp");
+
+  const { data, info } = await sharp(inputPath)
+    .grayscale()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  // Invert dark-ink-on-white into white-ink-on-pure-black so Safari does not
+  // need CSS filter: invert(1) inside an SVG luminance mask.
+  // Clamp faint compression residue near white (original >= 248 -> 0) and
+  // deep ink (original <= 16 -> 255) for spotless edges with no rectangle tint.
+  const inverted = Buffer.alloc(info.width * info.height);
+  for (let i = 0; i < inverted.length; i++) {
+    const src = data[i];
+    if (src >= 248) {
+      inverted[i] = 0;
+    } else if (src <= 16) {
+      inverted[i] = 255;
+    } else {
+      inverted[i] = Math.round(((248 - src) / (248 - 16)) * 255);
+    }
+  }
+
+  const outInfo = await sharp(inverted, {
+    raw: { width: info.width, height: info.height, channels: 1 },
+  })
+    .webp({ quality: 92, effort: 6, nearLossless: false })
+    .toFile(outPath);
+
+  const kb = (outInfo.size / 1024).toFixed(1);
+  console.log(
+    `Generated public/home/heard-mask.webp (${outInfo.width}x${outInfo.height}, ${kb} KB)`
+  );
+}
+
 async function run() {
   await mkdir(OUTPUT_DIR, { recursive: true });
 
@@ -32,9 +69,13 @@ async function run() {
         .toFile(outPath);
 
       const kb = (info.size / 1024).toFixed(1);
-      console.log(`Generated public/home/${baseName}-${width}.webp (${info.width}x${info.height}, ${kb} KB)`);
+      console.log(
+        `Generated public/home/${baseName}-${width}.webp (${info.width}x${info.height}, ${kb} KB)`
+      );
     }
   }
+
+  await generateHeardMask();
 }
 
 run().catch((err) => {

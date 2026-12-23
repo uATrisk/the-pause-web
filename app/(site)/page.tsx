@@ -9,7 +9,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 
 export default function HomePage() {
   preload("/home/wall.webp", { as: "image" });
-  preload("/home/heard.webp", { as: "image" });
+  preload("/home/heard-mask.webp", { as: "image" });
 
   return (
     <>
@@ -38,10 +38,10 @@ export default function HomePage() {
                         style={{ maskType: "luminance" }}
                       >
                         <image
-                          href="/home/heard.webp"
+                          href="/home/heard-mask.webp"
                           width="960"
                           height="320"
-                          style={{ filter: "invert(1)" }}
+                          preserveAspectRatio="none"
                         />
                       </mask>
                       <g

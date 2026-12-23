@@ -306,7 +306,11 @@ test("reduced motion shows all homepage content immediately", async ({
 
 test("opening modal with mouse focuses heading without outline and keeps orange ring for keyboard Tab", async ({
   page,
+  browserName,
 }) => {
+  const prevFocusKey = browserName === "webkit" ? "Shift+Alt+Tab" : "Shift+Tab";
+  const nextFocusKey = browserName === "webkit" ? "Alt+Tab" : "Tab";
+
   await page.goto("/");
   await page.locator("main [data-book]").first().click();
 
@@ -323,7 +327,7 @@ test("opening modal with mouse focuses heading without outline and keeps orange 
   const closeBtn = dialog.locator(".close");
   await expect(closeBtn).not.toBeFocused();
 
-  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press(prevFocusKey);
   await expect(closeBtn).toBeFocused();
   const closeOutline = await closeBtn.evaluate((el) => ({
     style: getComputedStyle(el).outlineStyle,
@@ -332,8 +336,8 @@ test("opening modal with mouse focuses heading without outline and keeps orange 
   expect(closeOutline.style).toBe("solid");
   expect(closeOutline.color).toBe("rgb(170, 73, 10)");
 
-  // Forward Tab from heading reaches primary action with orange keyboard ring
-  await page.keyboard.press("Tab");
+  // Forward Tab from close reaches primary action with orange keyboard ring
+  await page.keyboard.press(nextFocusKey);
   await expect(dialog.locator('a[href^="https://wa.me/"]')).toBeFocused();
   const waOutline = await dialog.locator('a[href^="https://wa.me/"]').evaluate((el) => ({
     style: getComputedStyle(el).outlineStyle,
@@ -370,6 +374,88 @@ test("all public text stays visible when JavaScript is disabled", async ({
     expect(hiddenSections, `hidden sections without JS on ${route}`).toBe(0);
   }
   await context.close();
+});
+
+test("homepage lettering mask uses pre-inverted image with no CSS filter", async ({
+  page,
+}) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  const maskImage = page.locator("#ink image");
+  await expect(maskImage).toHaveAttribute("href", "/home/heard-mask.webp");
+  const filterValue = await maskImage.evaluate(
+    (el) => getComputedStyle(el).filter
+  );
+  expect(filterValue).toBe("none");
+});
+
+test("no double separator lines on /team, /fees and /services", async ({
+  page,
+}) => {
+  for (const width of [390, 1440] as const) {
+    await page.setViewportSize({ width, height: 900 });
+
+    await page.goto("/team");
+    const teamBorders = await page.evaluate(() => ({
+      introBottom: getComputedStyle(document.querySelector(".sp-intro")!)
+        .borderBottomWidth,
+      firstTop: getComputedStyle(
+        document.querySelector(".sp-team-row:first-child")!
+      ).borderTopWidth,
+      secondTop: getComputedStyle(
+        document.querySelector(".sp-team-row:nth-child(2)")!
+      ).borderTopWidth,
+      lastBottom: getComputedStyle(
+        document.querySelector(".sp-team-row:last-child")!
+      ).borderBottomWidth,
+    }));
+    expect(teamBorders, `/team borders at ${width}px`).toEqual({
+      introBottom: "0px",
+      firstTop: "0px",
+      secondTop: "1px",
+      lastBottom: "0px",
+    });
+
+    await page.goto("/fees");
+    const feesBorders = await page.evaluate(() => ({
+      introBottom: getComputedStyle(document.querySelector(".sp-intro")!)
+        .borderBottomWidth,
+      tableTop: getComputedStyle(document.querySelector(".sp-table")!)
+        .borderTopWidth,
+      lastRowBottom: getComputedStyle(
+        document.querySelector(".sp-table tbody tr:last-child")!
+      ).borderBottomWidth,
+      lastCellBottom: getComputedStyle(
+        document.querySelector(".sp-table tbody tr:last-child td:last-child")!
+      ).borderBottomWidth,
+    }));
+    expect(feesBorders, `/fees borders at ${width}px`).toEqual({
+      introBottom: "0px",
+      tableTop: "0px",
+      lastRowBottom: "0px",
+      lastCellBottom: "0px",
+    });
+
+    await page.goto("/services");
+    const servicesBorders = await page.evaluate(() => ({
+      introBottom: getComputedStyle(document.querySelector(".sp-intro")!)
+        .borderBottomWidth,
+      firstTop: getComputedStyle(
+        document.querySelector(".sp-service-row:first-child")!
+      ).borderTopWidth,
+      secondTop: getComputedStyle(
+        document.querySelector(".sp-service-row:nth-child(2)")!
+      ).borderTopWidth,
+      lastBottom: getComputedStyle(
+        document.querySelector(".sp-service-row:last-child")!
+      ).borderBottomWidth,
+    }));
+    expect(servicesBorders, `/services borders at ${width}px`).toEqual({
+      introBottom: "0px",
+      firstTop: "0px",
+      secondTop: "1px",
+      lastBottom: "0px",
+    });
+  }
 });
 
 for (const route of PUBLIC_ROUTES) {
