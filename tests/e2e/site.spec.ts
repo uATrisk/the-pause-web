@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const PUBLIC_ROUTES = ["/", "/services", "/team", "/fees"] as const;
-const VIEWPORT_WIDTHS = [320, 390, 768, 1024, 1440, 1920] as const;
+const VIEWPORT_WIDTHS = [320, 360, 390, 430, 768, 1024, 1440, 1920] as const;
 
 const EXPECTED_BOOK_WA =
   "https://wa.me/919560333537?text=" +
@@ -455,6 +455,96 @@ test("no double separator lines on /team, /fees and /services", async ({
       secondTop: "1px",
       lastBottom: "0px",
     });
+  }
+});
+
+test("label icons are consistent across pages, rows are centred, and closing sections are cream", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  await page.goto("/services");
+  const serviceIcons = await page.evaluate(() => {
+    const out: Array<{ label: string; href: string | null; diffY: number }> = [];
+    document.querySelectorAll(".sp-fact-row").forEach((row) => {
+      const dt = row.querySelector("dt")!;
+      const dd = row.querySelector("dd")!;
+      const use = dt.querySelector("use");
+      const dtRect = dt.getBoundingClientRect();
+      const ddRect = dd.getBoundingClientRect();
+      out.push({
+        label: dt.textContent?.trim() ?? "",
+        href: use?.getAttribute("href") ?? null,
+        diffY: Math.abs(
+          dtRect.top + dtRect.height / 2 - (ddRect.top + ddRect.height / 2)
+        ),
+      });
+    });
+    return out;
+  });
+  expect(serviceIcons.length).toBeGreaterThanOrEqual(6);
+  for (const item of serviceIcons) {
+    if (item.label === "Where") expect(item.href).toBe("#window");
+    if (item.label === "Session length") expect(item.href).toBe("#clock");
+    if (item.label === "Fee") expect(item.href).toBe("#rupee");
+    expect(item.diffY, `vertical center diff for ${item.label}`).toBeLessThanOrEqual(2);
+  }
+
+  // Last section before footer must be cream on /services, /team, /fees
+  for (const route of ["/services", "/team", "/fees"] as const) {
+    await page.goto(route);
+    const bandInfo = await page.evaluate(() => {
+      const sections = [...document.querySelectorAll("main > section")];
+      const last = sections[sections.length - 1];
+      const yellowCount = document.querySelectorAll(".sp-band-yellow").length;
+      const blueCount = document.querySelectorAll(".sp-band-blue").length;
+      return {
+        lastIsYellow: last.classList.contains("sp-band-yellow"),
+        lastIsBlue: last.classList.contains("sp-band-blue"),
+        yellowCount,
+        blueCount,
+      };
+    });
+    expect(bandInfo.lastIsYellow, `${route} last section yellow`).toBe(false);
+    expect(bandInfo.lastIsBlue, `${route} last section blue`).toBe(false);
+    expect(bandInfo.blueCount, `${route} blue band count`).toBe(0);
+    expect(bandInfo.yellowCount, `${route} yellow band count`).toBeLessThanOrEqual(
+      route === "/team" ? 0 : 1
+    );
+  }
+
+  // /team Fee icon matches /services Fee icon (#rupee)
+  await page.goto("/team");
+  await page.locator(".sp-team-details summary").first().click();
+  const teamFeeHref = await page
+    .locator(".sp-team-details")
+    .first()
+    .locator("dt", { hasText: "Fee" })
+    .locator("use")
+    .getAttribute("href");
+  expect(teamFeeHref).toBe("#rupee");
+});
+
+test("phone tap targets are at least 44px tall at 390px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator("#menu").click();
+  await page.waitForTimeout(260);
+  const heights = await page.evaluate(() => {
+    const els = [
+      document.querySelector("header .contact"),
+      document.querySelector("#menu"),
+      ...document.querySelectorAll("header nav a"),
+      ...document.querySelectorAll("footer nav.footer-links a"),
+      document.querySelector("footer a[href^='tel:']"),
+    ].filter((el): el is Element => el !== null);
+    return els.map((el) => ({
+      text: el.textContent?.trim() || el.id,
+      height: Math.round(el.getBoundingClientRect().height),
+    }));
+  });
+  for (const h of heights) {
+    expect(h.height, `tap target ${h.text}`).toBeGreaterThanOrEqual(44);
   }
 });
 

@@ -125,13 +125,6 @@ footer .contact:hover{background:var(--paper);color:var(--ink)}
 @keyframes modal-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(4px)}}
 @keyframes backdrop-in{from{opacity:0}to{opacity:1}}
 @keyframes backdrop-out{from{opacity:1}to{opacity:0}}
-@keyframes page-fade-out{from{opacity:1}to{opacity:0}}
-@keyframes page-fade-in{from{opacity:0}to{opacity:1}}
-::view-transition{pointer-events:none}
-::view-transition-group(root){animation:none}
-::view-transition-old(root),::view-transition-new(root){animation:none}
-::view-transition-old(.page-fade){animation:page-fade-out .16s ease both}
-::view-transition-new(.page-fade){animation:page-fade-in .2s ease both}
 dialog{width:min(92%,490px);max-height:90svh;padding:48px 36px 35px;background:var(--paper);border:none;color:var(--ink);border-radius:24px;box-shadow:0 24px 96px #16241f33}
 dialog[open]{animation:modal-in .25s var(--ease) both}
 dialog::backdrop{background:#101e185e;backdrop-filter:blur(8px)}
@@ -140,7 +133,7 @@ dialog.is-closing{animation:modal-out .16s ease both;pointer-events:none}
 dialog.is-closing::backdrop{animation:backdrop-out .16s ease both}
 dialog h2{font-size:2.6rem;letter-spacing:-.045em}
 dialog p{font-size:1rem;margin:1.3em 0 1.9em}
-.close{position:absolute;right:12px;top:12px;width:40px;height:40px;display:grid;place-items:center;border-radius:50%}
+.close{position:absolute;right:12px;top:12px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
 .close:hover{background:#e4e9e2}
 dialog a{width:100%;margin-top:12px;min-height:53px!important;font-size:1rem!important}
 dialog small{display:block;font-size:.88rem;color:#56625b;margin-top:22px;letter-spacing:0}
@@ -174,18 +167,18 @@ dialog small{display:block;font-size:.88rem;color:#56625b;margin-top:22px;letter
 @media(max-width:760px){
   :root{--side:6%}
   .wrap{width:88%}
-  header{padding-top:max(22px,env(safe-area-inset-top))}
-  header .contact{margin-left:auto;min-height:40px;padding-inline:1.12em;font-size:.9rem}
+  header{padding-top:max(18px,env(safe-area-inset-top))}
+  header .contact{margin-left:auto;min-height:44px;padding-inline:1.12em;font-size:.94rem}
   header .contact svg{display:none}
-  nav{display:none;gap:0;position:absolute;top:calc(100% + 12px);width:100%;padding:15px 23px;background:var(--paper);border-radius:18px;box-shadow:0 16px 35px #102e3426;left:0;transform:none;translate:0 -8px;opacity:0;transition:opacity .22s ease,translate .22s var(--ease),display .22s allow-discrete}
+  nav{display:none;gap:0;position:absolute;top:calc(100% + 12px);width:100%;padding:8px 22px;background:var(--paper);border-radius:18px;box-shadow:0 16px 35px #102e3426;left:0;transform:none;translate:0 -8px;opacity:0;transition:opacity .22s ease,translate .22s var(--ease),display .22s allow-discrete}
   nav.open{display:grid;opacity:1;translate:0 0}
   @starting-style{
     nav.open{opacity:0;translate:0 -8px}
   }
-  nav a{padding:13px 0;font-size:1.05rem}
+  nav a{display:flex;align-items:center;min-height:48px;padding:12px 0;font-size:1.05rem}
   nav a:not(:last-child){border-bottom:1px solid var(--line)}
   nav a:after{display:none}
-  #menu{display:grid;gap:6px;align-content:center;justify-content:end;width:44px;height:44px}
+  #menu{display:grid;gap:6px;align-content:center;justify-content:end;width:44px;height:44px;flex:none}
   #menu span{width:23px;height:1.75px;background:currentColor;transition:transform .3s var(--ease)}
   #menu[aria-expanded=true] span:first-child{transform:translateY(3.875px) rotate(45deg)}
   #menu[aria-expanded=true] span:last-child{transform:translateY(-3.875px) rotate(-45deg)}
@@ -198,6 +191,8 @@ dialog small{display:block;font-size:.88rem;color:#56625b;margin-top:22px;letter
   .windows{aspect-ratio:1.16;gap:14px}
   summary{gap:.95em}
   footer .wrap{flex-direction:column;align-items:start}
+  footer{padding-bottom:max(48px,calc(28px + env(safe-area-inset-bottom)))}
+  footer a[href^=tel]{display:inline-flex;align-items:center;min-height:44px}
   .foot-controls{bottom:max(29px,env(safe-area-inset-bottom))}
   .scenes{gap:11px}
   .scenes button{width:47px;height:43px;border-radius:9px}
@@ -223,8 +218,8 @@ dialog small{display:block;font-size:.88rem;color:#56625b;margin-top:22px;letter
 }
 @media(max-width:388px){
   .logo{font-size:1.48rem}
-  #menu{width:37px}
-  header .contact{font-size:.85rem}
+  #menu{width:44px}
+  header .contact{font-size:.88rem;padding-inline:.95em}
   .sound{font-size:.83rem}
   .scenes button{width:41px;height:39px}
 }
@@ -245,7 +240,6 @@ dialog small{display:block;font-size:.88rem;color:#56625b;margin-top:22px;letter
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition:none!important}
-  ::view-transition-old(*),::view-transition-new(*),::view-transition-group(*){animation-duration:0s!important;animation-delay:0s!important}
   .reveal{opacity:1!important;transform:none!important}
 }
 @media(min-width:601px){
@@ -353,28 +347,24 @@ dialog:has(.art-view) .close{top:-16px;right:-10px;background:var(--paper);box-s
 @media(max-width:370px){.actions{gap:11px}.actions .solid{padding-inline:.92em}}
 @media(max-width:340px){.logo{font-size:1.25rem}header .contact{font-size:.8rem}}
 
-/* One cotton paper stock across the coloured sections, menus and print borders, plus subtle limewash plaster on coloured bands. */
-:root{--stock:url(/home/grain.webp);--plaster:url(/home/plaster.webp);--paper:#fff}
-body,body:not(.still) .hero,.print,dialog,.windows figure,.stamp,#support,#faq,
+/* Pre-baked cotton paper and limewash plaster tiles — zero live background-blend-mode for fast Safari rendering. */
+:root{--paper-cream:url(/home/paper-cream.webp);--paper-yellow:url(/home/paper-yellow.webp);--paper-dark:url(/home/paper-dark.webp);--paper:#fcfbf6}
+body,body:not(.still) .hero,.print,dialog,.windows figure,#faq,
 dialog:has(.art-view) .close,.close:hover,.skip:focus{
- background-image:var(--stock);background-size:660px auto;background-blend-mode:multiply
+ background-color:var(--paper);background-image:var(--paper-cream);background-size:512px 512px
 }
-@media(max-width:760px){nav{background-image:var(--stock);background-size:560px auto}}
-footer,.solid,header .contact,.minute span{position:relative;isolation:isolate}
-footer:before,.solid:before,header .contact:before,.minute:hover span:before,.rest button:hover:before{
- content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;border-radius:inherit;
- background:var(--stock) center/630px auto;filter:invert(1) grayscale(1);mix-blend-mode:screen;opacity:.82
-}
-.rest button{position:relative;isolation:isolate}
+@media(max-width:760px){nav{background-color:var(--paper);background-image:var(--paper-cream);background-size:512px 512px}}
+footer,.solid,header .contact{background-color:var(--ink);background-image:var(--paper-dark);background-size:512px 512px}
 footer{color:#fffaf0}
 footer .mark{color:#a2cdec}
-#support{background-color:#fff0a5;background-image:var(--plaster),var(--stock);background-size:512px 512px,660px auto;background-blend-mode:multiply;--line:#152c5061}
+.minute span{position:relative}
+.minute:hover span{background:var(--ink);color:#fffefa;border-color:var(--ink)}
+#support{background-color:#fff0a5;background-image:var(--paper-yellow);background-size:512px 512px;--line:#152c5061}
 #support .lead p,#support .inside p{color:#283952}
 #support .wrap{padding-block:clamp(62px,6.25vw,114px);align-items:start}
 .conversation{display:block;width:84%;max-width:25rem;margin:1.9em 0 0;mix-blend-mode:multiply;height:auto}
-#support .lead{mix-blend-mode:multiply}
 .topics{align-self:center;width:100%}
-.stamp{display:block;flex:none;width:3.1em;aspect-ratio:1;transform:rotate(var(--tilt));background-color:var(--colour);box-shadow:0 1px 2px #0f173a22;transition:transform .5s var(--ease)}
+.stamp{display:block;flex:none;width:3.1em;aspect-ratio:1;transform:rotate(var(--tilt));background-color:var(--colour);box-shadow:0 1px 2px #0f173a22,0 4px 10px -4px #0f173a1f;transition:transform .22s var(--ease)}
 .topics details:first-child{--colour:#ff90be;--tilt:-4deg}
 .topics details:nth-child(2){--colour:#76ccff;--tilt:3deg}
 .topics details:nth-child(3){--colour:#ff945b;--tilt:-3deg}
@@ -382,9 +372,8 @@ footer .mark{color:#a2cdec}
 summary:hover .stamp,details[open] .stamp{transform:rotate(0) scale(1.05)}
 .topics summary{padding:.72em 0;letter-spacing:-.038em;font-weight:700;-webkit-text-stroke:0}
 .topics .inside{padding-bottom:2rem}
-#clinic{position:relative;isolation:isolate;background:#c9e1f5 url(/home/wall.webp) center/cover}
-#clinic:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background:var(--plaster) 0 0/512px 512px repeat;mix-blend-mode:multiply;opacity:.45}
-#clinic .wrap{position:relative;z-index:1}
+#clinic{background:#c9e1f5 url(/home/wall.webp) center/cover}
+.windows{gap:1%;align-items:center;aspect-ratio:1.2}
 .windows figure{transition:transform .18s var(--ease),box-shadow .18s ease}
 .windows figure:hover{transform:translateY(-2px)}
 .windows{gap:1%;align-items:center;aspect-ratio:1.2}
@@ -416,8 +405,8 @@ summary:hover .stamp,details[open] .stamp{transform:rotate(0) scale(1.05)}
 
 /* Footer links and emergency notice (approved addition) */
 footer .footer-meta{margin-top:clamp(28px,3.2vw,48px);padding-top:clamp(20px,2.2vw,28px);border-top:1px solid #fffaf033;display:flex;flex-direction:column;align-items:flex-start;gap:16px}
-footer nav.footer-links{position:static;left:auto;top:auto;transform:none;translate:0 0;opacity:1;visibility:visible;pointer-events:auto;transition:none;display:flex;flex-wrap:wrap;gap:10px 26px;width:auto;padding:0;background:none;box-shadow:none;border-radius:0;animation:none}
-footer nav.footer-links a{padding:.2em 0;font-size:.95rem;font-weight:400;border-bottom:0;text-decoration:underline;text-decoration-color:#fffaf052;text-underline-offset:4px}
+footer nav.footer-links{position:static;left:auto;top:auto;transform:none;translate:0 0;opacity:1;visibility:visible;pointer-events:auto;transition:none;display:flex;flex-wrap:wrap;gap:0 24px;width:auto;padding:0;background:none;box-shadow:none;border-radius:0;animation:none}
+footer nav.footer-links a{display:inline-flex;align-items:center;min-height:44px;padding:.2em 0;font-size:.98rem;font-weight:400;border-bottom:0;text-decoration:underline;text-decoration-color:#fffaf052;text-underline-offset:4px}
 footer nav.footer-links a:after{display:none}
 footer nav.footer-links a:hover,footer nav.footer-links a:focus-visible{text-decoration-color:#fffaf0}
 footer .footer-safety{margin-top:0;opacity:1;color:#fffaf0;font-size:.95rem;line-height:1.6;max-width:52em}

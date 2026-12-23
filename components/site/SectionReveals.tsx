@@ -9,7 +9,7 @@ const REVEAL_SELECTOR = [
   ".sp-service-row",
   ".sp-band-grid > div",
   ".sp-team-row",
-  ".sp-team-closing",
+  ".sp-closing-inner",
   ".sp-fees-section .wrap",
 ].join(", ");
 
