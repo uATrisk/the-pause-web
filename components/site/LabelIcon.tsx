@@ -15,7 +15,7 @@ const LABEL_SYMBOLS: Record<LabelIconKind, string> = {
   registration: "#notebook",
   "evening-availability": "#moon",
   "how-to-pay": "#rupee",
-  cancellation: "#door",
+  cancellation: "#calendar-sketch",
   location: "#pin",
 };
 

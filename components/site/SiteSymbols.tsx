@@ -136,6 +136,14 @@ export function SiteSymbols() {
         />
         <circle cx="50" cy="40" r="10" strokeWidth="5.2" />
       </symbol>
+      <symbol id="calendar-sketch" viewBox="0 0 100 100">
+        <path
+          strokeWidth="5.6"
+          d="M21 29Q50 26 79 29Q83 55 79 81Q50 84 21 81Q17 55 21 29ZM20 44Q50 42 80 44"
+        />
+        <path strokeWidth="5.6" d="M35 18V33M65 18V33" />
+        <path strokeWidth="5.2" d="M36 62L46 70L65 54" />
+      </symbol>
     </svg>
   );
 }

@@ -434,6 +434,40 @@ test("clinic address and Google Maps link appear in clinic section, footer and G
   await expect(modalMaps).toHaveAttribute("rel", "noopener noreferrer");
 });
 
+test("talking illustration has no CSS blend mode and no hydration warnings on any page", async ({
+  page,
+}) => {
+  const warnings: string[] = [];
+  page.on("console", (msg) => {
+    const text = msg.text();
+    if (/hydrat/i.test(text)) warnings.push(text);
+  });
+  page.on("pageerror", (err) => {
+    if (/hydrat/i.test(err.message)) warnings.push(err.message);
+  });
+
+  for (const route of PUBLIC_ROUTES) {
+    await page.goto(route, { waitUntil: "networkidle" });
+    await page.waitForTimeout(150);
+  }
+  expect(warnings, "hydration warnings in clean browser").toEqual([]);
+
+  await page.goto("/", { waitUntil: "networkidle" });
+  const talkingBlend = await page
+    .locator("img.conversation")
+    .evaluate((el) => getComputedStyle(el).mixBlendMode);
+  expect(talkingBlend).toBe("normal");
+
+  // Fees Good to know: no cup note, calendar icon for Changing or cancelling
+  await page.goto("/fees");
+  await expect(page.locator(".sp-note-tape")).toHaveCount(0);
+  const cancelHref = await page
+    .locator(".sp-policy-item dt", { hasText: "Changing or cancelling" })
+    .locator("use")
+    .getAttribute("href");
+  expect(cancelHref).toBe("#calendar-sketch");
+});
+
 test("no double separator lines on /team, /fees and /services", async ({
   page,
 }) => {

@@ -27,12 +27,26 @@ export default function FeesPage() {
       </a>
       <SiteHeader className="site-page-header" />
       <main id="main-content" className="site-page">
-        <section className="sp-intro">
-          <div className="wrap">
-            <h1>Clear fees, before you book</h1>
-            <p className="sp-intro-lead">
-              See what a session costs before you choose a time.
-            </p>
+        <section className="sp-intro sp-intro-fees">
+          <div className="wrap sp-intro-fees-grid">
+            <div>
+              <h1>Clear fees, before you book</h1>
+              <p className="sp-intro-lead">
+                See what a session costs before you choose a time.
+              </p>
+            </div>
+            <div className="sp-intro-art sp-intro-art-fees" aria-hidden="true">
+              <div className="sp-frame sp-frame-intro-sun">
+                <img
+                  src="/home/sun.webp"
+                  srcSet="/home/sun-480.webp 480w, /home/sun.webp 700w"
+                  sizes="88vw"
+                  width={700}
+                  height={525}
+                  alt=""
+                />
+              </div>
+            </div>
           </div>
         </section>
 
@@ -91,18 +105,12 @@ export default function FeesPage() {
           <div className="wrap sp-band-grid">
             <div className="sp-band-lead">
               <h2 id="good-to-know-title">Good to know</h2>
-              <figure className="sp-note-tape" aria-hidden="true">
-                <svg viewBox="0 0 100 100">
-                  <use href="#cup" />
-                </svg>
-                <figcaption>Ask before you book</figcaption>
-              </figure>
             </div>
             <dl className="sp-policy-list">
               <div className="sp-policy-item">
                 <dt className="sp-icon-label">
                   <LabelIcon kind="how-to-pay" />
-                  How to pay
+                  <span className="sp-label-text">How to pay</span>
                 </dt>
                 <dd>
                   {siteContent.policies.paymentMethods.status ===
@@ -116,7 +124,7 @@ export default function FeesPage() {
               <div className="sp-policy-item">
                 <dt className="sp-icon-label">
                   <LabelIcon kind="cancellation" />
-                  Changing or cancelling
+                  <span className="sp-label-text">Changing or cancelling</span>
                 </dt>
                 <dd>
                   {siteContent.policies.cancellationRule.status ===

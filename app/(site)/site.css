@@ -27,8 +27,8 @@ button svg,.solid svg{width:1.24em;height:1.24em;fill:none;stroke:currentColor;s
 .land:after{content:"";background:linear-gradient(180deg,#f6fcff12,transparent 20%,transparent 73%,#0f1f1238 100%)}
 @keyframes drift{from{transform:scale(1.00)}to{transform:scale(1.038)}}
 header,nav,.logo,.contact,.actions,.solid,.outline,.minute,.foot-controls,.sound,.scenes,.wave,footer .wrap{display:flex;align-items:center}
-header,.foot-controls{justify-content:space-between;margin-inline:var(--side);z-index:2}
-header{padding-top:clamp(25px,3.8vh,54px);position:relative}
+header,.foot-controls{justify-content:space-between;margin-inline:var(--side);z-index:20}
+header{padding-top:clamp(25px,3.8vh,54px);position:relative;z-index:20}
 .logo{gap:.35em;font:400 clamp(1.85rem,2.29vw,2.9rem)/1 Fraunces,Georgia,serif;letter-spacing:-.065em;white-space:nowrap;width:fit-content}
 .mark{width:.66em;height:.84em;border-radius:.025em;display:inline-block;flex:none;background:linear-gradient(90deg,currentColor 38%,transparent 38% 62%,currentColor 62%)}
 .logo .mark{height:.84em;width:.66em;color:#5584a8}
@@ -43,7 +43,7 @@ nav a:hover:after,nav a:focus-visible:after{transform:scaleX(1)}
 .contact:hover,.outline:hover,.rest button:hover{background:var(--ink);color:white;border-color:var(--ink);transform:translateY(-2px)}
 #menu{display:none}
 @keyframes arrive{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:none}}
-.foot-controls{position:absolute;bottom:clamp(26px,5.1vh,65px);left:0;right:0;color:white}
+.foot-controls{position:absolute;bottom:clamp(26px,5.1vh,65px);left:0;right:0;color:white;z-index:2}
 .sound{gap:13px;font-size:.94rem;font-weight:700;text-shadow:0 1px 5px #111a0ebe}
 .wave{gap:2px;justify-content:center;width:45px;height:45px;background:#222e223b;border:1px solid #fffa;border-radius:50%;backdrop-filter:blur(12px);transition:background .3s}
 .wave i{width:1.5px;border-radius:2px;background:currentColor;display:block;height:5px}
@@ -170,7 +170,7 @@ dialog small{display:block;font-size:.88rem;color:#56625b;margin-top:22px;letter
   header{padding-top:max(18px,env(safe-area-inset-top))}
   header .contact{margin-left:auto;min-height:44px;padding-inline:1.12em;font-size:.94rem}
   header .contact svg{display:none}
-  nav{display:none;gap:0;position:absolute;top:calc(100% + 12px);width:100%;padding:8px 22px;background:var(--paper);border-radius:18px;box-shadow:0 16px 35px #102e3426;left:0;transform:none;translate:0 -8px;opacity:0;transition:opacity .22s ease,translate .22s var(--ease),display .22s allow-discrete}
+  nav{display:none;gap:0;position:absolute;top:calc(100% + 12px);width:100%;padding:8px 22px;background:var(--paper);border-radius:18px;box-shadow:0 16px 35px #102e3426;left:0;transform:none;translate:0 -8px;opacity:0;z-index:30;transition:opacity .22s ease,translate .22s var(--ease),display .22s allow-discrete}
   nav.open{display:grid;opacity:1;translate:0 0}
   @starting-style{
     nav.open{opacity:0;translate:0 -8px}
@@ -417,7 +417,7 @@ footer .mark{color:#a2cdec}
 #support:after{bottom:0;background:linear-gradient(0deg,#10294908,transparent)}
 #support .lead p,#support .inside p{color:#283952}
 #support .wrap{padding-block:clamp(76px,7.2vw,128px);align-items:start}
-.conversation{display:block;width:84%;max-width:25rem;margin:1.9em 0 0;mix-blend-mode:multiply;height:auto}
+.conversation{display:block;width:84%;max-width:25rem;margin:1.9em 0 0;height:auto}
 .topics{align-self:center;width:100%}
 .stamp{display:block;flex:none;width:3.1em;aspect-ratio:1;transform:rotate(var(--tilt));background-color:var(--colour);box-shadow:0 1px 2px #0f173a22,0 4px 10px -4px #0f173a1f;transition:transform .22s var(--ease)}
 .topics details:first-child{--colour:#ff90be;--tilt:-4deg}

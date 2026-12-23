@@ -28,7 +28,7 @@ export default function ServicesPage() {
       </a>
       <SiteHeader className="site-page-header" />
       <main id="main-content" className="site-page">
-        <section className="sp-intro">
+        <section className="sp-intro sp-intro-services">
           <div className="wrap">
             <h1>How we can help</h1>
             <p className="sp-intro-lead">
@@ -53,17 +53,17 @@ export default function ServicesPage() {
                   <h2>{service.name}</h2>
                   <p className="sp-service-desc">{service.description}</p>
                   <dl className="sp-facts">
-                    <div className="sp-fact-row">
+                    <div className="sp-fact-row sp-fact-row-wrap">
                       <dt className="sp-icon-label">
                         <LabelIcon kind="where" />
-                        Where
+                        <span className="sp-label-text">Where</span>
                       </dt>
                       <dd>{service.place}</dd>
                     </div>
                     <div className="sp-fact-row">
                       <dt className="sp-icon-label">
                         <LabelIcon kind="session-length" />
-                        Session length
+                        <span className="sp-label-text">Session length</span>
                       </dt>
                       <dd>
                         {service.sessionMinutes.status === "confirmed" ? (
@@ -76,7 +76,7 @@ export default function ServicesPage() {
                     <div className="sp-fact-row">
                       <dt className="sp-icon-label">
                         <LabelIcon kind="fee" />
-                        Fee
+                        <span className="sp-label-text">Fee</span>
                       </dt>
                       <dd>
                         {service.feeClinicPaise.status === "confirmed" ? (

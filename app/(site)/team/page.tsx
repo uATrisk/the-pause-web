@@ -23,12 +23,24 @@ export default function TeamPage() {
       </a>
       <SiteHeader className="site-page-header" />
       <main id="main-content" className="site-page">
-        <section className="sp-intro">
-          <div className="wrap">
-            <h1>Who you’ll talk to</h1>
-            <p className="sp-intro-lead">
-              Read about each therapist and choose the person you’d like to see.
-            </p>
+        <section className="sp-intro sp-intro-team">
+          <div className="wrap sp-intro-team-grid">
+            <div>
+              <h1>Who you’ll talk to</h1>
+              <p className="sp-intro-lead">
+                Read about each therapist and choose the person you’d like to
+                see.
+              </p>
+            </div>
+            <div className="sp-intro-art sp-intro-art-team" aria-hidden="true">
+              <img
+                src="/home/talking.webp"
+                width={960}
+                height={400}
+                alt=""
+                decoding="async"
+              />
+            </div>
           </div>
         </section>
 
@@ -85,7 +97,7 @@ export default function TeamPage() {
                         <div className="sp-fact-row">
                           <dt className="sp-icon-label">
                             <LabelIcon kind="registration" />
-                            Registration
+                            <span className="sp-label-text">Registration</span>
                           </dt>
                           <dd>
                             {member.registration.status === "confirmed" ? (
@@ -98,7 +110,7 @@ export default function TeamPage() {
                         <div className="sp-fact-row">
                           <dt className="sp-icon-label">
                             <LabelIcon kind="evening-availability" />
-                            Evening availability
+                            <span className="sp-label-text">Evening availability</span>
                           </dt>
                           <dd>
                             {member.eveningAvailability.status ===
@@ -112,7 +124,7 @@ export default function TeamPage() {
                         <div className="sp-fact-row">
                           <dt className="sp-icon-label">
                             <LabelIcon kind="fee" />
-                            Fee
+                            <span className="sp-label-text">Fee</span>
                           </dt>
                           <dd>
                             {member.feeClinicPaise.status === "confirmed" ? (
