@@ -1,0 +1,267 @@
+import AxeBuilder from "@axe-core/playwright";
+import { at, expect, inMinutes, noSidewaysScroll, record, SECRET, test } from "./world";
+import { addDays, indiaDate, indiaToday } from "../../lib/dates";
+
+const TOPIC = "Burnout";
+
+test("today shows the day's bookings and what needs action", async ({ page, world, context, baseURL }) => {
+  await world.booking({ startsAt: at(0, "23:00"), name: "Asha Today" });
+  await world.booking({ startsAt: at(1, "19:00"), name: "Bina Tomorrow", format: "online" });
+  await world.booking({ startsAt: at(-2, "19:00"), name: "Chitra Past" });
+  await world.logIn(context, world.coordinator, baseURL!);
+  await page.goto("/coordinator");
+  const list = page.getByRole("region", { name: /^Bookings on/ });
+  await expect(list.getByRole("listitem").filter({ hasText: "Asha Today" })).toContainText("Confirmed");
+  const todo = page.getByRole("region", { name: /Needs action/ });
+  await expect(todo.getByRole("listitem").filter({ hasText: "Bina Tomorrow" })).toContainText("Add the session link");
+  await expect(todo.getByRole("listitem").filter({ hasText: "Chitra Past" })).toContainText("Record what happened");
+  await page.getByRole("link", { name: "Next day" }).click();
+  await expect(list.getByRole("link", { name: "Bina Tomorrow" })).toBeVisible();
+  await page.getByLabel("Choose a day").fill(addDays(indiaToday(), -2));
+  await expect(list.getByRole("link", { name: "Chitra Past" })).toBeVisible();
+  await page.getByRole("link", { name: "Back to today" }).click();
+  await expect(list.getByRole("link", { name: "Asha Today" })).toBeVisible();
+});
+
+test("bookings can be searched and filtered, and names stay out of the address", async ({ page, world, context, baseURL }) => {
+  const other = await world.addTherapist("Other");
+  const asha = await world.booking({ startsAt: at(2, "19:00"), name: `Asha ${world.tag}` });
+  await world.booking({ startsAt: at(3, "19:00"), name: `Bina ${world.tag}`, therapistId: other.id });
+  await world.booking({ startsAt: at(4, "19:00"), name: `Chitra ${world.tag}`, status: "cancelled" });
+  await world.logIn(context, world.coordinator, baseURL!);
+  await page.goto("/coordinator/bookings");
+  const names = page.getByRole("main").getByRole("link");
+  const search = page.getByLabel("Patient name or reference");
+  await search.fill(world.tag);
+  await expect(names).toHaveCount(3);
+  await search.fill(asha.reference.toLowerCase());
+  await expect(names).toHaveText([`Asha ${world.tag}`]);
+  await search.fill(world.tag);
+  await page.getByLabel("Therapist").selectOption({ label: other.name });
+  await expect(names).toHaveText([`Bina ${world.tag}`]);
+  await page.getByLabel("Therapist").selectOption("");
+  await page.getByLabel("Status").selectOption({ label: "Cancelled" });
+  await expect(names).toHaveText([`Chitra ${world.tag}`]);
+  expect(page.url()).not.toContain(world.tag);
+
+  await page.getByLabel("Last day").fill(addDays(indiaToday(), 90));
+  await page.getByRole("button", { name: "Show these days" }).click();
+  await expect(page.getByText("Choose 62 days or fewer.")).toBeVisible();
+  await page.getByLabel("First day").fill(addDays(indiaToday(), 80));
+  await page.getByRole("button", { name: "Show these days" }).click();
+  await expect(page).toHaveURL(/from=/);
+  await expect(page.getByText("No booking matches")).toBeVisible();
+  await expect(search).toHaveValue(world.tag);
+});
+
+test("the coordinator adds a session link, and each link is used once", async ({ page, world, context, baseURL }) => {
+  const first = await world.booking({ startsAt: at(2, "19:00"), format: "online" });
+  const second = await world.booking({ startsAt: at(3, "19:00"), format: "online" });
+  await world.logIn(context, world.coordinator, baseURL!);
+  const link = `https://meet.example.com/${world.tag}`;
+  await page.goto(`/coordinator/bookings/${first.id}`);
+  await page.getByRole("textbox", { name: "Link" }).fill("http://not-safe.example.com");
+  await page.getByRole("button", { name: "Save link" }).click();
+  await expect(page.getByText("starts with https://")).toBeVisible();
+  await page.getByRole("textbox", { name: "Link" }).fill(link);
+  await page.getByRole("button", { name: "Save link" }).click();
+  await expect(page.getByText("The link is saved.")).toBeVisible();
+  await page.goto(`/coordinator/bookings/${second.id}`);
+  await page.getByRole("textbox", { name: "Link" }).fill(link);
+  await page.getByRole("button", { name: "Save link" }).click();
+  await expect(page.getByText("Another booking uses this link")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Link" })).toHaveValue(link);
+});
+
+test("the coordinator moves a booking, then cancels it without a refund", async ({ page, world, context, baseURL }) => {
+  const b = await world.booking({ startsAt: at(2, "19:00"), name: "Asha Example", answers: true });
+  await world.slot(at(3, "20:15"), "clinic");
+  await world.logIn(context, world.coordinator, baseURL!);
+  await page.goto(`/coordinator/bookings/${b.id}`);
+  await expect(page.getByRole("link", { name: "+919800000001" })).toHaveAttribute("href", "tel:+919800000001");
+  await expect(page.getByText("Answered", { exact: true })).toBeVisible();
+  await expect(page.getByText("You can record this after the session starts")).toBeVisible();
+  await page.getByRole("button", { name: "Move to another time" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("radio", { name: "8:15 pm" }).check({ force: true });
+  await dialog.getByRole("button", { name: "Move session" }).click();
+  await expect(page.getByText(/^Moved to/)).toBeVisible();
+  await expect(page.getByText("8:15 pm to 9:05 pm")).toBeVisible();
+
+  await page.getByRole("button", { name: "Cancel booking" }).click();
+  await expect(dialog.getByRole("button", { name: "Cancel booking" })).toBeDisabled();
+  await dialog.getByRole("radio", { name: "Yes, refund ₹111" }).check();
+  await expect(dialog.getByText("₹111 goes back to the patient")).toBeVisible();
+  await dialog.getByRole("radio", { name: "No refund" }).check();
+  await expect(dialog.getByText("The clinic keeps ₹111")).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel without refund" }).click();
+  await expect(page.getByText("Cancelled. No money was returned.")).toBeVisible();
+  await expect(page.getByText("Paid, ₹111")).toBeVisible();
+  expect((await world.bookingRow(b.id)).status).toBe("cancelled");
+});
+
+test("the coordinator records an outcome, but not too early", async ({ page, world, context, baseURL }) => {
+  const b = await world.booking({ startsAt: inMinutes(-60) });
+  await world.logIn(context, world.coordinator, baseURL!);
+  await page.goto(`/coordinator/bookings/${b.id}`);
+  await world.moveSlot(b.slotId, at(2, "19:00"));
+  await page.getByRole("button", { name: "Did not attend" }).click();
+  await expect(page.getByText("The session has not started yet")).toBeVisible();
+  await world.moveSlot(b.slotId, inMinutes(-60));
+  await page.getByRole("button", { name: "Did not attend" }).click();
+  await expect(page.getByText(/Recorded as/)).toBeVisible();
+  expect((await world.bookingRow(b.id)).status).toBe("no_show");
+});
+
+test("the coordinator adds times, hears about an overlap and removes a time", async ({ page, world, context, baseURL }) => {
+  const day = addDays(indiaToday(), 7);
+  await world.logIn(context, world.coordinator, baseURL!);
+  await page.goto(`/coordinator/availability?week=${day}`);
+  await page.getByRole("combobox", { name: "Therapist" }).selectOption({ label: world.therapist.name });
+  await page.getByRole("button", { name: "Add times" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("radio", { name: "Online" }).check();
+  await dialog.getByLabel("Date").fill(day);
+  await dialog.getByLabel("Start time 1").fill("19:00");
+  await dialog.getByRole("button", { name: "Add another time" }).click();
+  await dialog.getByLabel("Start time 2", { exact: true }).fill("19:30");
+  await dialog.getByRole("button", { name: "Save times" }).click();
+  await expect(dialog.getByText("at least 65 minutes apart")).toBeVisible();
+  await expect(dialog.getByLabel("Start time 2", { exact: true })).toHaveValue("19:30");
+  await dialog.getByLabel("Start time 2", { exact: true }).fill("20:05");
+  await dialog.getByRole("button", { name: "Save times" }).click();
+  await expect(page.getByText("2 times added")).toBeVisible();
+  const week = page.getByRole("region", { name: world.therapist.name });
+  await expect(week.getByText("Open, online")).toHaveCount(2);
+  await week.getByRole("button", { name: /Remove .*8:05 pm/ }).click();
+  await dialog.getByRole("button", { name: "Remove time" }).click();
+  await expect(page.getByText(/^Removed/)).toBeVisible();
+  await expect(week.getByText("Open, online")).toHaveCount(1);
+});
+
+test("the coordinator never receives the topic or the private answers", async ({ page, world, context, baseURL }) => {
+  const b = await world.booking({ startsAt: at(0, "23:00"), answers: true });
+  await world.booking({ startsAt: at(1, "19:00"), format: "online", answers: true });
+  await world.slot(at(2, "19:00"), "clinic");
+  await world.logIn(context, world.coordinator, baseURL!);
+  const seen = record(page);
+  for (const path of ["/coordinator", "/coordinator/bookings", "/coordinator/availability", `/coordinator/bookings/${b.id}`]) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+  }
+  await page.getByRole("button", { name: "Move to another time" }).click();
+  await page.getByRole("dialog").getByRole("radio", { name: "7:00 pm" }).check({ force: true });
+  await page.getByRole("dialog").getByRole("button", { name: "Move session" }).click();
+  await expect(page.getByText(/^Moved to/)).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  const bodies = (await Promise.all(seen.bodies)).join("\n");
+  expect(bodies).toContain("Asha Example");
+  for (const secret of [SECRET, "Secret Contact", "9800000099", `"${TOPIC}"`, "burnout", "Pune"]) expect(bodies).not.toContain(secret);
+  await expect(page.locator("body")).not.toContainText(TOPIC);
+  expect(seen.console).toEqual([]);
+});
+
+test("a therapist sees the schedule without a recorded view, and one view per opening", async ({ page, world, context, baseURL }) => {
+  const b = await world.booking({ startsAt: inMinutes(-10), name: "Asha Example", format: "online", answers: true });
+  await world.logIn(context, world.clinician, baseURL!);
+  await page.goto("/clinician");
+  const row = page.getByRole("listitem").filter({ hasText: "Asha Example" });
+  await expect(row).toContainText("Private questions: answered");
+  await row.getByRole("link").hover();
+  await page.waitForLoadState("networkidle");
+  expect(await world.views(b.id)).toBe(0);
+  await row.getByRole("link").click();
+  await expect(page.getByText(SECRET)).toBeVisible();
+  await expect(page.getByText(TOPIC)).toBeVisible();
+  await expect(page.getByText("Pune")).toBeVisible();
+  await expect(page.getByRole("link", { name: "+919800000099" })).toHaveAttribute("href", "tel:+919800000099");
+  expect(await world.views(b.id)).toBe(1);
+  await page.getByRole("button", { name: "Completed" }).click();
+  await expect(page.getByText("Saved as Completed.")).toBeVisible();
+  expect(await world.views(b.id)).toBe(1);
+  await page.goBack();
+  await expect(row).toContainText("Completed");
+  expect(await world.views(b.id)).toBe(1);
+});
+
+test("everyone stays in their own area", async ({ page, world, context, browser, baseURL }) => {
+  const other = await world.addTherapist("Other");
+  const theirs = await world.booking({ startsAt: at(2, "19:00"), therapistId: other.id });
+  const mine = await world.booking({ startsAt: at(2, "19:00") });
+  const staffPages = ["/coordinator", "/coordinator/bookings", `/coordinator/bookings/${mine.id}`, "/coordinator/availability"];
+  const therapistPages = ["/clinician", `/clinician/sessions/${mine.id}`];
+  for (const path of [...staffPages, ...therapistPages]) {
+    await page.goto(path);
+    await expect(page, path).toHaveURL("/login");
+  }
+  const as = async (userId: string, paths: string[], home: string) => {
+    const own = await browser.newContext({ baseURL });
+    await world.logIn(own, userId, baseURL!);
+    const tab = await own.newPage();
+    for (const path of paths) {
+      await tab.goto(path);
+      await expect(tab, path).toHaveURL(home);
+    }
+    await own.close();
+  };
+  await as(await world.patient("Pat Example"), [...staffPages, ...therapistPages], "/account");
+  await as(world.clinician, staffPages, "/clinician");
+  await as(world.coordinator, therapistPages, "/coordinator");
+
+  await world.logIn(context, world.clinician, baseURL!);
+  for (const id of [theirs.id, crypto.randomUUID(), "nonsense"]) {
+    const response = await page.goto(`/clinician/sessions/${id}`);
+    expect(response!.status()).toBe(404);
+    expect(response!.headers()["cache-control"]).toContain("no-store");
+    await expect(page.getByText("Not found", { exact: true })).toBeVisible();
+  }
+  expect(await world.views(theirs.id)).toBe(0);
+});
+
+test("staff pop-ups show the ring only for the keyboard", async ({ page, world, context, baseURL, browserName }) => {
+  await world.logIn(context, world.coordinator, baseURL!);
+  await page.goto("/coordinator/availability");
+  await page.getByRole("button", { name: "Add times" }).click();
+  const ringed = () => page.evaluate(() => document.activeElement!.matches(":focus-visible") && getComputedStyle(document.activeElement!).outlineStyle !== "none");
+  expect(await ringed()).toBe(false);
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+  expect(await ringed()).toBe(true);
+});
+
+test("staff screens fit every width and pass the accessibility check", async ({ page, world, context, browser, baseURL }, info) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const today = await world.booking({ startsAt: at(0, "23:00"), name: "Asha Example With A Rather Long Name", format: "online", answers: true });
+  await world.booking({ startsAt: at(1, "19:00"), name: "Bina Example" });
+  const past = await world.booking({ startsAt: at(-1, "19:00"), name: "Chitra Example" });
+  await world.slot(at(2, "19:00"), "online");
+  await world.logIn(context, world.coordinator, baseURL!);
+  const own = await browser.newContext({ baseURL, reducedMotion: "reduce" });
+  await world.logIn(own, world.clinician, baseURL!);
+  const clinicianPage = await own.newPage();
+
+  const look = async (tab: typeof page, path: string, name: string) => {
+    await tab.goto(path);
+    await noSidewaysScroll(tab, [390, 768, 1440]);
+    for (const width of [390, 1440]) {
+      await tab.setViewportSize({ width, height: 900 });
+      await tab.screenshot({ path: `screenshots/staff/${info.project.name}-${width}-${name}.png`, fullPage: true });
+    }
+    const { violations } = await new AxeBuilder({ page: tab }).analyze();
+    expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id} ${v.nodes[0].html}`), path).toEqual([]);
+  };
+  await look(page, "/coordinator", "today");
+  await look(page, "/coordinator/bookings", "bookings");
+  await look(page, `/coordinator/bookings/${today.id}`, "booking");
+  await look(page, `/coordinator/bookings/${past.id}`, "booking-past");
+  await look(page, `/coordinator/availability?week=${indiaDate(at(2, "19:00"))}`, "availability");
+  await look(clinicianPage, "/clinician", "schedule");
+  await look(clinicianPage, `/clinician/sessions/${today.id}`, "session");
+  await look(clinicianPage, "/clinician?show=past", "past");
+  await own.close();
+
+  await page.goto("/coordinator/availability");
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.getByRole("button", { name: "Add times" }).click();
+  await page.screenshot({ path: `screenshots/staff/${info.project.name}-390-add-times.png` });
+  await noSidewaysScroll(page, [390]);
+});

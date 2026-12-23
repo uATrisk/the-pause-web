@@ -338,8 +338,8 @@ test("opening modal with mouse focuses heading without outline and keeps orange 
 
   // Forward Tab from close reaches primary action with orange keyboard ring
   await page.keyboard.press(nextFocusKey);
-  await expect(dialog.locator('a[href^="https://wa.me/"]')).toBeFocused();
-  const waOutline = await dialog.locator('a[href^="https://wa.me/"]').evaluate((el) => ({
+  await expect(dialog.locator("a.solid")).toBeFocused();
+  const waOutline = await dialog.locator("a.solid").evaluate((el) => ({
     style: getComputedStyle(el).outlineStyle,
     color: getComputedStyle(el).outlineColor,
   }));

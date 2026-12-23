@@ -1,0 +1,63 @@
+"use client";
+
+import { useState } from "react";
+import type { TherapistDto } from "@/lib/contracts";
+import { formatFee } from "@/lib/format";
+import { CallClinic } from "../CallClinic";
+import { Empty } from "../Empty";
+import { outlineButton, primaryButton } from "../styles";
+import { Choice } from "./Choice";
+
+export function feeText({ feeClinicPaise, feeOnlinePaise }: TherapistDto): string {
+  if (feeClinicPaise === null) return feeOnlinePaise === null ? "" : `${formatFee(feeOnlinePaise)} online`;
+  if (feeOnlinePaise === null || feeOnlinePaise === feeClinicPaise) return formatFee(feeClinicPaise);
+  return `${formatFee(feeClinicPaise)} at the clinic, ${formatFee(feeOnlinePaise)} online`;
+}
+
+export function TherapistStep({ therapists, value, onNext, onOtherTopic }: {
+  therapists: TherapistDto[];
+  value: string | null;
+  onNext: (slug: string) => void;
+  onOtherTopic: () => void;
+}) {
+  const [slug, setSlug] = useState(therapists.some((t) => t.slug === value) ? value : null);
+  if (therapists.length === 0) {
+    return (
+      <Empty sketch="chair" title="Nobody is free to book for this yet">
+        <p><CallClinic before="We can still help you find someone. Call us on" />.</p>
+        <button type="button" className={`${outlineButton} mt-5`} onClick={onOtherTopic}>Choose another topic</button>
+      </Empty>
+    );
+  }
+  return (
+    <form onSubmit={(event) => { event.preventDefault(); if (slug) onNext(slug); }}>
+      <fieldset className="space-y-4">
+        <legend className="sr-only">Choose a therapist</legend>
+        {therapists.map((t) => (
+          <div key={t.id}>
+            <Choice name="therapist" checked={slug === t.slug} onChange={() => setSlug(t.slug)}>
+              <span className="min-w-0">
+                <span className="block font-heading text-2xl">{t.name}</span>
+                {t.isDemo && <span className="mt-1 inline-block rounded-full bg-[#fff0a5] px-3 py-0.5 text-sm font-bold">Test profile</span>}
+                <span className="mt-1 block">{t.qualifications}</span>
+                <span className="block text-muted-foreground">Speaks {t.languages.join(", ")}</span>
+                <span className="mt-1 block font-bold">{t.sessionMinutes} minutes, {feeText(t)}</span>
+              </span>
+            </Choice>
+            <details className="px-4">
+              <summary className="flex min-h-11 w-fit cursor-pointer items-center font-bold text-accent">
+                Read more<span className="sr-only"> about {t.name}</span>
+              </summary>
+              <div className="space-y-2 pb-3 leading-relaxed">
+                <p className="font-bold">{t.title}</p>
+                <p className="whitespace-pre-line">{t.bio}</p>
+                {t.registration && <p>Registration: {t.registration}</p>}
+              </div>
+            </details>
+          </div>
+        ))}
+      </fieldset>
+      <button className={`${primaryButton} mt-5 max-sm:w-full`} disabled={!slug}>Continue</button>
+    </form>
+  );
+}

@@ -1,0 +1,411 @@
+import AxeBuilder from "@axe-core/playwright";
+import { and, eq } from "drizzle-orm";
+import type { BrowserContext, Page } from "@playwright/test";
+import { booking, patientProfile, user } from "../../db/schema";
+import { at, expect, inMinutes, loginCode, noSidewaysScroll, record, SECRET, test, type World } from "./world";
+
+const NAME = "Ravi Example";
+const MOBILE = "9800000002";
+
+const next = (page: Page) => page.getByRole("button", { name: "Continue", exact: true }).click();
+const step = (page: Page, n: number) => expect(page.getByText(`Step ${n} of 6`)).toBeVisible();
+
+async function toTime(page: Page, world: World) {
+  await page.goto("/book");
+  await step(page, 1);
+  await page.getByRole("radio", { name: "Burnout" }).check();
+  await next(page);
+  await step(page, 2);
+  await page.getByRole("radio", { name: new RegExp(world.therapist.name) }).check();
+  await next(page);
+  await step(page, 3);
+}
+
+async function pickTime(page: Page, place: "At the clinic" | "Online", time: string) {
+  await page.getByRole("radio", { name: new RegExp(`^${place}`) }).check();
+  await page.getByRole("radio", { name: time }).check({ force: true });
+  await next(page);
+  await step(page, 4);
+}
+
+async function fillDetails(page: Page, online: boolean) {
+  await step(page, 5);
+  await page.getByLabel("Full name").fill(NAME);
+  await page.getByLabel("Mobile number").fill(MOBILE);
+  await page.getByLabel("City you are in now").fill("Pune");
+  const boxes = page.getByRole("checkbox");
+  await expect(boxes).toHaveCount(online ? 4 : 3);
+  for (const box of await boxes.all()) {
+    await expect(box).not.toBeChecked();
+    await box.check();
+  }
+  await next(page);
+  await step(page, 6);
+}
+
+async function agree(page: Page) {
+  await page.getByRole("checkbox").check();
+  await next(page);
+}
+
+/** From the first screen to "Check and pay", already logged in. */
+async function toPay(page: Page, world: World, place: "At the clinic" | "Online", time: string) {
+  await toTime(page, world);
+  await pickTime(page, place, time);
+  await agree(page);
+  await fillDetails(page, place === "Online");
+}
+
+async function newPatient(world: World, context: BrowserContext, baseURL: string) {
+  const id = await world.person("patient", `p${Math.random().toString(36).slice(2, 8)}`);
+  await world.logIn(context, id, baseURL);
+  return id;
+}
+
+for (const width of [390, 1440]) {
+  test(`a new patient books, pays and answers the questions at ${width}px`, async ({ page, world }, info) => {
+    await page.setViewportSize({ width, height: 900 });
+    await world.slot(at(3, "19:00"), "clinic");
+    await world.slot(at(3, "20:15"), "online");
+    const seen = record(page);
+    page.on("dialog", (d) => void d.accept());
+    const shot = (name: string) => page.screenshot({ path: `screenshots/booking/${info.project.name}-${width}-${name}.png`, fullPage: true, animations: "disabled" });
+
+    await page.goto("/book");
+    await shot("1-topic");
+    await toTime(page, world);
+    await shot("3-time");
+    await pickTime(page, "Online", "8:15 pm");
+    await shot("4-privacy");
+    await agree(page);
+
+    const email = world.email("new");
+    await page.getByLabel("Email").fill(email);
+    await page.getByRole("button", { name: "Send code" }).click();
+    const code = page.getByLabel("6-digit code");
+    await expect(code).toBeFocused();
+    const right = await loginCode(email);
+    await code.fill(right === "111111" ? "222222" : "111111");
+    await expect(page.getByText("That code is not right")).toBeVisible();
+    await code.fill(right);
+    await step(page, 5);
+    await shot("5-details");
+    await fillDetails(page, true);
+    await expect(page.getByText("until 24 hours before")).toBeVisible();
+    await shot("6-pay");
+    await page.getByRole("button", { name: "Pay ₹101" }).click();
+
+    await expect(page.getByRole("heading", { name: "Your session is confirmed" })).toBeVisible();
+    await shot("7-confirmed");
+    await page.getByRole("link", { name: "Answer the questions" }).click();
+    await page.getByRole("button", { name: "Send to my therapist" }).click();
+    await expect(page.getByLabel("What brings you here?")).toBeFocused();
+    await page.getByLabel("What brings you here?").fill(SECRET);
+    await page.getByLabel("Their name").fill("Secret Contact");
+    await page.getByLabel("Their mobile number").fill("9800000099");
+    await shot("8-questions");
+    await page.getByRole("button", { name: "Send to my therapist" }).click();
+    await expect(page.getByText("Thank you")).toBeVisible();
+    await page.getByRole("main").getByRole("link", { name: "My sessions" }).click();
+    await expect(page.getByText("Confirmed")).toBeVisible();
+    await expect(page.getByText("answer a few private questions")).toBeHidden();
+    await shot("9-my-sessions");
+
+    // Nothing private may be left behind in addresses, titles, storage, cookies or the console.
+    const left = await page.evaluate(() => JSON.stringify([document.title, { ...localStorage }, { ...sessionStorage }, document.cookie, history.state]));
+    const outside = decodeURIComponent([left, ...seen.urls, ...seen.console].join("\n"));
+    for (const secret of [NAME, "Ravi", MOBILE, "Burnout", "burnout", SECRET, "Secret Contact", email]) {
+      expect(outside).not.toContain(secret);
+    }
+    expect(seen.console.filter((text) => !text.includes("400"))).toEqual([]);
+  });
+}
+
+test("booking works with only the keyboard", async ({ page, world, context, baseURL, browserName }) => {
+  const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
+  await newPatient(world, context, baseURL!);
+  await world.slot(at(3, "19:00"), "clinic");
+  await page.goto("/book");
+  await expect(page.getByText("Step 1 of 6")).toBeVisible();
+  page.on("dialog", (d) => void d.accept());
+
+  async function tabTo(target: ReturnType<Page["locator"]>) {
+    for (let i = 0; i < 40; i++) {
+      if (await target.evaluate((el) => el === document.activeElement).catch(() => false)) return;
+      await page.keyboard.press(tab);
+    }
+    await expect(target).toBeFocused();
+  }
+  const go = async (name = "Continue") => {
+    await tabTo(page.getByRole("button", { name, exact: true }));
+    await page.keyboard.press("Enter");
+  };
+
+  await tabTo(page.getByRole("radio").first());
+  await page.keyboard.press("Space");
+  await go();
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  const mine = page.getByRole("radio", { name: new RegExp(world.therapist.name) });
+  await tabTo(page.getByRole("radio").first());
+  for (let i = 0; i < 40 && !(await mine.isChecked()); i++) await page.keyboard.press(i === 0 ? "Space" : "ArrowDown");
+  await go();
+  await tabTo(page.getByRole("radio", { name: /At the clinic/ }));
+  await page.keyboard.press("Space");
+  await tabTo(page.getByRole("radio", { name: "7:00 pm" }));
+  await page.keyboard.press("Space");
+  await go();
+  await tabTo(page.getByRole("checkbox"));
+  await page.keyboard.press("Space");
+  await go();
+  for (const [label, text] of [["Full name", NAME], ["Mobile number", MOBILE], ["City you are in now", "Pune"]]) {
+    await tabTo(page.getByLabel(label));
+    await page.keyboard.type(text);
+  }
+  for (const box of await page.getByRole("checkbox").all()) {
+    await tabTo(box);
+    await page.keyboard.press("Space");
+  }
+  await go();
+  await go("Pay ₹111");
+  await expect(page.getByRole("heading", { name: "Your session is confirmed" })).toBeVisible();
+});
+
+test("two people want the same time: one gets it, the other chooses again", async ({ page, world, context, browser, baseURL }) => {
+  await world.slot(at(3, "19:00"), "clinic");
+  await world.slot(at(3, "20:15"), "clinic");
+  await newPatient(world, context, baseURL!);
+  const other = await browser.newContext({ baseURL, extraHTTPHeaders: { "X-Forwarded-For": "10.9.9.9" } });
+  await newPatient(world, other, baseURL!);
+  const second = await other.newPage();
+  await Promise.all([toPay(page, world, "At the clinic", "7:00 pm"), toPay(second, world, "At the clinic", "7:00 pm")]);
+  for (const p of [page, second]) p.on("dialog", (d) => void d.accept());
+
+  await page.getByRole("button", { name: "Pay ₹111" }).click();
+  await expect(page.getByRole("heading", { name: "Your session is confirmed" })).toBeVisible();
+  await second.getByRole("button", { name: "Pay ₹111" }).click();
+  await step(second, 3);
+  await expect(second.getByRole("alert").filter({ hasText: "just taken that time" })).toBeVisible();
+  await second.getByRole("radio", { name: /At the clinic/ }).check();
+  await expect(second.getByRole("radio", { name: "8:15 pm" })).toBeAttached();
+  await expect(second.getByRole("radio", { name: "7:00 pm" })).toHaveCount(0);
+  await other.close();
+});
+
+test("closing the payment window, trying again and double-clicking make one booking", async ({ page, world, context, baseURL }) => {
+  await world.slot(at(3, "19:00"), "clinic");
+  const patient = await newPatient(world, context, baseURL!);
+  await toPay(page, world, "At the clinic", "7:00 pm");
+  page.once("dialog", (d) => void d.dismiss());
+  await page.getByRole("button", { name: "Pay ₹111" }).click();
+  await expect(page.getByText("The payment window was closed")).toBeVisible();
+  await expect(page.getByText("We are keeping this time for you until")).toBeVisible();
+
+  // Going back still shows the time this person holds.
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page.getByRole("radio", { name: "7:00 pm" })).toBeChecked();
+  for (const n of [4, 5, 6]) {
+    await next(page);
+    await step(page, n);
+  }
+  let asked = 0;
+  page.on("dialog", (d) => { asked++; void d.accept(); });
+  await page.getByRole("button", { name: "Pay ₹111" }).dblclick();
+  await expect(page.getByRole("heading", { name: "Your session is confirmed" })).toBeVisible();
+  expect(asked).toBe(1);
+  expect(await world.db.select().from(booking).where(eq(booking.patientId, patient))).toHaveLength(1);
+});
+
+test("a patient changes the time, then cancels with a refund", async ({ page, world, context, baseURL }) => {
+  const patient = await world.patient(NAME);
+  const b = await world.booking({ startsAt: at(5, "19:00"), patientId: patient });
+  await world.slot(at(6, "20:15"), "clinic");
+  await world.slot(at(6, "18:00"), "online");
+  await world.logIn(context, patient, baseURL!);
+  await page.goto(`/account/bookings/${b.id}`);
+  await page.getByRole("button", { name: "Change time" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("radio", { name: "6:00 pm" })).toHaveCount(0);
+  await dialog.getByRole("radio", { name: "8:15 pm" }).check({ force: true });
+  await dialog.getByRole("button", { name: "Change time" }).click();
+  await expect(page.getByText("Your session is now on")).toBeVisible();
+  await expect(page.getByText("8:15 pm to 9:05 pm")).toBeVisible();
+
+  await page.getByRole("button", { name: "Cancel session" }).click();
+  await expect(dialog.getByText("You get ₹111 back")).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel and refund ₹111" }).click();
+  await expect(page.getByText("Your refund of ₹111 has started")).toBeVisible();
+  await expect(page.getByText("Refunded, ₹111")).toBeVisible();
+  expect((await world.bookingRow(b.id)).status).toBe("cancelled");
+});
+
+test("inside the cut-off, a patient is told to call", async ({ page, world, context, baseURL }) => {
+  const patient = await world.patient(NAME);
+  const b = await world.booking({ startsAt: inMinutes(300), patientId: patient });
+  await world.logIn(context, patient, baseURL!);
+  await page.goto(`/account/bookings/${b.id}`);
+  await expect(page.getByText("starts in less than 24 hours")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Cancel|Change time/ })).toHaveCount(0);
+});
+
+test("a patient joins an online session", async ({ page, world, context, baseURL }) => {
+  const patient = await world.patient(NAME);
+  const b = await world.booking({ startsAt: inMinutes(120), format: "online", patientId: patient });
+  await world.logIn(context, patient, baseURL!);
+  await page.goto(`/account/bookings/${b.id}`);
+  await expect(page.getByText("You can join here from")).toBeVisible();
+  await world.moveSlot(b.slotId, inMinutes(5));
+  await page.reload();
+  await page.getByRole("button", { name: "Join session" }).click();
+  await expect(page.getByText("Enter your city.")).toBeVisible();
+  await page.getByLabel("Which city are you in today?").fill("Mumbai");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Join session" }).click();
+  await expect(page.getByText("link is not ready yet")).toBeVisible();
+
+  const link = `${baseURL}/fees?meeting=${world.tag}`;
+  await world.db.update(booking).set({ meetingUrl: link }).where(eq(booking.id, b.id));
+  await page.getByRole("button", { name: "Join session" }).click();
+  await page.waitForURL(link);
+  expect((await world.bookingRow(b.id)).patientCity).toBe("Mumbai");
+});
+
+test("login sends each person to the right place and ignores outside addresses", async ({ page, world, context }) => {
+  const visit = async (address: string, name: string) => {
+    await page.goto(address);
+    await page.getByLabel("Email").fill(world.email(name));
+    await page.getByRole("button", { name: "Send code" }).click();
+    await expect(page.getByRole("button", { name: /Send a new code in/ })).toBeDisabled();
+    await page.getByLabel("6-digit code").fill(await loginCode(world.email(name)));
+  };
+  await page.goto("/account");
+  await expect(page).toHaveURL("/login");
+  await visit("/login?next=//evil.example/account", "someone");
+  await expect(page.getByRole("heading", { name: "My sessions" })).toBeVisible();
+  await expect(page).toHaveURL("/account");
+  await expect(page.getByText("No sessions yet")).toBeVisible();
+  await page.getByRole("button", { name: "Log out" }).click();
+  await expect(page).toHaveURL("/login");
+  await page.goto("/account");
+  await expect(page).toHaveURL("/login");
+
+  await visit("/login", "coordinator");
+  await expect(page).toHaveURL("/coordinator");
+  await page.goto("/book");
+  await expect(page.getByRole("heading", { name: "Booking needs a patient login" })).toBeVisible();
+  await context.clearCookies();
+  await visit("/login", "clinician");
+  await expect(page).toHaveURL("/clinician");
+});
+
+test("one patient cannot open another patient's booking", async ({ page, world, context, baseURL }) => {
+  const b = await world.booking({ startsAt: at(5, "19:00"), name: "Asha Example" });
+  await newPatient(world, context, baseURL!);
+  for (const path of [`/account/bookings/${b.id}`, `/account/bookings/${b.id}/intake`, `/book/confirmed/${b.id}`, "/account/bookings/not-a-booking"]) {
+    const response = await page.goto(path);
+    expect(response!.status(), path).toBe(404);
+    await expect(page.getByText("Not found", { exact: true })).toBeVisible();
+    await expect(page.locator("body")).not.toContainText(b.reference);
+  }
+});
+
+test("leaving the questions with unsent answers asks first", async ({ page, world, context, baseURL }) => {
+  const patient = await world.patient(NAME);
+  const b = await world.booking({ startsAt: at(5, "19:00"), patientId: patient, answers: true });
+  await world.logIn(context, patient, baseURL!);
+  await page.goto(`/account/bookings/${b.id}/intake`);
+  await expect(page.getByText("You have already sent your answers")).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(SECRET);
+  await page.getByLabel("What brings you here?").fill("Something new");
+  page.once("dialog", (d) => { expect(d.message()).toContain("not sent yet"); void d.dismiss(); });
+  await page.getByRole("link", { name: "Back to this session" }).click();
+  await expect(page.getByLabel("What brings you here?")).toHaveValue("Something new");
+  page.once("dialog", (d) => void d.accept());
+  await page.getByRole("link", { name: "Back to this session" }).click();
+  await expect(page).toHaveURL(`/account/bookings/${b.id}`);
+});
+
+test("pop-ups show a focus ring only for the keyboard, and reduced motion stops movement", async ({ page, world, context, baseURL, browserName }) => {
+  const patient = await world.patient(NAME);
+  const b = await world.booking({ startsAt: at(5, "19:00"), patientId: patient });
+  await world.logIn(context, patient, baseURL!);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`/account/bookings/${b.id}`);
+  await page.getByRole("button", { name: "Cancel session" }).click();
+  const ring = () => page.evaluate(() => {
+    const style = getComputedStyle(document.activeElement!);
+    return { tag: document.activeElement!.tagName, ring: style.outlineStyle !== "none" && style.outlineWidth !== "0px" };
+  });
+  expect(await ring()).toEqual({ tag: "H2", ring: false });
+  expect(await page.getByRole("dialog").evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+  expect(await ring()).toEqual({ tag: "BUTTON", ring: true });
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
+
+test("the public pop-up and menu lead to booking and login", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("[data-book]").first().click();
+  const modal = page.locator("#modal");
+  await expect(modal.getByRole("link", { name: "Message on WhatsApp" })).toBeVisible();
+  await modal.getByRole("link", { name: "Book on this website" }).click();
+  await expect(page).toHaveURL("/book");
+  await page.goto("/fees");
+  await expect(page.getByText("At our clinic in Dwarka or online").first()).toBeVisible();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Log in" }).click();
+  await expect(page).toHaveURL("/login");
+});
+
+test("patient screens fit every width and pass the accessibility check", async ({ page, world, context, baseURL }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/login");
+  await noSidewaysScroll(page, [320, 390, 768, 1440]);
+  const patient = await world.patient(NAME);
+  const b = await world.booking({ startsAt: at(5, "19:00"), patientId: patient });
+  const online = await world.booking({ startsAt: inMinutes(5), format: "online", patientId: patient });
+  await world.booking({ startsAt: at(-3, "19:00"), patientId: patient, status: "completed" });
+  await world.slot(at(4, "19:00"), "clinic");
+  await world.logIn(context, patient, baseURL!);
+  const check = async () => {
+    await noSidewaysScroll(page, [320, 390, 768, 1440]);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id} ${v.nodes[0].html}`), page.url()).toEqual([]);
+  };
+  for (const path of ["/account", `/account/bookings/${b.id}`, `/account/bookings/${online.id}`, `/account/bookings/${b.id}/intake`, `/book/confirmed/${b.id}`]) {
+    await page.goto(path);
+    await check();
+  }
+  await page.goto("/book");
+  await check();
+  await page.getByRole("radio", { name: "Burnout" }).check();
+  await next(page);
+  await check();
+  await page.getByRole("radio", { name: new RegExp(world.therapist.name) }).check();
+  await next(page);
+  await page.getByRole("radio", { name: /At the clinic/ }).check();
+  await page.getByRole("radio", { name: "7:00 pm" }).check({ force: true });
+  await check();
+  await next(page);
+  await check();
+  await agree(page);
+  await step(page, 5);
+  await expect(page.getByLabel("Full name")).toHaveValue(NAME);
+  await next(page);
+  await expect(page.getByLabel("City you are in now")).toBeFocused();
+  await check();
+});
+
+test("the states page is not on the real site", async ({ page }) => {
+  expect((await page.goto("/dev/states"))!.status()).toBe(404);
+});
+
+test("the server keeps a patient's login a patient's login", async ({ request, world }) => {
+  const email = world.email("sneaky");
+  await request.post("/api/auth/email-otp/send-verification-otp", { data: { email, type: "sign-in" } });
+  await request.post("/api/auth/sign-in/email-otp", { data: { email, otp: await loginCode(email), role: "coordinator" } });
+  const rows = await world.db.select().from(user).leftJoin(patientProfile, eq(patientProfile.userId, user.id))
+    .where(and(eq(user.email, email), eq(user.role, "coordinator")));
+  expect(rows).toHaveLength(0);
+});

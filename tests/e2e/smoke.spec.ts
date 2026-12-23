@@ -112,7 +112,7 @@ test("app route /book loads cleanly with Tailwind and security headers", async (
   assertSecurityHeaders(response!.headers());
 
   await expect(
-    page.getByRole("heading", { name: "Online booking is not open yet" })
+    page.getByRole("heading", { name: "What do you need help with?" })
   ).toBeVisible();
 
   const robotsMeta = page.locator('meta[name="robots"]');

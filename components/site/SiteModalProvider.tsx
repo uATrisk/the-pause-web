@@ -20,6 +20,7 @@ import {
   WHATSAPP_CONTACT_DRAFT,
   getWhatsAppHref,
 } from "@/content/site";
+import { BOOKING_OPEN } from "@/lib/flags";
 import { LabelIcon } from "./LabelIcon";
 
 type ModalState =
@@ -180,11 +181,17 @@ export function SiteModalProvider({ children }: { children: ReactNode }) {
                 Book a session
               </h2>
               <p>
-                Ask the clinic about available times and fees. Your appointment
-                is confirmed directly by the clinic.
+                {BOOKING_OPEN
+                  ? "Choose a therapist and a time on this website, or ask the clinic to arrange it for you."
+                  : "Ask the clinic about available times and fees. Your appointment is confirmed directly by the clinic."}
               </p>
+              {BOOKING_OPEN && (
+                <a className="solid" href="/book">
+                  Book on this website
+                </a>
+              )}
               <a
-                className="solid"
+                className={BOOKING_OPEN ? "outline" : "solid"}
                 rel="noopener noreferrer"
                 target="_blank"
                 href={getWhatsAppHref(WHATSAPP_BOOK_DRAFT)}

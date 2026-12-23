@@ -70,6 +70,11 @@ export const CLINIC_STREET_ADDRESS =
   "Flat no. 26, Rehayashi Apartment, Pocket 7, Sector 12 Dwarka, New Delhi, Delhi 110078";
 export const CLINIC_MAPS_HREF = "https://maps.app.goo.gl/BBUp2wv6ypBtrQiw9";
 
+// Read here directly, because scripts/check-content.mjs loads this file on its own.
+const SESSION_PLACE = process.env.NEXT_PUBLIC_ONLINE_OPEN === "true"
+  ? "At our clinic in Dwarka or online"
+  : "At our clinic in Dwarka, Delhi";
+
 export const WHATSAPP_BOOK_DRAFT =
   "Hello The Pause, I’d like to book a session. Could you share available times and fees?";
 export const WHATSAPP_CONTACT_DRAFT =
@@ -89,7 +94,7 @@ export const siteContent: SiteContent = {
       name: "Adult therapy",
       description:
         "Talk about stress, low mood, relationships or a change in your life. You don’t need to have it worked out before you come.",
-      place: "At our clinic in Dwarka, Delhi",
+      place: SESSION_PLACE,
       sessionMinutes: unconfirmed,
       feeClinicPaise: unconfirmed,
       artwork: {
@@ -109,7 +114,7 @@ export const siteContent: SiteContent = {
       name: "Work stress",
       description:
         "For when work follows you home. Talk about pressure, burnout, conflict or finding it hard to switch off.",
-      place: "At our clinic in Dwarka, Delhi",
+      place: SESSION_PLACE,
       sessionMinutes: unconfirmed,
       feeClinicPaise: unconfirmed,
       artwork: {

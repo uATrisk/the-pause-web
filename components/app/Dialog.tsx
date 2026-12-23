@@ -1,0 +1,64 @@
+"use client";
+
+import { useEffect, useId, useRef, type ReactNode } from "react";
+
+interface DialogProps {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  /** true while something is being saved, so it cannot be closed halfway. */
+  busy?: boolean;
+  children: ReactNode;
+}
+
+export function Dialog({ open, onClose, title, busy = false, children }: DialogProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    if (open && !element.open) {
+      element.showModal();
+      // The heading takes focus, so a mouse or touch never shows a ring on the close button.
+      heading.current?.focus({ preventScroll: true });
+    } else if (!open && element.open) {
+      element.close();
+    }
+  }, [open]);
+
+  return (
+    <dialog
+      ref={dialog}
+      aria-labelledby={titleId}
+      className="app-dialog m-auto max-h-[92dvh] w-[min(94vw,34rem)] overflow-y-auto rounded-3xl bg-white p-6 text-foreground sm:p-8"
+      onCancel={(event) => {
+        if (busy) event.preventDefault();
+      }}
+      onClose={onClose}
+    >
+      {open && (
+        <>
+          <div className="mb-5 flex items-start justify-between gap-4">
+            <h2 id={titleId} ref={heading} tabIndex={-1} className="pt-1.5 text-2xl leading-tight">
+              {title}
+            </h2>
+            <button
+              type="button"
+              aria-label="Close"
+              disabled={busy}
+              onClick={onClose}
+              className="-mt-1 -mr-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full transition-colors duration-200 hover:bg-secondary"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <path d="m6 6 12 12M6 18 18 6" />
+              </svg>
+            </button>
+          </div>
+          {children}
+        </>
+      )}
+    </dialog>
+  );
+}

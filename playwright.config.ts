@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { SERVER_LOG } from "./tests/e2e/server-log";
 
 const port = 3100;
 const baseURL = `http://127.0.0.1:${port}`;
@@ -9,6 +10,9 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: "list",
+  // Room for a database that is far away or has just woken up.
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
   use: {
     baseURL,
     trace: "on-first-retry",
@@ -20,12 +24,20 @@ export default defineConfig({
     },
     {
       name: "webkit",
-      testMatch: /site\.spec\.ts/,
+      testMatch: /(site|booking|staff)\.spec\.ts/,
       use: { ...devices["Desktop Safari"] },
     },
   ],
   webServer: {
-    command: `npx next start --hostname 127.0.0.1 --port ${port}`,
+    // The output goes to a file, because the tests read their login codes from it.
+    command: `npx next start --hostname 127.0.0.1 --port ${port} > "${SERVER_LOG}" 2>&1`,
+    // Tests never use real payments or send real emails, whatever .env.local says.
+    env: {
+      BETTER_AUTH_URL: baseURL,
+      PAYMENTS_MODE: "mock",
+      RESEND_API_KEY: "",
+      ONLINE_BOOKING_ENABLED: "true",
+    },
     url: baseURL,
     reuseExistingServer: false,
     timeout: 60_000,

@@ -1,0 +1,56 @@
+/** Calendar dates in India, written YYYY-MM-DD. */
+const DAY = 86_400_000;
+
+export function indiaDate(at: string | number | Date): string {
+  return new Date(new Date(at).getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+}
+
+export function indiaToday(): string {
+  return indiaDate(Date.now());
+}
+
+export function isDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^20\d{2}-\d{2}-\d{2}$/.test(value)) return false;
+  const time = Date.parse(`${value}T00:00:00Z`);
+  return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value;
+}
+
+export function addDays(date: string, days: number): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
+}
+
+/** Whole days from one date to another. */
+export function daysBetween(from: string, to: string): number {
+  return (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY;
+}
+
+export function mondayOf(date: string): string {
+  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+  return addDays(date, -((weekday + 6) % 7));
+}
+
+function format(date: string, options: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", ...options }).format(
+    new Date(`${date}T00:00:00Z`)
+  );
+}
+
+/** Thursday, 24 December */
+export function longDay(date: string): string {
+  return format(date, { weekday: "long", day: "numeric", month: "long" });
+}
+
+/** Thu, 24 Dec */
+export function shortDay(date: string): string {
+  return format(date, { weekday: "short", day: "numeric", month: "short" });
+}
+
+/** Items that share an India date, in the order they arrive. */
+export function groupByDay<T extends { startsAt: string }>(items: T[]): [string, T[]][] {
+  const days = new Map<string, T[]>();
+  for (const item of items) {
+    const day = indiaDate(item.startsAt);
+    days.set(day, [...(days.get(day) ?? []), item]);
+  }
+  return [...days];
+}

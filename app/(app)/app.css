@@ -70,3 +70,78 @@
     @apply font-heading;
   }
 }
+
+/* ---------- The Pause booking, account and staff screens ---------- */
+
+@layer base {
+  /* The orange ring is for keyboard users. Browsers also show it on a clicked text field, so fields get navy. */
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  input:not([type="checkbox"], [type="radio"]):focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 0;
+  }
+
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
+}
+
+@layer components {
+  .app-paper {
+    background: #fcfbf6 url("/home/paper-cream.webp");
+    background-size: 512px;
+  }
+
+  .app-dialog::backdrop {
+    background: #0b203b8c;
+  }
+
+  .app-dialog[open] {
+    animation: app-rise 220ms ease-out;
+  }
+
+  .app-step {
+    animation: app-rise 220ms ease-out;
+  }
+
+  /* Dots that appear only when a page takes a moment. */
+  .app-wait {
+    position: absolute;
+    opacity: 0;
+    animation: app-show 0s linear 180ms forwards;
+  }
+
+  .app-wait::before {
+    content: "\2026";
+  }
+}
+
+@keyframes app-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes app-show {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-dialog[open],
+  .app-step {
+    animation: none;
+  }
+
+  * {
+    transition: none !important;
+  }
+}

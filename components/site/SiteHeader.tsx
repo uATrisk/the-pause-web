@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { BOOKING_OPEN } from "@/lib/flags";
 import { useSiteModal } from "./SiteModalProvider";
 
 const NAV_LINKS = [
@@ -80,6 +81,7 @@ export function SiteHeader({ className }: SiteHeaderProps) {
             </Link>
           );
         })}
+        {BOOKING_OPEN && <a href="/login">Log in</a>}
       </nav>
       <button
         type="button"
