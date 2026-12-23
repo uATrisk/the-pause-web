@@ -2,6 +2,7 @@ import { preload } from "react-dom";
 import { BookButton } from "@/components/site/BookButton";
 import { ContactButton } from "@/components/site/ContactButton";
 import { HomeExperience } from "@/components/site/HomeExperience";
+import { PageFade } from "@/components/site/PageFade";
 import { PrintButton } from "@/components/site/PrintButton";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
@@ -15,6 +16,7 @@ export default function HomePage() {
       <a className="skip" href="#support">
         Skip to main content
       </a>
+      <PageFade>
       <main>
         <HomeExperience>
           <SiteHeader />
@@ -322,10 +324,15 @@ export default function HomePage() {
               <details>
                 <summary>What if I don’t know what to say?</summary>
                 <div className="inside">
-                  <p>
-                    “I’m not sure where to start” is enough. Bring questions,
-                    jot down a few thoughts beforehand, or begin with how today
-                    has been.
+                  <p className="inside-with-sketch">
+                    <svg className="sketch-icon" aria-hidden="true" viewBox="0 0 100 100">
+                      <use href="#notebook" filter="url(#pencil-fine)" />
+                    </svg>
+                    <span>
+                      “I’m not sure where to start” is enough. Bring questions,
+                      jot down a few thoughts beforehand, or begin with how today
+                      has been.
+                    </span>
                   </p>
                 </div>
               </details>
@@ -342,11 +349,16 @@ export default function HomePage() {
               <details>
                 <summary>What do I need to share when booking?</summary>
                 <div className="inside">
-                  <p>
-                    Your preferred day and time are enough to start the
-                    conversation. You can save personal details for your
-                    appointment and ask your clinician how confidentiality
-                    works.
+                  <p className="inside-with-sketch">
+                    <svg className="sketch-icon" aria-hidden="true" viewBox="0 0 100 100">
+                      <use href="#door" filter="url(#pencil-fine)" />
+                    </svg>
+                    <span>
+                      Your preferred day and time are enough to start the
+                      conversation. You can save personal details for your
+                      appointment and ask your clinician how confidentiality
+                      works.
+                    </span>
                   </p>
                 </div>
               </details>
@@ -366,6 +378,7 @@ export default function HomePage() {
           </div>
         </section>
       </main>
+      </PageFade>
       <SiteFooter />
     </>
   );

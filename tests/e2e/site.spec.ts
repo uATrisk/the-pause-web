@@ -134,6 +134,11 @@ test("header navigation marks current page and mobile menu works with Escape", a
 
   // Mobile menu
   await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator("footer nav.footer-links")).toBeVisible();
+  const footerNavOpacity = await page
+    .locator("footer nav.footer-links")
+    .evaluate((el) => getComputedStyle(el).opacity);
+  expect(footerNavOpacity).toBe("1");
   const menuButton = page.locator("#menu");
   await expect(menuButton).toBeVisible();
   await expect(menuButton).toHaveAttribute("aria-expanded", "false");
@@ -299,6 +304,74 @@ test("reduced motion shows all homepage content immediately", async ({
   }
 });
 
+test("opening modal with mouse focuses heading without outline and keeps orange ring for keyboard Tab", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator("main [data-book]").first().click();
+
+  const dialog = page.locator("#modal");
+  await expect(dialog).toBeVisible();
+  const title = dialog.locator("#title");
+  await expect(title).toBeFocused();
+
+  const titleOutline = await title.evaluate(
+    (el) => getComputedStyle(el).outlineStyle
+  );
+  expect(titleOutline).toBe("none");
+
+  const closeBtn = dialog.locator(".close");
+  await expect(closeBtn).not.toBeFocused();
+
+  await page.keyboard.press("Shift+Tab");
+  await expect(closeBtn).toBeFocused();
+  const closeOutline = await closeBtn.evaluate((el) => ({
+    style: getComputedStyle(el).outlineStyle,
+    color: getComputedStyle(el).outlineColor,
+  }));
+  expect(closeOutline.style).toBe("solid");
+  expect(closeOutline.color).toBe("rgb(170, 73, 10)");
+
+  // Forward Tab from heading reaches primary action with orange keyboard ring
+  await page.keyboard.press("Tab");
+  await expect(dialog.locator('a[href^="https://wa.me/"]')).toBeFocused();
+  const waOutline = await dialog.locator('a[href^="https://wa.me/"]').evaluate((el) => ({
+    style: getComputedStyle(el).outlineStyle,
+    color: getComputedStyle(el).outlineColor,
+  }));
+  expect(waOutline.style).toBe("solid");
+  expect(waOutline.color).toBe("rgb(170, 73, 10)");
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+
+  // Same check for "Get in touch"
+  await page.locator("header [data-contact]").click();
+  await expect(dialog).toBeVisible();
+  await expect(title).toBeFocused();
+  await expect(closeBtn).not.toBeFocused();
+  await closeBtn.click();
+  await expect(dialog).toBeHidden();
+});
+
+test("all public text stays visible when JavaScript is disabled", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  for (const route of PUBLIC_ROUTES) {
+    await page.goto(`${baseURL}${route}`);
+    const hiddenSections = await page.evaluate(() =>
+      [...document.querySelectorAll("main section, main article, .split > div")]
+        .filter((el) => parseFloat(getComputedStyle(el).opacity) < 1)
+        .length
+    );
+    expect(hiddenSections, `hidden sections without JS on ${route}`).toBe(0);
+  }
+  await context.close();
+});
+
 for (const route of PUBLIC_ROUTES) {
   test(`axe accessibility check on ${route} (no serious or critical violations)`, async ({
     page,
@@ -308,6 +381,8 @@ for (const route of PUBLIC_ROUTES) {
       document.querySelectorAll(".reveal").forEach((el) => el.classList.add("in"));
       await document.fonts.ready;
     });
+    // Allow reveal opacity transitions to finish before measuring color contrast.
+    await page.waitForTimeout(600);
     const results = await new AxeBuilder({ page }).analyze();
     const severe = results.violations.filter(
       (v) => v.impact === "serious" || v.impact === "critical"

@@ -9,6 +9,7 @@ import {
   useState,
   type MouseEvent,
   type ReactNode,
+  type SyntheticEvent,
 } from "react";
 import {
   CLINIC_PHONE_DISPLAY,
@@ -31,6 +32,8 @@ interface SiteModalContextValue {
   closeModal: () => void;
 }
 
+const CLOSE_FADE_MS = 160;
+
 const SiteModalContext = createContext<SiteModalContextValue | null>(null);
 
 export function useSiteModal(): SiteModalContextValue {
@@ -43,18 +46,54 @@ export function useSiteModal(): SiteModalContextValue {
 
 export function SiteModalProvider({ children }: { children: ReactNode }) {
   const [modalState, setModalState] = useState<ModalState>(null);
+  const [closing, setClosing] = useState(false);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
-  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const closeModal = useCallback(() => {
+  const finishClose = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
     const dialog = dialogRef.current;
     if (dialog?.open) {
       dialog.close();
     }
+    setClosing(false);
     setModalState(null);
   }, []);
 
+  const closeModal = useCallback(() => {
+    const dialog = dialogRef.current;
+    if (!dialog?.open) {
+      setClosing(false);
+      setModalState(null);
+      return;
+    }
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReduced) {
+      finishClose();
+      return;
+    }
+
+    if (closeTimerRef.current !== null) return;
+    setClosing(true);
+    closeTimerRef.current = setTimeout(() => {
+      finishClose();
+    }, CLOSE_FADE_MS);
+  }, [finishClose]);
+
   const show = useCallback((next: Exclude<ModalState, null>) => {
+    if (closeTimerRef.current !== null) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setClosing(false);
     setModalState(next);
   }, []);
 
@@ -65,8 +104,17 @@ export function SiteModalProvider({ children }: { children: ReactNode }) {
       dialog.showModal();
     }
     dialog.scrollTop = 0;
-    closeBtnRef.current?.focus({ preventScroll: true });
+    // Move starting focus to the heading (no orange ring on the X when opened by mouse or touch).
+    headingRef.current?.focus({ preventScroll: true });
   }, [modalState]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
 
   const openBook = useCallback(() => show({ kind: "book" }), [show]);
   const openContact = useCallback(() => show({ kind: "contact" }), [show]);
@@ -86,8 +134,13 @@ export function SiteModalProvider({ children }: { children: ReactNode }) {
       event.clientY < rect.top ||
       event.clientY > rect.bottom
     ) {
-      dialog.close();
+      closeModal();
     }
+  }
+
+  function handleCancel(event: SyntheticEvent<HTMLDialogElement>) {
+    event.preventDefault();
+    closeModal();
   }
 
   return (
@@ -98,12 +151,16 @@ export function SiteModalProvider({ children }: { children: ReactNode }) {
       <dialog
         id="modal"
         ref={dialogRef}
+        className={closing ? "is-closing" : undefined}
         aria-labelledby="title"
         onClick={handleDialogClick}
-        onClose={() => setModalState(null)}
+        onCancel={handleCancel}
+        onClose={() => {
+          setClosing(false);
+          setModalState(null);
+        }}
       >
         <button
-          ref={closeBtnRef}
           type="button"
           className="close"
           aria-label="Close"
@@ -116,7 +173,9 @@ export function SiteModalProvider({ children }: { children: ReactNode }) {
         <div id="content">
           {modalState?.kind === "book" && (
             <>
-              <h2 id="title">Book a session</h2>
+              <h2 id="title" ref={headingRef} tabIndex={-1}>
+                Book a session
+              </h2>
               <p>
                 Ask the clinic about available times and fees. Your appointment
                 is confirmed directly by the clinic.
@@ -140,7 +199,9 @@ export function SiteModalProvider({ children }: { children: ReactNode }) {
           )}
           {modalState?.kind === "contact" && (
             <>
-              <h2 id="title">Get in touch</h2>
+              <h2 id="title" ref={headingRef} tabIndex={-1}>
+                Get in touch
+              </h2>
               <p>
                 Call or message The Pause with questions about our care,
                 location or appointment options.
@@ -164,7 +225,12 @@ export function SiteModalProvider({ children }: { children: ReactNode }) {
           )}
           {modalState?.kind === "art" && (
             <>
-              <h2 id="title" className="sr-only">
+              <h2
+                id="title"
+                ref={headingRef}
+                tabIndex={-1}
+                className="sr-only"
+              >
                 {modalState.alt}
               </h2>
               <img
