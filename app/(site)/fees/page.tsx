@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { BookButton } from "@/components/site/BookButton";
+import { ContactButton } from "@/components/site/ContactButton";
+import { LabelIcon } from "@/components/site/LabelIcon";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import {
@@ -25,12 +27,26 @@ export default function FeesPage() {
       </a>
       <SiteHeader className="site-page-header" />
       <main id="main-content" className="site-page">
-        <section className="sp-intro">
-          <div className="wrap">
-            <h1>Clear fees, before you book</h1>
-            <p className="sp-intro-lead">
-              See what a session costs before you choose a time.
-            </p>
+        <section className="sp-intro sp-intro-fees">
+          <div className="wrap sp-intro-fees-grid">
+            <div>
+              <h1>Clear fees, before you book</h1>
+              <p className="sp-intro-lead">
+                See what a session costs before you choose a time.
+              </p>
+            </div>
+            <div className="sp-intro-art sp-intro-art-fees" aria-hidden="true">
+              <div className="sp-frame sp-frame-intro-sun">
+                <img
+                  src="/home/sun.webp"
+                  srcSet="/home/sun-480.webp 480w, /home/sun.webp 700w"
+                  sizes="88vw"
+                  width={700}
+                  height={525}
+                  alt=""
+                />
+              </div>
+            </div>
           </div>
         </section>
 
@@ -82,16 +98,23 @@ export default function FeesPage() {
           </div>
         </section>
 
-        <section className="sp-band-yellow" aria-labelledby="good-to-know-title">
-          <div className="wrap sp-band-grid">
-            <div>
+        <section
+          className="sp-band-yellow"
+          aria-labelledby="good-to-know-title"
+        >
+          <div className="wrap sp-band-grid sp-band-grid-center">
+            <div className="sp-band-lead">
               <h2 id="good-to-know-title">Good to know</h2>
             </div>
             <dl className="sp-policy-list">
               <div className="sp-policy-item">
-                <dt>How to pay</dt>
+                <dt className="sp-icon-label">
+                  <LabelIcon kind="how-to-pay" />
+                  <span className="sp-label-text">How to pay</span>
+                </dt>
                 <dd>
-                  {siteContent.policies.paymentMethods.status === "confirmed" ? (
+                  {siteContent.policies.paymentMethods.status ===
+                  "confirmed" ? (
                     siteContent.policies.paymentMethods.value
                   ) : (
                     <ToBeConfirmed />
@@ -99,7 +122,10 @@ export default function FeesPage() {
                 </dd>
               </div>
               <div className="sp-policy-item">
-                <dt>Changing or cancelling</dt>
+                <dt className="sp-icon-label">
+                  <LabelIcon kind="cancellation" />
+                  <span className="sp-label-text">Changing or cancelling</span>
+                </dt>
                 <dd>
                   {siteContent.policies.cancellationRule.status ===
                   "confirmed" ? (
@@ -110,6 +136,18 @@ export default function FeesPage() {
                 </dd>
               </div>
             </dl>
+          </div>
+        </section>
+
+        <section className="sp-closing">
+          <div className="wrap sp-closing-inner">
+            <p>Questions about fees before you book?</p>
+            <ContactButton className="solid">
+              <svg aria-hidden="true">
+                <use href="#chat" />
+              </svg>
+              Get in touch
+            </ContactButton>
           </div>
         </section>
       </main>

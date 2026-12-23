@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { BookButton } from "@/components/site/BookButton";
+import { ContactButton } from "@/components/site/ContactButton";
+import { LabelIcon } from "@/components/site/LabelIcon";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import {
@@ -26,7 +28,7 @@ export default function ServicesPage() {
       </a>
       <SiteHeader className="site-page-header" />
       <main id="main-content" className="site-page">
-        <section className="sp-intro">
+        <section className="sp-intro sp-intro-services">
           <div className="wrap">
             <h1>How we can help</h1>
             <p className="sp-intro-lead">
@@ -51,12 +53,18 @@ export default function ServicesPage() {
                   <h2>{service.name}</h2>
                   <p className="sp-service-desc">{service.description}</p>
                   <dl className="sp-facts">
-                    <div className="sp-fact-row">
-                      <dt>Where</dt>
+                    <div className="sp-fact-row sp-fact-row-wrap">
+                      <dt className="sp-icon-label">
+                        <LabelIcon kind="where" />
+                        <span className="sp-label-text">Where</span>
+                      </dt>
                       <dd>{service.place}</dd>
                     </div>
                     <div className="sp-fact-row">
-                      <dt>Session length</dt>
+                      <dt className="sp-icon-label">
+                        <LabelIcon kind="session-length" />
+                        <span className="sp-label-text">Session length</span>
+                      </dt>
                       <dd>
                         {service.sessionMinutes.status === "confirmed" ? (
                           formatSessionMinutes(service.sessionMinutes.value)
@@ -66,7 +74,10 @@ export default function ServicesPage() {
                       </dd>
                     </div>
                     <div className="sp-fact-row">
-                      <dt>Fee</dt>
+                      <dt className="sp-icon-label">
+                        <LabelIcon kind="fee" />
+                        <span className="sp-label-text">Fee</span>
+                      </dt>
                       <dd>
                         {service.feeClinicPaise.status === "confirmed" ? (
                           formatPaiseAsINR(service.feeClinicPaise.value)
@@ -102,10 +113,19 @@ export default function ServicesPage() {
           </div>
         </section>
 
-        <section className="sp-band-yellow" aria-labelledby="next-steps-title">
+        <section
+          className="sp-band-yellow"
+          aria-labelledby="next-steps-title"
+        >
           <div className="wrap sp-band-grid">
-            <div>
+            <div className="sp-band-lead">
               <h2 id="next-steps-title">What happens next</h2>
+              <figure className="sp-note-pin" aria-hidden="true">
+                <svg viewBox="0 0 100 100">
+                  <use href="#chair" />
+                </svg>
+                <figcaption>In person, in Dwarka</figcaption>
+              </figure>
             </div>
             <div>
               <ol className="sp-steps">
@@ -114,6 +134,7 @@ export default function ServicesPage() {
                 <li>The clinic confirms your appointment.</li>
               </ol>
               <p className="sp-hours-note">
+                <LabelIcon kind="evening-availability" />
                 <strong>Evening hours:</strong>{" "}
                 {siteContent.clinic.eveningHours.status === "confirmed" ? (
                   <span>{siteContent.clinic.eveningHours.value}</span>
@@ -122,6 +143,18 @@ export default function ServicesPage() {
                 )}
               </p>
             </div>
+          </div>
+        </section>
+
+        <section className="sp-closing">
+          <div className="wrap sp-closing-inner">
+            <p>Still have a question before your first visit?</p>
+            <ContactButton className="solid">
+              <svg aria-hidden="true">
+                <use href="#chat" />
+              </svg>
+              Talk to the clinic
+            </ContactButton>
           </div>
         </section>
       </main>

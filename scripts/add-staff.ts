@@ -1,0 +1,36 @@
+/**
+ * Gives someone staff access.
+ *   npm run staff:add -- <email> coordinator
+ *   npm run staff:add -- <email> clinician <therapist-slug>
+ */
+import { eq } from "drizzle-orm";
+import { therapist, user } from "../db/schema";
+import { connect } from "./connect";
+
+async function main() {
+  const [rawEmail, role, slug] = process.argv.slice(2);
+  const email = rawEmail?.trim().toLowerCase();
+  if (!email?.includes("@") || (role !== "coordinator" && role !== "clinician") || (role === "clinician" && !slug)) {
+    console.error("Use: npm run staff:add -- <email> coordinator\n or: npm run staff:add -- <email> clinician <therapist-slug>");
+    process.exit(1);
+  }
+  const { db, close } = connect();
+  await db.transaction(async (tx) => {
+    const [row] = await tx.insert(user)
+      .values({ id: crypto.randomUUID(), email, name: "", emailVerified: true, role })
+      .onConflictDoUpdate({ target: user.email, set: { role } })
+      .returning({ id: user.id });
+    if (role === "clinician") {
+      const linked = await tx.update(therapist).set({ userId: row.id })
+        .where(eq(therapist.slug, slug)).returning({ id: therapist.id });
+      if (linked.length === 0) throw new Error(`No therapist has the slug "${slug}".`);
+    }
+  });
+  console.log(`Done. This person is now a ${role}.`);
+  await close();
+}
+
+main().catch((error) => {
+  console.error("Failed:", error instanceof Error ? error.message : "unknown error");
+  process.exit(1);
+});

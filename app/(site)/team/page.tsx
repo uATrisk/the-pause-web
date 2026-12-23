@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ContactButton } from "@/components/site/ContactButton";
+import { LabelIcon } from "@/components/site/LabelIcon";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { formatPaiseAsINR, siteContent } from "@/content/site";
@@ -22,21 +23,33 @@ export default function TeamPage() {
       </a>
       <SiteHeader className="site-page-header" />
       <main id="main-content" className="site-page">
-        <section className="sp-intro">
-          <div className="wrap">
-            <h1>Who you’ll talk to</h1>
-            <p className="sp-intro-lead">
-              Read about each therapist and choose the person you’d like to see.
-            </p>
+        <section className="sp-intro sp-intro-team">
+          <div className="wrap sp-intro-team-grid">
+            <div>
+              <h1>Who you’ll talk to</h1>
+              <p className="sp-intro-lead">
+                Read about each therapist and choose the person you’d like to
+                see.
+              </p>
+            </div>
+            <div className="sp-intro-art sp-intro-art-team" aria-hidden="true">
+              <img
+                src="/home/talking.webp"
+                width={960}
+                height={400}
+                alt=""
+                decoding="async"
+              />
+            </div>
           </div>
         </section>
 
         <section className="sp-team-section" aria-label="Therapists">
           <div className="wrap">
-            {siteContent.team.map((member) => (
+            {siteContent.team.map((member, index) => (
               <article key={member.slug} className="sp-team-row">
                 <div
-                  className="sp-team-portrait"
+                  className={`sp-team-portrait sp-team-tilt-${index % 3}`}
                   role="img"
                   style={{ backgroundColor: member.paperColour }}
                   aria-label={`${member.name} photo to be confirmed`}
@@ -82,7 +95,10 @@ export default function TeamPage() {
                     <div className="sp-team-extra">
                       <dl className="sp-facts" style={{ margin: 0, borderTop: 0 }}>
                         <div className="sp-fact-row">
-                          <dt>Registration</dt>
+                          <dt className="sp-icon-label">
+                            <LabelIcon kind="registration" />
+                            <span className="sp-label-text">Registration</span>
+                          </dt>
                           <dd>
                             {member.registration.status === "confirmed" ? (
                               member.registration.value
@@ -92,7 +108,10 @@ export default function TeamPage() {
                           </dd>
                         </div>
                         <div className="sp-fact-row">
-                          <dt>Evening availability</dt>
+                          <dt className="sp-icon-label">
+                            <LabelIcon kind="evening-availability" />
+                            <span className="sp-label-text">Evening availability</span>
+                          </dt>
                           <dd>
                             {member.eveningAvailability.status ===
                             "confirmed" ? (
@@ -103,7 +122,10 @@ export default function TeamPage() {
                           </dd>
                         </div>
                         <div className="sp-fact-row">
-                          <dt>Fee</dt>
+                          <dt className="sp-icon-label">
+                            <LabelIcon kind="fee" />
+                            <span className="sp-label-text">Fee</span>
+                          </dt>
                           <dd>
                             {member.feeClinicPaise.status === "confirmed" ? (
                               formatPaiseAsINR(member.feeClinicPaise.value)
@@ -121,14 +143,16 @@ export default function TeamPage() {
           </div>
         </section>
 
-        <section className="wrap sp-team-closing">
-          <p>Not sure who to choose? Ask the clinic.</p>
-          <ContactButton className="solid">
-            <svg aria-hidden="true">
-              <use href="#chat" />
-            </svg>
-            Get in touch
-          </ContactButton>
+        <section className="sp-closing sp-closing-divided">
+          <div className="wrap sp-closing-inner">
+            <p>Not sure who to choose? Ask the clinic.</p>
+            <ContactButton className="solid">
+              <svg aria-hidden="true">
+                <use href="#chat" />
+              </svg>
+              Get in touch
+            </ContactButton>
+          </div>
         </section>
       </main>
       <SiteFooter />

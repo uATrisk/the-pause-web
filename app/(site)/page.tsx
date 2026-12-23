@@ -1,14 +1,17 @@
 import { preload } from "react-dom";
 import { BookButton } from "@/components/site/BookButton";
 import { ContactButton } from "@/components/site/ContactButton";
+import { FeelHeardWriting } from "@/components/site/FeelHeardWriting";
 import { HomeExperience } from "@/components/site/HomeExperience";
+import { LabelIcon } from "@/components/site/LabelIcon";
 import { PrintButton } from "@/components/site/PrintButton";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
+import { CLINIC_MAPS_HREF, CLINIC_STREET_ADDRESS } from "@/content/site";
 
 export default function HomePage() {
   preload("/home/wall.webp", { as: "image" });
-  preload("/home/heard.webp", { as: "image" });
+  preload("/home/heard-brush.webp", { as: "image" });
 
   return (
     <>
@@ -23,52 +26,7 @@ export default function HomePage() {
               <div className="intro">
                 <h1>
                   A space to
-                  <span className="writing">
-                    <span className="sr-only"> feel heard.</span>
-                    <svg aria-hidden="true" viewBox="0 0 960 320">
-                      <mask
-                        id="ink"
-                        maskUnits="userSpaceOnUse"
-                        x="0"
-                        y="0"
-                        width="960"
-                        height="320"
-                        style={{ maskType: "luminance" }}
-                      >
-                        <image
-                          href="/home/heard.webp"
-                          width="960"
-                          height="320"
-                          style={{ filter: "invert(1)" }}
-                        />
-                      </mask>
-                      <g
-                        mask="url(#ink)"
-                        stroke="currentColor"
-                        fill="none"
-                        strokeWidth="54"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path
-                          pathLength={1}
-                          d="M150 87 Q215 10 129 45 Q70 111 46 309 M8 211 Q74 160 154 154 M114 213 C256 190 219 75 158 172 Q125 323 282 165 C330 99 212 110 241 210 Q253 266 387 95 C415 60 405 10 364 49 Q312 130 321 211 Q336 264 398 196"
-                        />
-                        <path
-                          pathLength={1}
-                          d="M423 168 Q510 124 536 46 C531 -12 462 33 443 245 Q537 84 517 194 Q526 255 605 151 C613 98 532 153 569 202 Q580 240 626 185 Q674 93 700 145 C664 108 601 201 640 210 Q667 195 690 133 Q677 277 747 130 Q729 97 740 122 L782 142 Q738 259 810 176 Q855 99 873 142 C860 108 823 143 808 183 Q809 234 869 146 C956 -1 904 7 879 83 Q844 260 913 193"
-                        />
-                        <path pathLength={1} d="M935 203l4 5" />
-                        <path pathLength={1} d="M412 306 Q643 202 882 256" />
-                        <rect
-                          width="960"
-                          height="320"
-                          fill="currentColor"
-                          stroke="none"
-                        />
-                      </g>
-                    </svg>
-                  </span>
+                  <FeelHeardWriting />
                 </h1>
                 <p>
                   Personalised therapy and psychological care for whatever’s on
@@ -167,7 +125,7 @@ export default function HomePage() {
                 <summary>
                   <span className="stamp">
                     <svg aria-hidden="true" viewBox="0 0 100 100">
-                      <use href="#tangle" filter="url(#pencil)" />
+                      <use href="#tangle" />
                     </svg>
                   </span>
                   Stress &amp; anxiety
@@ -188,7 +146,7 @@ export default function HomePage() {
                 <summary>
                   <span className="stamp">
                     <svg aria-hidden="true" viewBox="0 0 100 100">
-                      <use href="#rain" filter="url(#pencil)" />
+                      <use href="#rain" />
                     </svg>
                   </span>
                   Low mood
@@ -209,7 +167,7 @@ export default function HomePage() {
                 <summary>
                   <span className="stamp">
                     <svg aria-hidden="true" viewBox="0 0 100 100">
-                      <use href="#song" filter="url(#pencil)" />
+                      <use href="#song" />
                     </svg>
                   </span>
                   Relationships
@@ -230,7 +188,7 @@ export default function HomePage() {
                 <summary>
                   <span className="stamp">
                     <svg aria-hidden="true" viewBox="0 0 100 100">
-                      <use href="#boat" filter="url(#pencil)" />
+                      <use href="#boat" />
                     </svg>
                   </span>
                   Life changes
@@ -258,6 +216,7 @@ export default function HomePage() {
               <figure>
                 <img
                   loading="lazy"
+                  decoding="async"
                   src="/home/sign.webp"
                   srcSet="/home/sign-480.webp 480w, /home/sign-720.webp 720w, /home/sign.webp 1242w"
                   sizes="(max-width: 760px) 46vw, 26vw"
@@ -269,6 +228,7 @@ export default function HomePage() {
               <figure>
                 <img
                   loading="lazy"
+                  decoding="async"
                   src="/home/room.webp"
                   srcSet="/home/room-480.webp 480w, /home/room-720.webp 720w, /home/room.webp 1260w"
                   sizes="(max-width: 760px) 46vw, 26vw"
@@ -289,6 +249,20 @@ export default function HomePage() {
                 something that happened this morning.
               </p>
               <p>Either is a good place to start.</p>
+              <div className="clinic-location">
+                <LabelIcon kind="location" />
+                <div>
+                  <p className="clinic-address">{CLINIC_STREET_ADDRESS}</p>
+                  <a
+                    className="maps-link"
+                    href={CLINIC_MAPS_HREF}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Open in Google Maps
+                  </a>
+                </div>
+              </div>
               <ContactButton className="solid">
                 <svg aria-hidden="true">
                   <use href="#chat" />
@@ -322,10 +296,13 @@ export default function HomePage() {
               <details>
                 <summary>What if I don’t know what to say?</summary>
                 <div className="inside">
-                  <p>
-                    “I’m not sure where to start” is enough. Bring questions,
-                    jot down a few thoughts beforehand, or begin with how today
-                    has been.
+                  <p className="inside-with-sketch">
+                    <LabelIcon kind="registration" />
+                    <span>
+                      “I’m not sure where to start” is enough. Bring questions,
+                      jot down a few thoughts beforehand, or begin with how today
+                      has been.
+                    </span>
                   </p>
                 </div>
               </details>
@@ -342,11 +319,14 @@ export default function HomePage() {
               <details>
                 <summary>What do I need to share when booking?</summary>
                 <div className="inside">
-                  <p>
-                    Your preferred day and time are enough to start the
-                    conversation. You can save personal details for your
-                    appointment and ask your clinician how confidentiality
-                    works.
+                  <p className="inside-with-sketch">
+                    <LabelIcon kind="cancellation" />
+                    <span>
+                      Your preferred day and time are enough to start the
+                      conversation. You can save personal details for your
+                      appointment and ask your clinician how confidentiality
+                      works.
+                    </span>
                   </p>
                 </div>
               </details>

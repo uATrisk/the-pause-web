@@ -235,27 +235,7 @@ export function HomeExperience({ children }: HomeExperienceProps) {
       }
     }
 
-    // Scroll reveals matching original page.js.
-    let riseObserver: IntersectionObserver | null = null;
-    if ("IntersectionObserver" in window) {
-      riseObserver = new IntersectionObserver(
-        (entries) => {
-          entries.forEach(({ target, isIntersecting }) => {
-            if (isIntersecting) {
-              target.classList.add("in");
-              riseObserver?.unobserve(target);
-            }
-          });
-        },
-        { rootMargin: "0px 0px -5% 0px" }
-      );
-      document
-        .querySelectorAll(".split > div, #clinic .wrap > div")
-        .forEach((section) => {
-          section.classList.add("reveal");
-          riseObserver?.observe(section);
-        });
-    }
+    // Scroll reveals are handled uniformly across public pages by <SectionReveals />.
 
     // Three distant swifts. Wing beats break into long glides.
     const hero = heroRef.current;
@@ -404,7 +384,6 @@ export function HomeExperience({ children }: HomeExperienceProps) {
       window.removeEventListener("pagehide", onPageHide);
       reduced.removeEventListener("change", onReducedChange);
       resizeObserver?.disconnect();
-      riseObserver?.disconnect();
       skyObserver?.disconnect();
       nature.dispose();
       natureRef.current = null;
