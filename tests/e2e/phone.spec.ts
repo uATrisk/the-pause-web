@@ -86,6 +86,24 @@ test.describe("on a phone", () => {
     }
   });
 
+  test("the bar floats clear of the edge, and the top is slim and begins in the colour of the page", async ({ page, world, context, baseURL }) => {
+    const check = async (path: string, colour: string) => {
+      await page.goto(path);
+      const bar = (await page.locator(".phone-bar").boundingBox())!;
+      const left = 844 - bar.y - bar.height;
+      expect(left, path).toBeGreaterThan(4); // Closer than this, Safari fills everything below it with one colour.
+      expect(left, path).toBeLessThan(20);
+      expect(bar.height, path).toBeLessThan(58);
+      for (const link of await page.locator(".phone-bar a:visible").all()) expect((await link.boundingBox())!.height, path).toBeGreaterThanOrEqual(44);
+      expect((await page.locator("header").first().boundingBox())!.height, path).toBeLessThanOrEqual(53);
+      expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), path).toBe(colour);
+    };
+    await check("/", "rgb(196, 225, 249)");
+    for (const path of ["/services", "/team", "/fees", "/login"]) await check(path, "rgb(247, 243, 235)");
+    await world.logIn(context, world.coordinator, baseURL!);
+    await check("/coordinator", "rgb(247, 243, 235)");
+  });
+
   test("a pop-up rises from the bottom, comes back after a small pull and closes after a long one", async ({ page, world, context, baseURL }) => {
     await page.goto("/services");
     await page.locator("main").getByRole("button", { name: "Get in touch" }).click();

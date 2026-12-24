@@ -11,15 +11,10 @@ const DECK_EDGES = 3;
 const CLOSING = 500;
 
 /**
- * Cards and coloured sections that slide over each other while scrolling, like sheets of paper. The browser does the
- * moving itself (`position: sticky`), so nothing runs during a scroll. This only measures, because CSS cannot hold
- * something by its own height: a section first shows its end, and only then the next one covers it.
- *
- * - The sections of <main> are sheets, except the first: its painting scrolls away and is never covered.
- * - `.sp-deck` holds cards. Each is at least as tall as the ones it covers. A card that is open, too tall for the
- *   screen or much taller than the others just scrolls.
- *
- * Without JavaScript and with less motion everything is a plain page.
+ * Therapist cards (`.sp-deck`) that slide over each other while scrolling, like cards on a table. Nothing else does.
+ * The browser does the moving itself (`position: sticky`), so nothing runs during a scroll. This only measures: each
+ * card is at least as tall as the ones it covers, and one that is open, too tall for the screen or much taller than
+ * the others just scrolls. Without JavaScript and with less motion everything is a plain page.
  */
 export function Stack() {
   const pathname = usePathname();
@@ -27,9 +22,8 @@ export function Stack() {
   useEffect(() => {
     const root = document.documentElement;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sheets = [...document.querySelectorAll<HTMLElement>("main > section ~ section")];
     const decks = [...document.querySelectorAll<HTMLElement>(".sp-deck")];
-    if (sheets.length === 0) return;
+    if (decks.length === 0) return;
 
     /** The part of the screen that is always free: without the phone's address bar and the bar at the bottom. */
     const probe = document.createElement("i");
@@ -63,12 +57,9 @@ export function Stack() {
 
     let last = "";
     function measure() {
-      // Opening "Read more" makes many small changes in height. Only the sheets need to follow those.
       const now = `${window.innerWidth} ${probe.offsetHeight} ${getComputedStyle(root).fontSize}`;
       if (now !== last) decks.forEach(sortDeck);
       last = now;
-      const heights = sheets.map((sheet) => sheet.offsetHeight);
-      sheets.forEach((sheet, i) => sheet.style.setProperty("--height", `${heights[i]}px`));
     }
 
     const turn = () => {
@@ -86,28 +77,28 @@ export function Stack() {
       return top;
     }
 
-    // A held section is already on the screen, so the browser would not scroll to it.
+    // A held card is already on the screen, so the browser would not scroll to it.
     function goTo(id: string) {
       const target = id && document.getElementById(id);
-      if (!target || !target.closest("main")) return;
-      window.scrollTo({ top: placeOf(target) - (target.closest(".sp-deck") ? DECK_TOP : 0) });
+      if (!target || !target.closest(".sp-deck")) return;
+      window.scrollTo({ top: placeOf(target) - DECK_TOP });
     }
     function onClick(event: MouseEvent) {
       const link = (event.target as Element).closest?.("a[href*='#']");
       if (!(link instanceof HTMLAnchorElement) || event.metaKey || event.ctrlKey) return;
       if (link.pathname !== window.location.pathname || !link.hash) return;
       const id = decodeURIComponent(link.hash.slice(1));
-      if (!document.getElementById(id)?.closest("main")) return;
-      // Nothing is held on the way there, so the browser and the router see where the section really is.
+      if (!document.getElementById(id)?.closest(".sp-deck")) return;
+      // Nothing is held on the way there, so the browser and the router see where the card really is.
       root.classList.remove("stacking");
       requestAnimationFrame(() => goTo(id));
       later(() => root.classList.toggle("stacking", !reduced.matches), 900);
     }
 
-    // Someone who uses the Tab key may come to something that another sheet covers.
+    // Someone who uses the Tab key may come to something that another card covers.
     function onFocus(event: FocusEvent) {
       const target = event.target as HTMLElement;
-      if (!target.matches(":focus-visible") || !target.closest("main")) return;
+      if (!target.matches(":focus-visible") || !target.closest(".sp-deck")) return;
       // The browser scrolls to it first, and that may glide.
       later(() => uncover(target), 50);
       later(() => uncover(target), 450);
@@ -117,10 +108,10 @@ export function Stack() {
       const { left, top, width, height } = target.getBoundingClientRect();
       const seen = document.elementFromPoint(left + width / 2, top + height / 2);
       if (seen && !target.contains(seen) && !seen.contains(target) && seen.closest("main, footer")) {
-        // As far as its card and its section are not covered yet.
-        const uncovered = [target.closest<HTMLElement>(".is-held"), target.closest<HTMLElement>("main > section ~ section")]
-          .flatMap((sheet) => (sheet ? [placeOf(sheet) - parseFloat(getComputedStyle(sheet).top)] : []));
-        window.scrollTo({ top: Math.min(placeOf(target) - window.innerHeight / 3, ...uncovered), behavior: "instant" });
+        // As far as its card is not covered yet.
+        const card = target.closest<HTMLElement>(".is-held");
+        const uncovered = card ? placeOf(card) - parseFloat(getComputedStyle(card).top) : Infinity;
+        window.scrollTo({ top: Math.min(placeOf(target) - window.innerHeight / 3, uncovered), behavior: "instant" });
       }
     }
 
@@ -144,7 +135,7 @@ export function Stack() {
 
     const observer = new ResizeObserver(measure);
     turn();
-    for (const sheet of [...sheets, probe]) observer.observe(sheet);
+    for (const part of [...decks, probe]) observer.observe(part);
     if (window.location.hash) requestAnimationFrame(() => goTo(decodeURIComponent(window.location.hash.slice(1))));
     // The letters may arrive later and change how tall the cards are.
     document.fonts?.ready.then(() => { last = ""; if (probe.isConnected) measure(); });

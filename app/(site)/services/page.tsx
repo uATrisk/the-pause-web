@@ -61,7 +61,7 @@ export default async function ServicesPage() {
         </section>
 
         <section className="sp-services-list" aria-label="Sessions">
-          <div className="wrap sp-deck">
+          <div className="wrap sp-cards">
             {siteContent.services.map((service, index) => (
               <article
                 key={service.slug}

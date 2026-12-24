@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useBackButton } from "@/components/phone/useBackButton";
-import { PAPER } from "@/lib/app-name";
 import {
   createNatureSound,
   type NatureSoundController,
@@ -64,13 +63,13 @@ export function HomeExperience({ children }: HomeExperienceProps) {
   const untilRef = useRef(0);
   const flyRef = useRef<(() => void) | null>(null);
 
-  const setThemeColor = useCallback((color: string) => {
-    const meta = document.querySelector<HTMLMetaElement>(
-      'meta[name="theme-color"]'
-    );
-    if (meta) {
-      meta.setAttribute("content", color);
-    }
+  /** The strips around the page on a phone. Null gives them the colour of the page again. */
+  const setThemeColor = useCallback((color: string | null) => {
+    document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
+      meta.dataset.page ??= meta.content;
+      meta.content = color ?? meta.dataset.page;
+    });
+    document.body.style.backgroundColor = color ?? ""; // Newer Safari reads only this.
   }, []);
 
   const prefetchFirstLandscape = useCallback(() => {
@@ -108,7 +107,7 @@ export function HomeExperience({ children }: HomeExperienceProps) {
     setIsResting(false);
     document.body.classList.remove("still");
     silence();
-    setThemeColor(PAPER);
+    setThemeColor(null);
     window.scrollTo({ top: previousScrollRef.current, behavior: "instant" });
     getPageParts().forEach((section) => {
       section.inert = false;
@@ -379,7 +378,7 @@ export function HomeExperience({ children }: HomeExperienceProps) {
       flyRef.current = null;
       restingRef.current = false;
       document.body.classList.remove("still");
-      setThemeColor(PAPER);
+      setThemeColor(null);
       getPageParts().forEach((section) => {
         section.inert = false;
       });

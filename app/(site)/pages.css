@@ -1,9 +1,6 @@
 /* Dedicated styles for /services, /team and /fees. Scoped under .sp- / .site-page so the homepage is untouched. */
 
 .site-page-header{padding-block:clamp(16px,1.5vw,30px);position:relative;z-index:20}
-@media(max-width:760px){
-  .site-page-header{padding-block:max(10px,env(safe-area-inset-top)) 10px}
-}
 
 /* Mobile-only intro art hidden on desktop so desktop (>760px) stays identical */
 .sp-label-text{min-width:0}
@@ -142,7 +139,6 @@
 @media(max-width:760px){
   /* Shared phone rhythm: 24px margin/group spacing, 56–64px between sections, one clear idea at a time */
   .site-page .wrap{width:calc(100% - 40px);max-width:none}
-  .site-page-header{padding-block:max(10px,env(safe-area-inset-top)) 10px}
 
   /* The title has the size and the place it has in the app (components/app/PageHeading.tsx). */
   .sp-intro{padding-block:16px 20px}
@@ -246,29 +242,14 @@
   .sp-table td{flex-wrap:wrap;gap:6px 14px}
 }
 
-/* Sheets of paper that slide over each other (components/site/Stack.tsx measures and turns the holding on). */
-:root{--round:40px;--bar:0px}
-main>section{position:relative}
-main>section~section,main+footer{margin-top:calc(var(--round)*-1);border-radius:var(--round) var(--round) 0 0;box-shadow:0 -10px 34px #102e3417}
-main>section~section:not(:last-child){border-bottom:var(--round) solid transparent}
-main+footer{position:relative}
-main>section:first-of-type+section{margin-top:0;border-radius:0;box-shadow:none}
-.sp-intro,.sp-services-list,.sp-team-section,.sp-fees-section,.sp-scene-end{background-color:var(--paper);background-image:var(--paper-cream);background-size:512px 512px}
-@media(min-width:761px){.sp-scene-end picture{position:absolute;inset:0;border-radius:inherit;overflow:hidden}}
-#clinic:before{border-radius:var(--round) var(--round) 0 0}
-.stack-screen{position:absolute;top:0;visibility:hidden;pointer-events:none;height:calc(100svh - var(--bar))}
-/* Each is held once its end is on the screen, and the next one covers it. The first one, with the painting or the
-   homepage's pictures, is never covered: it scrolls away, and what follows starts below it. */
-.stacking body:not(.still) main>section~section:is(section,#support,#clinic,#faq){position:sticky;top:min(0px,calc(100svh - var(--bar) - var(--height,0px)))}
-
-.sp-deck>*{position:relative;padding:clamp(28px,3vw,44px) clamp(28px,3.4vw,52px);border:1px solid #7d8fa0;border-radius:26px;background:#fff;box-shadow:0 -3px 14px #102e340c}
-.sp-deck>*+*{margin-top:18px}
+/* White cards, and only those with a therapist slide over each other (components/site/Stack.tsx says which). */
+.sp-cards>*{position:relative;padding:clamp(28px,3vw,44px) clamp(28px,3.4vw,52px);border:1px solid #7d8fa0;border-radius:26px;background:#fff;box-shadow:0 -3px 14px #102e340c}
+.sp-cards>*+*{margin-top:18px}
+.stack-screen{position:absolute;top:0;visibility:hidden;pointer-events:none;height:calc(100svh - var(--bar,0px))}
 .stacking .sp-deck>.is-held{position:sticky;top:calc(14px + var(--edge,0)*8px)}
 @media(max-width:760px){
-  :root{--round:26px}
-  :root:has(.phone-bar){--bar:calc(60px + env(safe-area-inset-bottom))}
-  .sp-deck>*{padding:24px 18px 20px;border-radius:22px}
-  .site-page .sp-deck{width:calc(100% - 28px)}
-  .sp-deck>*+*{margin-top:14px}
+  .sp-cards>*{padding:24px 18px 20px;border-radius:22px}
+  .site-page .sp-cards{width:calc(100% - 28px)}
+  .sp-cards>*+*{margin-top:14px}
 }
-@media print{main>section,.sp-deck>*{position:static!important}}
+@media print{.sp-deck>*{position:static!important}}

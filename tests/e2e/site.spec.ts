@@ -708,7 +708,7 @@ for (const route of PUBLIC_ROUTES) {
   });
 }
 
-test("therapists and sections slide over each other, and nothing gets lost under them", async ({ page }) => {
+test("only therapist cards slide over each other, and nothing gets lost under them", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/team");
   const cards = page.locator(".sp-deck > article");
@@ -748,7 +748,13 @@ test("therapists and sections slide over each other, and nothing gets lost under
   await page.waitForTimeout(700);
   expect(await cards.nth(1).evaluate((card) => (card as HTMLElement).offsetHeight)).toBeLessThanOrEqual(Math.ceil(usual * 1.35));
 
-  // A link to a section that is already held goes to its beginning.
+  // Everything else scrolls like any page: other cards, and the coloured sections.
+  for (const path of ["/", "/services", "/fees", "/team"]) {
+    await page.goto(path);
+    const held = await page.locator("main > section, .sp-cards:not(.sp-deck) > *").evaluateAll((parts) =>
+      parts.filter((part) => getComputedStyle(part).position === "sticky").length);
+    expect(held, path).toBe(0);
+  }
   await page.goto("/");
   await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
   await page.locator("footer").getByRole("link", { name: "Our clinic" }).click();

@@ -37,7 +37,7 @@ export async function AppShell({ role, bar = true, children }: {
         </p>
       )}
       <header className="relative z-30 flex print:hidden w-full flex-wrap items-center gap-x-4 px-5 md:gap-x-6 pt-[env(safe-area-inset-top)] md:min-h-22 md:px-[5.25vw]">
-        <Link href="/" prefetch={false} className="mr-auto flex min-h-16 items-center">
+        <Link href="/" prefetch={false} className="mr-auto flex min-h-13 items-center md:min-h-16">
           <Logo className="-ml-[3px] h-7 w-auto md:h-[clamp(1.89rem,2.34vw,2.96rem)]" />
         </Link>
         {/* On phones the number is in the footer, so the top stays calm. */}

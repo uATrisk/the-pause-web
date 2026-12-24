@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 
-/** The paper of every page, as one colour: for the phone's own bars above and below it. */
+/** The paper of every page, as one colour: for the phone's own bars above and below it. The style sheets have the same. */
 export const PAPER = "#f7f3eb";
+/** The blue wall at the top of the homepage. */
+export const WALL = "#c4e1f9";
 
 /** On an iPhone's home screen. Android reads app/manifest.ts. */
 export const appMetadata: Metadata = {

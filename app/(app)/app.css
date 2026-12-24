@@ -6,7 +6,7 @@
 @font-face { font-family: Fraunces; src: url("/home/Fraunces_400Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 
 :root {
-  --background: #fcfbf6;
+  --background: #f7f3eb;
   --foreground: #102949;
   --card: #ffffff;
   --card-foreground: #102949;
@@ -68,6 +68,13 @@
     background-size: 512px;
     letter-spacing: -0.012em;
     -webkit-tap-highlight-color: transparent;
+
+    @media (max-width: 760px) {
+      /* The first pixels are plain, like the strip that Safari fills around the clock. */
+      background-image: linear-gradient(#f7f3eb, #f7f3eb00), url("/home/paper-cream.webp");
+      background-size: 100% 40px, 512px;
+      background-repeat: no-repeat, repeat;
+    }
   }
 
   h1,
@@ -132,7 +139,7 @@
 
 @layer components {
   .app-paper {
-    background: #fcfbf6 url("/home/paper-cream.webp");
+    background: #f7f3eb url("/home/paper-cream.webp");
     background-size: 512px;
   }
 
@@ -186,7 +193,7 @@
       z-index: 5;
       margin-inline: -1.25rem;
       padding: 0.75rem 1.25rem max(0.75rem, env(safe-area-inset-bottom));
-      background: #fcfbf6 url("/home/paper-cream.webp");
+      background: #f7f3eb url("/home/paper-cream.webp");
       background-size: 512px;
     }
 

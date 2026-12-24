@@ -45,7 +45,7 @@ export default async function TeamPage() {
         </section>
 
         <section className="sp-team-section" aria-label="Therapists">
-          <div className="wrap sp-deck">
+          <div className="wrap sp-cards sp-deck">
             {team.map((member, index) => (
               <article key={member.slug} id={member.slug} className="sp-team-row">
                 {member.photoUrl.status === "confirmed" ? (

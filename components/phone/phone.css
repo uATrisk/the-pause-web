@@ -9,13 +9,16 @@ html[data-member] .phone-bar [data-only=guest],html:not([data-member]) .phone-ba
 .install-steps svg{flex:none;width:26px;height:26px;fill:none;stroke:#2256ac;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 
 @media(max-width:760px){
-  .phone-bar{position:fixed;inset:auto 0 0;z-index:25;display:block;width:auto;margin:0;padding:0 max(6px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(6px,env(safe-area-inset-left));translate:none;transform:none;opacity:1;border-radius:0;background:#fcfbf6 url(/home/paper-cream.webp);background-size:512px;box-shadow:0 -1px 0 #1029491f,0 -8px 24px #102e3412;view-transition-name:phone-bar}
+  /* It floats, so the page runs on around and below it, also behind Safari's own buttons. A bar that touches the edge of
+     the screen (4px in WebKit) makes Safari fill everything below it with one colour. */
+  html:has(.phone-bar){--gap:max(10px,calc(env(safe-area-inset-bottom) - 12px));--bar:calc(54px + var(--gap));scroll-padding-bottom:calc(var(--bar) + 12px)}
+  .phone-bar{position:fixed;inset:auto 12px var(--gap);z-index:25;display:block;width:auto;max-width:440px;margin:0 auto;padding:0 8px;translate:none;transform:none;opacity:1;border-radius:27px;background:#f7f3eb url(/home/paper-cream.webp);background-size:512px;box-shadow:0 0 0 1px #10294924,0 6px 20px #102e3429;view-transition-name:phone-bar}
   .phone-bar ul{display:flex;gap:0}
   .phone-bar li{flex:1 1 0;min-width:0}
-  .phone-bar a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:60px;padding:5px 2px 6px;border:0;color:#3c5064;font-size:.75rem;font-weight:700;line-height:1.2;letter-spacing:-.01em;white-space:nowrap;text-decoration:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .phone-bar a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:54px;padding:4px 2px 5px;border:0;color:#3c5064;font-size:.75rem;font-weight:700;line-height:1.2;letter-spacing:-.01em;white-space:nowrap;text-decoration:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   .phone-bar a:after{display:none}
   .phone-bar a:focus-visible{outline-offset:-3px}
-  .phone-icon{display:block;width:29px;height:29px;overflow:visible;fill:none;stroke:#16181d;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s cubic-bezier(.19,1,.22,1)}
+  .phone-icon{display:block;width:26px;height:26px;overflow:visible;fill:none;stroke:#16181d;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s cubic-bezier(.19,1,.22,1)}
   .phone-icon .tint{fill:#fffefa;transition:fill .15s ease}
   .phone-bar a:active .phone-icon{transform:scale(.88)}
   /* The page that is open, or the one that was just tapped: the bar answers before the page does. */
@@ -28,13 +31,13 @@ html[data-member] .phone-bar [data-only=guest],html:not([data-member]) .phone-ba
   body:has(.phone-bar-visitor) #menu{display:none}
   body:has(.phone-bar-visitor) .site-account{margin-right:0}
   html:not([data-member]) body:has(.phone-bar-visitor) .account-guest{display:grid;margin-left:auto}
-  body:has(.phone-bar){padding-bottom:calc(60px + env(safe-area-inset-bottom))}
-  html:has(.phone-bar){scroll-padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+  /* The end of a page can be read above it. The navy footer of the public pages makes that room itself (site.css). */
+  body:has(.phone-bar){padding-bottom:var(--below,calc(var(--bar) + 10px))}
   /* Out of the way of the quiet minute and of the keyboard. */
-  .still .phone-bar{display:none}
+  .still .phone-bar,html:not([data-member]) body.still .account-guest{display:none!important}
   body:has(.phone-bar):has(:is(input:not([type=checkbox],[type=radio],[type=date]),textarea):focus) .phone-bar{display:none}
 
-  .phone-wait{position:fixed;inset:0;z-index:24;display:block;padding:26px 20px;overflow:hidden;background:#fcfbf6 url(/home/paper-cream.webp);background-size:512px;animation:phone-wait-in .16s ease .14s both}
+  .phone-wait{position:fixed;inset:0;z-index:24;display:block;padding:26px 20px;overflow:hidden;background:#f7f3eb url(/home/paper-cream.webp);background-size:512px;animation:phone-wait-in .16s ease .14s both}
   .phone-wait i{display:block;border-radius:18px;background:#10294912;animation:phone-breathe 1.5s ease-in-out infinite alternate}
   .phone-wait i:first-child{width:58%;height:38px;margin-bottom:14px;border-radius:12px}
   .phone-wait i:nth-child(2){width:38%;height:16px;margin-bottom:26px;border-radius:8px}
