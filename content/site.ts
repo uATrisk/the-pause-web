@@ -42,6 +42,8 @@ export interface SiteService {
 export interface SiteTeamMember {
   slug: string;
   name: string;
+  /** A made-up profile, shown only while the site is being tested. */
+  isTest?: boolean;
   title: Confirmable<string>;
   photoUrl: Confirmable<string>;
   qualifications: Confirmable<string>;

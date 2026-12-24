@@ -32,6 +32,15 @@ export async function showTherapist(input: { id: string; shown: boolean }) {
   });
 }
 
+export async function setTestTherapist(input: { id: string; isDemo: boolean }) {
+  return run("coordinator", "setTestTherapist", async (me) => {
+    const data = parse(z.object({ id, isDemo: z.boolean() }), input);
+    const result = await therapists.setTest(me.id, data.id, data.isDemo);
+    refreshPublicPages();
+    return result;
+  });
+}
+
 export async function setTherapistLogin(input: { id: string; email: string }) {
   return run("coordinator", "setTherapistLogin", async (me) =>
     therapists.setTherapistLogin(me.id, parse(z.object({ id }), input).id, input.email));

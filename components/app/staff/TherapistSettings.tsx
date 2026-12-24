@@ -3,16 +3,19 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import type { ActionResult, StaffTherapistDto } from "@/lib/contracts";
+import { addDays } from "@/lib/dates";
 import { formatFee } from "@/lib/format";
-import { removeTherapistLogin, setTherapistLogin, showTherapist } from "@/server/actions/therapists";
+import { removeTherapistLogin, setTestTherapist, setTherapistLogin, showTherapist } from "@/server/actions/therapists";
 import { ActionError, type Failure } from "../ActionError";
 import { Dialog } from "../Dialog";
 import { FieldError, Notice } from "../Notice";
 import { PendingLink } from "../PendingLink";
-import { field, label, outlineButton, primaryButton, quietButton } from "../styles";
+import { field, label, outlineButton, primaryButton, quietButton, tapLink } from "../styles";
 import { useAction } from "../useAction";
+import { AddTimes } from "./AddTimes";
+import { NextSteps } from "./NextSteps";
 
-type Open = "show" | "hide" | "login" | "remove";
+type Open = "show" | "hide" | "test" | "real" | "times" | "login" | "remove";
 
 const row = "relative flex h-full min-h-14 w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left sm:px-5 transition-colors duration-200 hover:bg-[#f3f8fc]";
 
@@ -24,18 +27,33 @@ function Chevron() {
   );
 }
 
+function Switch({ on }: { on: boolean }) {
+  return (
+    <span aria-hidden="true" className={`ml-auto flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ${on ? "bg-primary" : "bg-[#7d8fa0]"}`}>
+      <span className={`size-6 rounded-full bg-white transition-transform duration-200 ${on ? "translate-x-5" : ""}`} />
+    </span>
+  );
+}
+
 function Value({ children }: { children: ReactNode }) {
   return <span className="ml-auto min-w-0 truncate text-muted-foreground">{children}</span>;
 }
 
-/** The three things an admin sets for a therapist. Each opens where it is changed. */
-export function TherapistSettings({ therapist, myEmail, codesReachEveryone, testsStepAside }: {
+/** What is still missing, then the things an admin sets for a therapist. Each opens where it is changed. */
+export function TherapistSettings({ therapist, myEmail, codesReachEveryone, testsStepAside, siteIsPublic, realShown, onlineEnabled, today, loginPage }: {
   therapist: StaffTherapistDto;
   myEmail: string;
   /** false while the clinic has no domain for its emails. */
   codesReachEveryone: boolean;
-  /** Showing this one takes the test profiles off the website. */
+  /** Other test profiles are on the website, until a real therapist is. */
   testsStepAside: boolean;
+  /** Search engines may show the site. Then no test profile is ever on it. */
+  siteIsPublic: boolean;
+  /** Another therapist who is real is on the website. */
+  realShown: boolean;
+  onlineEnabled: boolean;
+  today: string;
+  loginPage: string;
 }) {
   const router = useRouter();
   const { pending, run } = useAction();
@@ -43,7 +61,8 @@ export function TherapistSettings({ therapist, myEmail, codesReachEveryone, test
   const [email, setEmail] = useState("");
   const [error, setError] = useState<Failure | null>(null);
   const [message, setMessage] = useState("");
-  const { id, name, published, bookable, loginEmail, upcomingSessions, feeClinicPaise, feeOnlinePaise } = therapist;
+  const [saving, setSaving] = useState(false);
+  const { id, slug, name, isDemo, published, bookable, hasTimes, loginEmail, upcomingSessions, feeClinicPaise, feeOnlinePaise } = therapist;
   const fees = [...new Set([feeClinicPaise, feeOnlinePaise])].filter((fee) => fee !== null).map(formatFee).join(" / ");
 
   function ask(what: Open) {
@@ -64,6 +83,10 @@ export function TherapistSettings({ therapist, myEmail, codesReachEveryone, test
   }
 
   const close = () => setOpen(null);
+  // A test profile that steps aside for a real one has nothing left to do.
+  const unfinished = (bookable || !published) && !(published && hasTimes && loginEmail);
+  const canAsk = loginEmail !== null && loginEmail !== myEmail && codesReachEveryone;
+  const asking = `Hello ${name}, your profile on The Pause is ready. Please log in with ${loginEmail} and add the times you’re free: ${loginPage}`;
   const buttons = (main: ReactNode, keep = "Cancel") => (
     <>
       <div className="mt-4 empty:hidden"><ActionError error={error?.fields ? null : error} /></div>
@@ -76,13 +99,23 @@ export function TherapistSettings({ therapist, myEmail, codesReachEveryone, test
 
   return (
     <div className="min-w-0 space-y-3">
-      <ul className="grid divide-y overflow-hidden rounded-2xl border border-[#7d8fa0] bg-white md:grid-cols-3 md:divide-x md:divide-y-0">
+      {unfinished && (
+        <NextSteps
+          therapist={therapist} onShow={() => ask("show")} onTimes={() => ask("times")} onLogin={() => ask("login")}
+          askLink={canAsk ? `https://wa.me/?text=${encodeURIComponent(asking)}` : null}
+        />
+      )}
+      <ul className="grid gap-px overflow-hidden rounded-2xl border border-[#7d8fa0] bg-border md:grid-cols-2 [&>li]:bg-white">
         <li>
           <button type="button" role="switch" aria-checked={published} aria-label="On the website" className={row} onClick={() => ask(published ? "hide" : "show")}>
             <span className="font-bold">On the website</span>
-            <span aria-hidden="true" className={`ml-auto flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ${published ? "bg-primary" : "bg-[#7d8fa0]"}`}>
-              <span className={`size-6 rounded-full bg-white transition-transform duration-200 ${published ? "translate-x-5" : ""}`} />
-            </span>
+            <Switch on={published} />
+          </button>
+        </li>
+        <li>
+          <button type="button" role="switch" aria-checked={isDemo} aria-label="Test profile" className={row} onClick={() => ask(isDemo ? "real" : "test")}>
+            <span className="font-bold">Test profile</span>
+            <Switch on={isDemo} />
           </button>
         </li>
         <li>
@@ -96,11 +129,21 @@ export function TherapistSettings({ therapist, myEmail, codesReachEveryone, test
           </PendingLink>
         </li>
       </ul>
-      {published && !bookable && <p className="px-1 text-sm text-muted-foreground">Hidden while a real therapist is on the website.</p>}
+      {published && !bookable && (
+        <p className="px-1 text-sm text-muted-foreground">
+          {siteIsPublic ? "Hidden, because the website is open to everyone now." : "Hidden while a real therapist is on the website."}
+        </p>
+      )}
+      {bookable && <a className={`${tapLink} px-1`} href={`/team#${slug}`}>See it as a patient</a>}
       {message && <Notice tone="success">{message}</Notice>}
 
       <Dialog open={open === "show"} onClose={close} title="Put on the website?" busy={pending}>
-        <p>Patients can then see and book {name}.{testsStepAside && " The test profiles will be hidden."}</p>
+        <p>
+          {isDemo && siteIsPublic ? `${name} stays hidden until you make this a real profile.`
+            : isDemo && realShown ? `${name} stays hidden while a real therapist is on the website.`
+            : isDemo ? `Everyone can then see and book ${name}, marked as a test.`
+            : `Patients can then see and book ${name}.${testsStepAside ? " The test profiles will be hidden." : ""}`}
+        </p>
         {buttons(
           <button type="button" className={primaryButton} disabled={pending} onClick={() => save(() => showTherapist({ id, shown: true }), "Saved.")}>
             {pending ? "Saving…" : "Put on the website"}
@@ -118,6 +161,46 @@ export function TherapistSettings({ therapist, myEmail, codesReachEveryone, test
             {pending ? "Saving…" : "Take off the website"}
           </button>
         )}
+      </Dialog>
+
+      <Dialog open={open === "real"} onClose={close} title="Is this a real therapist?" busy={pending}>
+        <p>
+          {published
+            ? `Patients will see ${name} as a real therapist, and the fees on Services and Fees.${testsStepAside ? " The test profiles will be hidden." : ""}`
+            : `${name} stays hidden until you put them on the website.`}
+        </p>
+        <p className="mt-3">Check first that the name, qualifications and fees are true.</p>
+        {buttons(
+          <button type="button" className={primaryButton} disabled={pending} onClick={() => save(() => setTestTherapist({ id, isDemo: false }), "Now a real profile.")}>
+            {pending ? "Saving…" : "Yes, a real therapist"}
+          </button>
+        )}
+      </Dialog>
+
+      <Dialog open={open === "test"} onClose={close} title="Make this a test profile?" busy={pending}>
+        <p>
+          {!published ? "It stays hidden until you put it on the website."
+            : siteIsPublic || realShown ? `${name} comes off the website.`
+            : `${name} stays on the website, marked as a test. The fees come off Services and Fees.`}
+        </p>
+        {buttons(
+          <button type="button" className={primaryButton} disabled={pending} onClick={() => save(() => setTestTherapist({ id, isDemo: true }), "Now a test profile.")}>
+            {pending ? "Saving…" : "Make it a test"}
+          </button>
+        )}
+      </Dialog>
+
+      <Dialog open={open === "times"} onClose={close} title="Add times" busy={saving}>
+        <AddTimes
+          therapists={[therapist]} own={false} onlineEnabled={onlineEnabled} first={{ therapistId: id, date: addDays(today, 1) }} today={today} setBusy={setSaving}
+          onDone={(text, date) => {
+            close();
+            setMessage(text);
+            // The week where the new times are.
+            router.replace(`/coordinator/therapists/${id}?week=${date}`, { scroll: false });
+            router.refresh();
+          }}
+        />
       </Dialog>
 
       <Dialog open={open === "login"} onClose={close} title="Login" busy={pending}>

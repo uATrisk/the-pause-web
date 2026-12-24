@@ -35,6 +35,15 @@ async function invite(page: Page, name: string) {
   return link;
 }
 
+/** Our team is built ahead. Without this it would still show the profile, and its photo, after the test has removed them. */
+async function takeOff(page: Page, id: string) {
+  await page.goto(`/coordinator/therapists/${id}`);
+  const shown = page.getByRole("switch", { name: "On the website" });
+  await shown.click();
+  await page.getByRole("dialog").getByRole("button", { name: "Take off the website" }).click();
+  await expect(shown).not.toBeChecked();
+}
+
 async function openArea(page: Page, name: keyof typeof PLACES) {
   await page.getByRole("button", { name: "My account" }).click();
   await page.locator("#account-menu").getByRole("link", { name }).click();
@@ -132,6 +141,7 @@ test("one login runs the whole clinic: add a therapist, add a time, book it, pay
   await expect(page.getByRole("main").getByText("Asha Admin").first()).toBeVisible();
   await page.goto("/account");
   await expect(page.getByRole("main").getByText(name).first()).toBeVisible();
+  await takeOff(page, added.id);
 });
 
 test("the admin changes a profile, then takes the therapist off the website and removes the login", async ({ page, world, context, baseURL }) => {
@@ -195,16 +205,24 @@ test("a new therapist fills in a private form, and the admin changes and approve
   await expect(tab.getByRole("heading", { name: "Your training" })).toBeFocused();
   await tab.close();
 
-  // Another day, with the same link.
+  // Another day, with the same link: it opens where they stopped, and going back shows what they wrote.
   tab = await own.newPage();
   await tab.goto(link);
+  await expect(tab.getByRole("heading", { name: "Your training" })).toBeVisible();
+  await expect(tab.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+  await tab.getByRole("button", { name: "Back" }).click();
   await expect(tab.getByLabel("Job title")).toHaveValue("Made-up test profile");
   await expect(tab.getByRole("button", { name: "Change photo" })).toBeVisible();
   await noSidewaysScroll(tab, [320, 390, 1280]);
   await tab.setViewportSize({ width: 390, height: 844 });
   await next();
   await tab.getByLabel("Qualifications").fill("Placeholder. Not a real person.");
-  await tab.getByLabel("Languages you work in").fill("English, Hindi");
+  await tab.getByLabel("Languages you work in").fill("English and Hindi");
+  await next();
+  // The phone's own Back button stays in the form.
+  await expect(tab.getByRole("heading", { name: "How you help" })).toBeFocused();
+  await tab.goBack();
+  await expect(tab.getByLabel("Languages you work in")).toHaveValue("English and Hindi");
   await next();
   await tab.getByRole("checkbox", { name: "Burnout" }).check({ force: true });
   await tab.getByLabel("A few lines about you").fill("Only for testing.");
@@ -222,6 +240,12 @@ test("a new therapist fills in a private form, and the admin changes and approve
   // The admin finds it, changes the title and approves it.
   await page.goto("/coordinator");
   await page.getByRole("region", { name: /Needs action/ }).getByRole("link", { name }).click();
+  // Everything can be read at once. The boxes come only when something should change.
+  const main = page.getByRole("main");
+  for (const text of ["Only for testing.", "English, Hindi", "Burnout", "50 minutes, ₹1,250", world.email("joined")]) {
+    await expect(main.getByText(text, { exact: true })).toBeVisible();
+  }
+  await page.getByRole("button", { name: "Change something" }).click();
   await expect(page.getByLabel("Login email")).toHaveValue(world.email("joined"));
   await noSidewaysScroll(page, [390, 1280]);
   const found = await new AxeBuilder({ page }).analyze();
@@ -233,9 +257,39 @@ test("a new therapist fills in a private form, and the admin changes and approve
   await expect(page.getByRole("button", { name: /^Login/ })).toContainText(world.email("joined"));
   expect(await world.therapistNamed(name)).toMatchObject({ title: "Changed by the admin", isDemo: true, published: false, photoUrl: expect.any(String) });
 
+  // The page says what is still missing, and each step is done right there.
+  const steps = page.getByRole("region", { name: "Still to do" });
+  await expect(steps.getByRole("listitem")).toHaveText(["Put on the website", "Add free times", "Login set, done"]);
+  await steps.getByRole("button", { name: "Put on the website" }).click();
+  await expect(dialog.getByText("marked as a test")).toBeVisible();
+  await dialog.getByRole("button", { name: "Put on the website" }).click();
+  await expect(steps.getByRole("listitem").first()).toHaveText("On the website, done");
+  await steps.getByRole("button", { name: "Add free times" }).click();
+  await dialog.getByLabel("Start time 1").selectOption("19:00");
+  await dialog.getByRole("button", { name: "Save times" }).click();
+  await expect(page.getByText("1 time added.")).toBeVisible();
+  await expect(steps).toHaveCount(0);
+
+  // A profile can be made real later. That hides every test profile, so this test only looks.
+  const testSwitch = page.getByRole("switch", { name: "Test profile" });
+  await expect(testSwitch).toBeChecked();
+  await testSwitch.click();
+  await expect(dialog.getByText("The test profiles will be hidden.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(testSwitch).toBeChecked();
+
+  // Patients see it on Our team, marked as a test. Its made-up fee is not shown as the clinic's.
+  await page.getByRole("link", { name: "See it as a patient" }).click();
+  const card = page.getByRole("article").filter({ has: page.getByRole("heading", { name }) });
+  await expect(card).toContainText("Test profile, not a real person");
+  await expect(card).toBeInViewport();
+  for (const path of ["/services", "/fees"]) expect(await (await page.request.get(path)).text()).not.toContain("₹1,250");
+
   await tab.goto(link);
-  await expect(tab.getByRole("heading", { name: "This link has stopped working" })).toBeVisible();
+  await expect(tab.getByRole("heading", { name: "You’re approved" })).toBeVisible();
+  await expect(tab.getByRole("main").getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/login");
   await own.close();
+  await takeOff(page, (await world.therapistNamed(name)).id);
 });
 
 test("the admin sends a therapist's form back, then declines it", async ({ page, world, context, browser, baseURL }) => {

@@ -7,11 +7,13 @@ import { TherapistSettings } from "@/components/app/staff/TherapistSettings";
 import { TherapistTag } from "@/components/app/staff/TherapistTag";
 import { wide } from "@/components/app/styles";
 import { addDays, indiaToday, isDate } from "@/lib/dates";
+import { isSiteIndexable } from "@/lib/env";
+import { appUrl } from "@/server/core/env";
 import { getSchedule, getStaffTherapists, loginCodesReachEveryone, requireRole } from "@/server/queries";
 
 export const metadata: Metadata = { title: "Therapist — The Pause" };
 
-/** One therapist: who it is, three settings, then their next days with open and booked times. */
+/** One therapist: who it is, what is still missing, the settings, then their next days with open and booked times. */
 export default async function TherapistPage({ params, searchParams }: PageProps<"/coordinator/therapists/[id]">) {
   const me = await requireRole("coordinator");
   const [{ id }, { week: asked }] = await Promise.all([params, searchParams]);
@@ -34,7 +36,10 @@ export default async function TherapistPage({ params, searchParams }: PageProps<
           therapist={therapist}
           myEmail={me.email}
           codesReachEveryone={loginCodesReachEveryone()}
-          testsStepAside={!therapist.isDemo && therapists.some((t) => t.isDemo && t.bookable)}
+          testsStepAside={therapists.some((t) => t.id !== id && t.isDemo && t.bookable)}
+          siteIsPublic={isSiteIndexable()}
+          realShown={therapists.some((t) => t.id !== id && !t.isDemo && t.published)}
+          onlineEnabled={onlineEnabled} today={today} loginPage={`${appUrl()}/login`}
         />
         <section aria-labelledby="schedule">
           <h2 id="schedule" className="mb-3 text-2xl">Schedule</h2>

@@ -22,7 +22,7 @@ export const metadata: Metadata = pageMetadata("fees");
 /** One row for each real therapist. Until there is one, a row for each service. */
 function feeRows({ team, services }: SiteContent) {
   const own = team.flatMap((t) =>
-    t.fees.status === "confirmed" && t.sessionMinutes.status === "confirmed"
+    !t.isTest && t.fees.status === "confirmed" && t.sessionMinutes.status === "confirmed"
       ? [
           {
             key: t.slug,
@@ -51,7 +51,7 @@ function ToBeConfirmed() {
 export default async function FeesPage() {
   const siteContent = await getSiteContent();
   const rows = feeRows(siteContent);
-  const perTherapist = siteContent.team[0]?.fees.status === "confirmed";
+  const perTherapist = siteContent.team[0]?.fees.status === "confirmed" && !siteContent.team[0].isTest;
   return (
     <>
       <StructuredData page="fees" />

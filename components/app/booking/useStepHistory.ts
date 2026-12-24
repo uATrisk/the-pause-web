@@ -3,8 +3,8 @@ import { useEffect, useRef } from "react";
 const depthOf = (state: unknown) => (state as { pauseStep?: number } | null)?.pauseStep;
 
 /**
- * Makes the phone's own Back button or swipe go one step back in the booking, instead of leaving it and
- * losing every answer. The browser is told only how many steps were taken, nothing about the answers.
+ * Makes the phone's own Back button or swipe go one step back in the booking or in a therapist's form,
+ * instead of leaving it and losing every answer. The browser is told only how many steps were taken, nothing about the answers.
  */
 export function useStepHistory(index: number, locked: boolean, back: () => void) {
   /** How many steps this page has in the browser's history. */

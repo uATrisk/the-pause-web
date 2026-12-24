@@ -240,6 +240,8 @@ export interface StaffTherapistDto extends TherapistDto {
   bookable: boolean;
   loginEmail: string | null;
   upcomingSessions: number;
+  /** Has at least one time from now on, booked or free. */
+  hasTimes: boolean;
 }
 
 export interface TherapistInput {
@@ -277,11 +279,15 @@ export interface SaveApplicationInput {
 
 /** The form as the therapist sees it. */
 export interface OpenApplicationDto {
-  status: "open" | "sent";
+  status: "open" | "sent" | "approved";
   draft: ApplicationDraft;
   photo: string | null;
   note: string | null;
   topics: TopicDto[];
+  /** Answers that are still missing, so the form opens where the therapist stopped. Empty for a new form. */
+  missing: string[];
+  /** Approved, and they can log in. */
+  hasLogin: boolean;
 }
 
 /** One in the admin's list. */

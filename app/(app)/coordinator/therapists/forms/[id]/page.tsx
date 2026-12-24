@@ -16,7 +16,7 @@ export default async function CheckTherapistPage({ params }: PageProps<"/coordin
   if (!application) notFound();
   return (
     <>
-      <PageHeading title={application.name}>Check it, change anything, then approve.</PageHeading>
+      <PageHeading title={application.name}>Read it, then approve.</PageHeading>
       <div className={`${narrow} pt-3 pb-14`}>
         <TherapistForm
           topics={topics} application={application} codesReachEveryone={loginCodesReachEveryone()}

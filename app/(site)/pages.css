@@ -97,6 +97,8 @@
 .sp-team-portrait img{height:64%;width:auto}
 .sp-team-portrait img.sp-team-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .sp-team-name p{margin:.35em 0 0;color:#3c5064;font-size:1.05rem}
+.sp-team-name p.sp-team-test{margin-top:.2em;font-size:1rem}
+.sp-team-row{scroll-margin-top:24px}
 .sp-team-bio{margin:.5em 0 1em;line-height:1.65;white-space:pre-line}
 .sp-team-body h2{font-size:clamp(1.9rem,3vw,2.85rem);letter-spacing:-.04em;line-height:1.1}
 .sp-team-summary{margin:1.35em 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 28px}

@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { asc, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, type Tx } from "@/db";
-import { therapistApplication, topic } from "@/db/schema";
+import { therapist, therapistApplication, topic } from "@/db/schema";
 import type {
   ApplicationDraft, ApplicationDto, ApplicationRowDto, ApproveApplicationInput, OpenApplicationDto, SaveApplicationInput,
 } from "@/lib/contracts";
@@ -82,12 +82,18 @@ const topics = () => getDb().select({ slug: topic.slug, label: topic.label }).fr
 export async function openApplication(token: string): Promise<OpenApplicationDto | null> {
   const id = idOf(token);
   if (!id) return null;
-  const [row] = await getDb().select().from(therapistApplication).where(eq(therapistApplication.id, id));
-  if (!row || isOver(row) || (row.status !== "open" && row.status !== "sent")) return null;
-  // Once sent, the link shows only that it arrived.
-  if (row.status === "sent") return { status: "sent", draft: EMPTY, photo: null, note: null, topics: [] };
+  const [found] = await getDb().select({ row: therapistApplication, userId: therapist.userId }).from(therapistApplication)
+    .leftJoin(therapist, eq(therapist.id, therapistApplication.therapistId)).where(eq(therapistApplication.id, id));
+  if (!found) return null;
+  const { row, userId } = found;
+  if (isOver(row) || row.status === "closed") return null;
+  // Once sent, the link shows only that it arrived, and later that it was approved.
+  if (row.status !== "open") {
+    return { status: row.status, draft: EMPTY, photo: null, note: null, topics: [], missing: [], hasLogin: userId !== null };
+  }
   return {
     status: "open", draft: row.draft ?? { ...EMPTY, name: row.invitedName }, photo: row.photoBase64, note: row.note, topics: await topics(),
+    missing: row.draft ? Object.keys(problems(row.draft)) : [], hasLogin: false,
   };
 }
 

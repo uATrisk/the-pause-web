@@ -40,7 +40,7 @@ export function useProfile(start: Start, savedPhoto: string | null) {
     qualifications: typed.qualifications,
     registration: typed.registration,
     bio: typed.bio,
-    languages: typed.languages.split(",").map((l) => l.trim()).filter(Boolean),
+    languages: typed.languages.split(/,|;|\/|\n|\s+(?:and|&)\s+/i).map((l) => l.trim()).filter(Boolean),
     topicSlugs: chosen,
     sessionMinutes: number(typed.sessionMinutes),
     feeClinicPaise: paise(typed.feeClinicPaise),
@@ -91,17 +91,19 @@ export function PhotoField({ profile: { picture, setPhoto }, error }: { profile:
   );
 }
 
-export function TextField({ profile, name, title, help, wrong, kind = "line" }: {
+export function TextField({ profile, name, title, help, wrong, kind = "line", fill = "off" }: {
   profile: Profile;
   name: TextName;
   title: string;
   help?: string;
   wrong: Wrong;
   kind?: "line" | "area" | "email";
+  /** What the phone may fill in by itself. */
+  fill?: string;
 }) {
   const message = wrong[name] ?? Object.entries(wrong).find(([key]) => key.startsWith(`${name}.`))?.[1];
   const common = {
-    id: name, className: field, value: profile.typed[name], autoComplete: "off",
+    id: name, className: field, value: profile.typed[name], autoComplete: fill,
     onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => profile.type(name, e.target.value),
     "aria-invalid": Boolean(message), "aria-describedby": `${name}-help ${name}-error`,
   };

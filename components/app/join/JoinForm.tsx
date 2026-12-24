@@ -6,6 +6,8 @@ import { saveApplication } from "@/server/actions/applications";
 import { ActionError, type Failure } from "../ActionError";
 import { Notice } from "../Notice";
 import { PageHeading } from "../PageHeading";
+import { StepLine } from "../StepLine";
+import { useStepHistory } from "../booking/useStepHistory";
 import { PhotoField, SessionFields, TextField, TopicsField, useProfile } from "../staff/ProfileFields";
 import { narrow, primaryButton, quietButton } from "../styles";
 import { useAction } from "../useAction";
@@ -24,13 +26,20 @@ const stepOf = (name: string) => STEPS.findIndex(({ fields }) => fields.includes
 export function JoinForm({ token, start }: { token: string; start: OpenApplicationDto }) {
   const { pending, run } = useAction();
   const profile = useProfile(start.draft, start.photo && `data:image/jpeg;base64,${start.photo}`);
-  const [step, setStep] = useState(0);
+  // Another day, the form opens at the first answer that is still missing. What the clinic asks for can be on any step.
+  const [first] = useState(() => {
+    if (start.note || start.missing.length === 0) return 0;
+    return Math.max(0, Math.min(...start.missing.map(stepOf)));
+  });
+  const [step, setStep] = useState(first);
   const [wrong, setWrong] = useState<Record<string, string>>({});
   const [error, setError] = useState<Failure | null>(null);
   const [sent, setSent] = useState(start.status === "sent");
   const form = useRef<HTMLFormElement>(null);
   const top = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
+  /** What the clinic has already, so nothing is sent twice. */
+  const kept = useRef("");
   const last = step === STEPS.length - 1;
 
   useEffect(() => {
@@ -44,6 +53,36 @@ export function JoinForm({ token, start }: { token: string; start: OpenApplicati
     window.scrollTo({ top: 0 });
   }, [step, sent]);
 
+  // The phone's own Back button goes one step back. What is written stays.
+  useStepHistory(sent ? 0 : Math.max(0, step - first), pending, () => { setWrong({}); open(step - 1); });
+
+  function answers() {
+    const { photo, sessionMinutes, ...rest } = profile.input();
+    const draft: ApplicationDraft = {
+      ...rest, email: profile.typed.email, sessionMinutes: Number.isNaN(sessionMinutes) ? null : sessionMinutes,
+    };
+    return { token, draft, ...(photo === undefined ? {} : { photo }) };
+  }
+
+  // Someone who looks something up in another app may come back to a page that the phone has closed.
+  const keep = useRef(() => {});
+  useEffect(() => {
+    keep.current = () => {
+      const now = answers();
+      const written = JSON.stringify(now);
+      if (sent || pending || written === kept.current) return;
+      kept.current = written;
+      saveApplication({ ...now, send: false }).catch(() => { kept.current = ""; });
+    };
+  });
+  useEffect(() => {
+    kept.current = JSON.stringify(answers());
+    const hidden = () => { if (document.visibilityState === "hidden") keep.current(); };
+    document.addEventListener("visibilitychange", hidden);
+    return () => document.removeEventListener("visibilitychange", hidden);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only what the form started with
+  }, []);
+
   function open(next: number) {
     moved.current = true;
     setStep(next);
@@ -53,14 +92,11 @@ export function JoinForm({ token, start }: { token: string; start: OpenApplicati
     event.preventDefault();
     setError(null);
     setWrong({});
-    const { photo, sessionMinutes, ...rest } = profile.input();
-    const draft: ApplicationDraft = {
-      ...rest, email: profile.typed.email, sessionMinutes: Number.isNaN(sessionMinutes) ? null : sessionMinutes,
-    };
-    const result = await run(() => saveApplication({ token, draft, ...(photo === undefined ? {} : { photo }), send: last }));
+    const now = answers();
+    const result = await run(() => saveApplication({ ...now, send: last }));
     if (!result) return;
     if (!result.ok) return result.error.fields ? setWrong(result.error.fields) : setError(result.error);
-    if (photo !== undefined) profile.photoSaved();
+    if (now.photo !== undefined) profile.photoSaved();
     if (result.data.sent) {
       moved.current = true;
       return setSent(true);
@@ -75,7 +111,7 @@ export function JoinForm({ token, start }: { token: string; start: OpenApplicati
   if (sent) {
     return (
       <div ref={top}>
-        <PageHeading title="Thank you" sketch="flower-open">Your profile is with the clinic. They’ll be in touch.</PageHeading>
+        <PageHeading title="Thank you" sketch="flower-open">Your profile is with the clinic. Once it’s approved, this same link takes you to your login.</PageHeading>
         <div className="pb-14" />
       </div>
     );
@@ -85,10 +121,11 @@ export function JoinForm({ token, start }: { token: string; start: OpenApplicati
   return (
     <div ref={top}>
       <PageHeading title={STEPS[step].title} sketch="notebook">
-        Step {step + 1} of {STEPS.length}
+        <p className="text-base">Step {step + 1} of {STEPS.length}</p>
+        <StepLine part={(step + 1) / STEPS.length} />
       </PageHeading>
       <div className={`${narrow} pt-4 pb-14`}>
-        {start.note && step === 0 && (
+        {start.note && (
           <div className="mb-6"><Notice tone="info"><strong>The clinic asks:</strong> <span className="break-words whitespace-pre-line">{start.note}</span></Notice></div>
         )}
         <form ref={form} onSubmit={save} noValidate>
@@ -96,15 +133,15 @@ export function JoinForm({ token, start }: { token: string; start: OpenApplicati
             {step === 0 && (
               <>
                 <PhotoField profile={profile} error={wrong.photo} />
-                <TextField {...shared} name="name" title="Name" help="As patients will see it" />
+                <TextField {...shared} name="name" title="Name" fill="name" help="As patients will see it" />
                 <TextField {...shared} name="title" title="Job title" help="Such as Clinical psychologist" />
               </>
             )}
             {step === 1 && (
               <>
-                <TextField {...shared} name="qualifications" title="Qualifications" />
+                <TextField {...shared} name="qualifications" title="Qualifications" help="Your degrees, such as MA Clinical Psychology" />
                 <TextField {...shared} name="registration" title="Registration number (optional)" />
-                <TextField {...shared} name="languages" title="Languages you work in" help="With a comma between them" />
+                <TextField {...shared} name="languages" title="Languages you work in" help="Such as English and Hindi" />
               </>
             )}
             {step === 2 && (
@@ -116,7 +153,7 @@ export function JoinForm({ token, start }: { token: string; start: OpenApplicati
             {step === 3 && (
               <>
                 <SessionFields {...shared} />
-                <TextField {...shared} name="email" title="Your email" kind="email" help="You’ll log in with it. Patients don’t see it." />
+                <TextField {...shared} name="email" title="Your email" kind="email" fill="email" help="You’ll log in with it. Patients don’t see it." />
               </>
             )}
           </div>

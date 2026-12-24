@@ -12,7 +12,7 @@ import { warmSlots } from "../useSlots";
 import { Choice } from "./Choice";
 import { ContinueBar } from "./ContinueBar";
 
-export function feeText({ feeClinicPaise, feeOnlinePaise }: TherapistDto): string {
+export function feeText({ feeClinicPaise, feeOnlinePaise }: Pick<TherapistDto, "feeClinicPaise" | "feeOnlinePaise">): string {
   if (feeClinicPaise === null) return feeOnlinePaise === null ? "" : `${formatFee(feeOnlinePaise)} online`;
   if (feeOnlinePaise === null || feeOnlinePaise === feeClinicPaise) return formatFee(feeClinicPaise);
   return `${formatFee(feeClinicPaise)} at the clinic, ${formatFee(feeOnlinePaise)} online`;

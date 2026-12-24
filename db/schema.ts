@@ -119,7 +119,7 @@ export const therapistEvent = pgTable("therapist_event", {
   id: uuid("id").primaryKey().defaultRandom(),
   therapistId: uuid("therapist_id").notNull().references(() => therapist.id, { onDelete: "cascade" }),
   kind: text("kind", {
-    enum: ["added", "approved", "changed", "shown", "hidden", "login_set", "login_removed"],
+    enum: ["added", "approved", "changed", "shown", "hidden", "made_test", "made_real", "login_set", "login_removed"],
   }).notNull(),
   actorId: text("actor_id").notNull().references(() => user.id),
   createdAt: createdAt(),

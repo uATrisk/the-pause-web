@@ -11,6 +11,7 @@ import { confirmPayment, startBooking } from "@/server/actions/patient";
 import { CallClinic } from "../CallClinic";
 import { Notice } from "../Notice";
 import { PageHeading } from "../PageHeading";
+import { StepLine } from "../StepLine";
 import { fetchInk, type InkName } from "../Ink";
 import { quietButton, textLink } from "../styles";
 import { useAction } from "../useAction";
@@ -98,12 +99,7 @@ export function BookingFlow({ options, user, wanted = null }: {
       <PageHeading title={title} sketch={sketch}>
         {state.step === "topic" && preferred && <p>With {preferred.name}</p>}
         <p className="mt-2 text-base">Step {stepNumber(state.step)} of {STEPS.length}</p>
-        <div aria-hidden="true" className="mt-2.5 h-1 w-40 overflow-hidden rounded-full bg-[#10294920] sm:hidden">
-          <div
-            className="h-full origin-left rounded-full bg-accent transition-transform duration-300 ease-out"
-            style={{ transform: `scaleX(${stepNumber(state.step) / STEPS.length})` }}
-          />
-        </div>
+        <StepLine part={stepNumber(state.step) / STEPS.length} />
       </PageHeading>
       <div key={state.step} className="app-step mx-auto max-w-[42.5rem] px-5 pt-3 pb-14">
         {state.step !== "topic" && state.payment === "ready" ? (

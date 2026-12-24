@@ -67,7 +67,11 @@ export default async function SchedulePage({ searchParams }: PageProps<"/clinici
             ))}
           </section>
         )}
-        {later.length > 0 ? <Days sessions={later} /> : <Empty sketch="chair" title="Nothing else coming up" />}
+        {later.length > 0 ? <Days sessions={later} /> : (
+          <Empty sketch="chair" title="Nothing else coming up">
+            <PendingLink href="/clinician/times" className={tapLink}>Add times you’re free</PendingLink>
+          </Empty>
+        )}
         <p className="mt-8"><PendingLink href="/clinician?show=past" className={tapLink}>See past sessions</PendingLink></p>
       </div>
     </>

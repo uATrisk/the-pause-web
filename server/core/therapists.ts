@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, exists, gt, inArray, isNotNull, ne, not, or, sql } from "drizzle-orm";
+import { and, asc, eq, exists, gt, inArray, isNotNull, isNull, ne, not, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { getDb, type Db, type Tx } from "@/db";
@@ -7,6 +7,7 @@ import {
   booking, session, slot, therapist, therapistEvent, therapistPhoto, therapistTopic, topic, user,
 } from "@/db/schema";
 import type { StaffTherapistDto, TherapistDto, TherapistInput, TopicDto } from "@/lib/contracts";
+import { isSiteIndexable } from "@/lib/env";
 import { onlineEnabled } from "./env";
 import { AppError, parse } from "./errors";
 
@@ -14,12 +15,13 @@ const real = alias(therapist, "real_therapist");
 
 /**
  * The one rule for who patients can see and book. Test profiles step aside as soon as a real therapist
- * is on the website, so nobody can book a made-up person beside a real one.
+ * is on the website, so nobody can book a made-up person beside a real one. Once search engines may show
+ * the site, they never appear at all.
  */
 export function isBookable(db: Db | Tx) {
   return and(
     eq(therapist.published, true),
-    or(
+    isSiteIndexable() ? eq(therapist.isDemo, false) : or(
       eq(therapist.isDemo, false),
       not(exists(db.select({ one: sql`1` }).from(real).where(and(eq(real.published, true), eq(real.isDemo, false))))),
     ),
@@ -38,12 +40,12 @@ export function toTherapist(t: Row, links: { therapistId: string; slug: string }
   };
 }
 
-/** Real therapists on the website, for the public pages. */
+/** The therapists on the public pages: the same ones that patients can book. */
 export async function publicTherapists(): Promise<{ topics: TopicDto[]; therapists: TherapistDto[] }> {
   const db = getDb();
   const [topics, people, links] = await Promise.all([
     db.select({ slug: topic.slug, label: topic.label }).from(topic).orderBy(asc(topic.displayOrder)),
-    db.select().from(therapist).where(and(eq(therapist.published, true), eq(therapist.isDemo, false)))
+    db.select().from(therapist).where(isBookable(db))
       .orderBy(asc(therapist.displayOrder), asc(therapist.name)),
     db.select({ therapistId: therapistTopic.therapistId, slug: topic.slug })
       .from(therapistTopic).innerJoin(topic, eq(topic.id, therapistTopic.topicId)),
@@ -54,7 +56,7 @@ export async function publicTherapists(): Promise<{ topics: TopicDto[]; therapis
 /** Everyone, also those not on the website. Never says what a patient chose or wrote. */
 export async function staffTherapists(): Promise<{ topics: TopicDto[]; therapists: StaffTherapistDto[]; onlineEnabled: boolean }> {
   const db = getDb();
-  const [topics, people, links, upcoming] = await Promise.all([
+  const [topics, people, links, upcoming, timed] = await Promise.all([
     db.select({ slug: topic.slug, label: topic.label }).from(topic).orderBy(asc(topic.displayOrder)),
     db.select({ t: therapist, loginEmail: user.email, bookable: sql<boolean>`${isBookable(db)}` })
       .from(therapist).leftJoin(user, eq(user.id, therapist.userId))
@@ -65,6 +67,7 @@ export async function staffTherapists(): Promise<{ topics: TopicDto[]; therapist
       .from(booking).innerJoin(slot, eq(slot.id, booking.slotId))
       .where(and(eq(booking.status, "confirmed"), gt(slot.startsAt, sql`now()`)))
       .groupBy(slot.therapistId),
+    db.selectDistinct({ therapistId: slot.therapistId }).from(slot).where(and(isNull(slot.removedAt), gt(slot.startsAt, sql`now()`))),
   ]);
   return {
     topics,
@@ -72,6 +75,7 @@ export async function staffTherapists(): Promise<{ topics: TopicDto[]; therapist
     therapists: people.map(({ t, loginEmail, bookable }) => ({
       ...toTherapist(t, links), published: t.published, bookable, loginEmail,
       upcomingSessions: upcoming.find((u) => u.therapistId === t.id)?.count ?? 0,
+      hasTimes: timed.some((s) => s.therapistId === t.id),
     })),
   };
 }
@@ -191,6 +195,18 @@ export async function setShown(tx: Tx, actorId: string, id: string, shown: boole
 
 export async function showTherapist(actorId: string, id: string, shown: boolean) {
   return getDb().transaction((tx) => setShown(tx, actorId, id, shown));
+}
+
+/** Turns a test profile into a real one, or back. Whether it is on the website stays as it is. */
+export async function setTest(actorId: string, id: string, isDemo: boolean) {
+  return getDb().transaction(async (tx) => {
+    const row = await locked(tx, id);
+    if (row.isDemo !== isDemo) {
+      await tx.update(therapist).set({ isDemo }).where(eq(therapist.id, id));
+      await record(tx, id, actorId, isDemo ? "made_test" : "made_real");
+    }
+    return { isDemo };
+  });
 }
 
 export const loginEmail = z.string().trim().toLowerCase().pipe(z.email("Type a full email address, like name@example.com."));

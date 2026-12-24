@@ -44,7 +44,7 @@ export default async function TeamPage() {
         <section className="sp-team-section" aria-label="Therapists">
           <div className="wrap">
             {team.map((member, index) => (
-              <article key={member.slug} className="sp-team-row">
+              <article key={member.slug} id={member.slug} className="sp-team-row">
                 {member.photoUrl.status === "confirmed" ? (
                   <div
                     className={`sp-team-portrait sp-team-tilt-${index % 3}`}
@@ -79,6 +79,7 @@ export default async function TeamPage() {
                     {member.title.status === "confirmed" && (
                       <p>{member.title.value}</p>
                     )}
+                    {member.isTest && <p className="sp-team-test">Test profile, not a real person</p>}
                   </div>
                   <dl className="sp-team-summary">
                     <div>

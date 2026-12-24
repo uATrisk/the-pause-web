@@ -11,6 +11,7 @@ import { Notice } from "../Notice";
 import { PendingLink } from "../PendingLink";
 import { primaryButton, quietButton } from "../styles";
 import { useAction } from "../useAction";
+import { ProfileSummary } from "./ProfileSummary";
 import { PhotoField, SessionFields, TextField, TopicsField, useProfile } from "./ProfileFields";
 
 /** Adds a therapist, changes one, or approves the form that a new therapist sent. */
@@ -34,6 +35,8 @@ export function TherapistForm({ topics, therapist, application, codesReachEveryo
   const [show, setShow] = useState(false);
   const [error, setError] = useState<Failure | null>(null);
   const [saved, setSaved] = useState(false);
+  /** A form that a therapist sent is read first, and opened only to change something. */
+  const [changing, setChanging] = useState(!application);
   const wrong = error?.fields ?? {};
 
   useEffect(() => {
@@ -50,7 +53,10 @@ export function TherapistForm({ topics, therapist, application, codesReachEveryo
       return addTherapist({ therapist: input, isDemo });
     });
     if (!result) return;
-    if (!result.ok) return setError(result.error);
+    if (!result.ok) {
+      if (result.error.fields) setChanging(true);
+      return setError(result.error);
+    }
     setSaved(true);
     router.push(`/coordinator/therapists/${result.data.id}`);
   }
@@ -60,21 +66,28 @@ export function TherapistForm({ topics, therapist, application, codesReachEveryo
   const shared = { profile, wrong };
   return (
     <form ref={form} onSubmit={save} noValidate className="space-y-5">
-      <PhotoField profile={profile} error={wrong.photo} />
-      <TextField {...shared} name="name" title="Name" />
-      <TextField {...shared} name="title" title="Job title" />
-      <TextField {...shared} name="qualifications" title="Qualifications" />
-      <TextField {...shared} name="registration" title="Registration number (optional)" />
-      <TextField {...shared} name="bio" title="About" kind="area" />
-      <TextField {...shared} name="languages" title="Languages" help="With a comma between them" />
-      <TopicsField {...shared} topics={topics} />
-      <SessionFields {...shared} />
-      {application && (
+      {changing ? (
         <>
-          <TextField {...shared} name="email" title="Login email" kind="email" help="It opens their sessions and their patients’ private answers. Empty for no login yet." />
-          {!codesReachEveryone && <Notice tone="info">For now, login codes only reach the owner of the clinic’s email account.</Notice>}
+          <PhotoField profile={profile} error={wrong.photo} />
+          <TextField {...shared} name="name" title="Name" />
+          <TextField {...shared} name="title" title="Job title" />
+          <TextField {...shared} name="qualifications" title="Qualifications" />
+          <TextField {...shared} name="registration" title="Registration number (optional)" />
+          <TextField {...shared} name="bio" title="About" kind="area" />
+          <TextField {...shared} name="languages" title="Languages" help="Such as English and Hindi" />
+          <TopicsField {...shared} topics={topics} />
+          <SessionFields {...shared} />
+          {application && (
+            <TextField {...shared} name="email" title="Login email" kind="email" help="It opens their sessions and their patients’ private answers. Empty for no login yet." />
+          )}
         </>
+      ) : (
+        <div>
+          <ProfileSummary profile={profile} topics={topics} />
+          <button type="button" className={`${quietButton} mt-2`} onClick={() => setChanging(true)}>Change something</button>
+        </div>
       )}
+      {application && !codesReachEveryone && <Notice tone="info">For now, login codes only reach the owner of the clinic’s email account.</Notice>}
       {!therapist && (
         <div>
           {application && (

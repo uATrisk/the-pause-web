@@ -4,10 +4,12 @@ import { siteContent } from "@/content/site";
 import type { Db } from "@/db";
 import { booking, session, slot, therapist, therapistEvent, therapistPhoto, topic, user } from "@/db/schema";
 import type { CurrentUserDto, TherapistInput } from "@/lib/contracts";
+import { llmsText, pageData } from "@/lib/seo";
 import { createTestDb } from "./setup-db";
 
-const holder = vi.hoisted(() => ({ db: undefined as unknown }));
+const holder = vi.hoisted(() => ({ db: undefined as unknown, indexable: false }));
 vi.mock("@/db", () => ({ getDb: () => holder.db }));
+vi.mock("@/lib/env", async (actual) => ({ ...(await actual<object>()), isSiteIndexable: () => holder.indexable }));
 vi.mock("@/server/auth", () => ({ getAuth: () => { throw new Error("not used here"); } }));
 
 import { startBooking } from "@/server/core/bookings";
@@ -52,6 +54,7 @@ afterAll(() => close());
 
 beforeEach(async () => {
   vi.unstubAllEnvs();
+  holder.indexable = false;
   vi.stubEnv("PAYMENTS_MODE", "mock");
   vi.stubEnv("ONLINE_BOOKING_ENABLED", "true");
   await db.execute(sql`truncate "user", therapist, topic, usage_counter cascade`);
@@ -134,10 +137,9 @@ describe("test profiles beside real therapists", () => {
     expect(await names()).toEqual(["Test One"]);
   });
 
-  it("shows only real therapists on the public pages, with their own fees", async () => {
+  it("shows real therapists on the public pages, with their own fees", async () => {
     const fake = await add({ name: "Test One" }, true);
     await therapists.showTherapist("desk", fake, true);
-    expect((await therapists.publicTherapists()).therapists).toEqual([]);
     for (const [name, sessionMinutes, feeClinicPaise] of [["Real One", 50, 150_000], ["Real Two", 60, 200_000]] as const) {
       await therapists.showTherapist("desk", await add({ name, sessionMinutes, feeClinicPaise }), true);
     }
@@ -146,6 +148,48 @@ describe("test profiles beside real therapists", () => {
     expect(content.team.map((t) => t.name)).toEqual(["Real One", "Real Two"]);
     expect(content.team[0]).toMatchObject({ topics: { value: ["Worry"] }, registration: { status: "unconfirmed" }, fees: { value: { clinicPaise: 150_000 } } });
     expect(content.services[0]).toMatchObject({ sessionMinutes: { value: { from: 50, to: 60 } }, feePaise: { value: { from: 150_000, to: 200_000 } } });
+  });
+
+  it("shows test profiles on Our team only while testing, marked, and never their fees elsewhere", async () => {
+    await therapists.showTherapist("desk", await add({ name: "Test One", feeClinicPaise: 77_700 }, true), true);
+    const publicSite = async () => {
+      const { topics, therapists: people } = await therapists.publicTherapists();
+      return people.length > 0 ? withTherapists(siteContent, topics, people) : siteContent;
+    };
+    const content = await publicSite();
+    expect(content.team).toMatchObject([{ name: "Test One", isTest: true }]);
+    expect(content.services).toEqual(siteContent.services);
+    for (const page of ["home", "services", "team", "fees"] as const) expect(JSON.stringify(pageData(page, content))).not.toMatch(/Test One|777/);
+    expect(llmsText(content)).not.toMatch(/Test One|777/);
+
+    holder.indexable = true;
+    expect((await publicSite()).team.map((t) => t.name)).not.toContain("Test One");
+    expect(await names()).toEqual([]);
+    expect(await openSlots("test-one")).toBeNull();
+  });
+
+  it("turns a test profile into a real one and back, and records who did it", async () => {
+    const [one, two] = [await add({ name: "Test One" }, true), await add({ name: "Test Two" }, true)];
+    for (const id of [one, two]) await therapists.showTherapist("desk", id, true);
+    expect(await names()).toEqual(["Test One", "Test Two"]);
+    await therapists.setTest("desk", one, false);
+    await therapists.setTest("desk", one, false);
+    expect(await names()).toEqual(["Test One"]);
+    expect(await row(one)).toMatchObject({ isDemo: false, published: true });
+    await therapists.setTest("desk", one, true);
+    expect(await names()).toEqual(["Test One", "Test Two"]);
+    expect(await events(one)).toEqual(["added", "shown", "made_real", "made_test"]);
+    await expect(therapists.setTest("desk", "00000000-0000-4000-8000-000000000000", true)).rejects.toEqual(expect.objectContaining({ code: "NOT_FOUND" }));
+  });
+
+  it("knows who still has no times", async () => {
+    const id = await add();
+    const hasTimes = async () => (await therapists.staffTherapists()).therapists[0].hasTimes;
+    expect(await hasTimes()).toBe(false);
+    const slotId = await slotFor(id);
+    expect(await hasTimes()).toBe(true);
+    await db.update(slot).set({ removedAt: new Date() }).where(eq(slot.id, slotId));
+    expect(await hasTimes()).toBe(false);
   });
 });
 

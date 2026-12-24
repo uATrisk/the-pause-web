@@ -144,10 +144,10 @@ function servicesData(content: SiteContent): Json[] {
   }));
 }
 
-/** A therapist appears only once their job title and qualifications are confirmed. */
+/** A real therapist, once their job title and qualifications are confirmed. */
 function teamData(content: SiteContent): Json[] {
   return content.team.flatMap((member) =>
-    member.title.status === "confirmed" && member.qualifications.status === "confirmed"
+    !member.isTest && member.title.status === "confirmed" && member.qualifications.status === "confirmed"
       ? [
           {
             "@type": "Person",
@@ -213,7 +213,7 @@ export function pageData(page: PublicPage, content: SiteContent = siteContent): 
 
 function therapistLines(content: SiteContent): string[] {
   const lines = content.team.flatMap((m) =>
-    m.title.status === "confirmed" && m.qualifications.status === "confirmed"
+    !m.isTest && m.title.status === "confirmed" && m.qualifications.status === "confirmed"
       ? [
           `- ${m.name}: ${m.title.value}. ${m.qualifications.value}.` +
             (m.languages.status === "confirmed" ? ` Speaks ${m.languages.value.join(", ")}.` : "") +

@@ -49,14 +49,16 @@ beforeEach(async () => {
 
 it("goes from a private link to a hidden profile, and keeps nothing behind", async () => {
   const token = await invite();
-  expect(await applications.openApplication(token)).toMatchObject({ status: "open", draft: { name: "Dr Example" }, topics: [{ slug: "worry" }, { slug: "sleep" }] });
+  expect(await applications.openApplication(token)).toMatchObject({ status: "open", draft: { name: "Dr Example" }, topics: [{ slug: "worry" }, { slug: "sleep" }], missing: [] });
   expect(await applications.listApplications()).toMatchObject([{ name: "Dr Example", state: "invited", link: `https://pause.example/join/${token}` }]);
 
   // Half of it, then the rest another day.
   const { sent, wrong } = await save(token, { title: "", sessionMinutes: null, email: "" }, { photo: JPEG });
   expect(sent).toBe(false);
   expect(Object.keys(wrong).sort()).toEqual(["email", "sessionMinutes", "title"]);
-  expect(await applications.openApplication(token)).toMatchObject({ draft: { name: "Made Up", title: "" }, photo: JPEG });
+  expect(await applications.openApplication(token)).toMatchObject({
+    draft: { name: "Made Up", title: "" }, photo: JPEG, missing: expect.arrayContaining(["title", "sessionMinutes", "email"]),
+  });
   expect(await applications.listApplications()).toMatchObject([{ name: "Made Up", state: "started" }]);
   expect((await save(token, { title: "" }, { send: true })).sent).toBe(false);
   const { id } = await only();
@@ -77,7 +79,9 @@ it("goes from a private link to a hidden profile, and keeps nothing behind", asy
   expect(login).toMatchObject({ id: row.userId, role: "clinician" });
   expect((await db.select().from(therapistEvent).orderBy(therapistEvent.createdAt)).map((e) => e.kind).sort()).toEqual(["approved", "login_set"]);
   expect(await only()).toMatchObject({ status: "approved", draft: null, photoBase64: null, decidedBy: "desk", therapistId: row.id });
-  expect(await applications.openApplication(token)).toBeNull();
+  // The same link then says that they are in, and nothing else.
+  expect(await applications.openApplication(token)).toMatchObject({ status: "approved", hasLogin: true, draft: { name: "", email: "" }, photo: null, topics: [] });
+  await expect(save(token)).rejects.toEqual(failure("NOT_FOUND"));
   await expect(approve(id)).rejects.toEqual(failure("WRONG_STATE"));
   expect(await applications.listApplications()).toEqual([]);
 });
