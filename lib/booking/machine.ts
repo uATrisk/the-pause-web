@@ -1,3 +1,4 @@
+import { formatFee } from "@/lib/format";
 import type { ActionResult, CheckoutDto, ErrorCode, SlotDto, StartBookingInput } from "@/lib/contracts";
 
 /**
@@ -69,6 +70,31 @@ export function firstState(signedIn: boolean): BookingState {
 
 export const stepNumber = (step: Step) => STEPS.indexOf(step) + 1;
 
+/** What a page that loads again needs to go on. */
+export type KeptBooking = Pick<BookingState, "step" | "topic" | "therapist" | "slot" | "audioOnly" | "privacy" | "details"> & { userId: string | null };
+
+export const toKeep = ({ step, topic, therapist, slot, audioOnly, privacy, details }: BookingState, userId: string | null): KeptBooking =>
+  ({ step, topic, therapist, slot, audioOnly, privacy, details, userId });
+
+/** The booking after the page was loaded again, at the step it was, or the last one that still makes sense. */
+export function resumed(kept: KeptBooking, userId: string | null, now: number): BookingState {
+  const first = firstState(userId !== null);
+  // Someone else has logged in here since.
+  if (kept.userId !== null && userId !== null && kept.userId !== userId) return first;
+  const { topic, therapist, privacy } = kept;
+  const slot = kept.slot && Date.parse(kept.slot.startsAt) > now ? kept.slot : null;
+  const details = userId !== null && kept.userId === userId ? kept.details : null;
+  const answered: Record<Step, boolean> = {
+    topic: topic !== null, therapist: therapist !== null, time: slot !== null,
+    privacy: privacy && userId !== null, details: details !== null, pay: false,
+  };
+  const open = STEPS.findIndex((step) => !answered[step]);
+  return {
+    ...first, step: STEPS[Math.min(open, Math.max(0, STEPS.indexOf(kept.step)))],
+    topic, therapist, slot, audioOnly: kept.audioOnly, privacy, details,
+  };
+}
+
 /** The held booking can be paid again only while its time is still kept. */
 export function heldCheckout(state: BookingState, now: number): CheckoutDto | null {
   return state.checkout && Date.parse(state.checkout.holdExpiresAt) > now ? state.checkout : null;
@@ -130,6 +156,14 @@ function startFailed(state: BookingState, error: Failure): BookingState {
         ...state, step: "time", slot: null, slotsVersion: state.slotsVersion + 1,
         problem: { message: "Someone else has just taken that time. Please choose another one. You have not paid." },
       };
+    case "FEE_CHANGED": {
+      const feePaise = Number(error.fields?.feePaise);
+      if (!state.slot || !Number.isInteger(feePaise)) return { ...state, problem };
+      return {
+        ...state, slot: { ...state.slot, feePaise },
+        problem: { message: `The fee for this session is now ${formatFee(feePaise)}. You have not paid yet.` },
+      };
+    }
     case "BOOKING_CLASH":
       return {
         ...state, step: "time", slot: null, slotsVersion: state.slotsVersion + 1,
@@ -188,7 +222,7 @@ export function bookingInput(state: BookingState): StartBookingInput | null {
   const { topic, slot, details: d, privacy } = state;
   if (!topic || !slot || !d) return null;
   return {
-    slotId: slot.id, topicSlug: topic, fullName: d.fullName, phone: d.phone, city: d.city,
+    slotId: slot.id, topicSlug: topic, fullName: d.fullName, phone: d.phone, city: d.city, feePaise: slot.feePaise,
     isAdult: d.isAdult, isInIndia: d.isInIndia, audioOnly: state.audioOnly,
     consents: { privacy, treatment: d.treatment, telehealth: d.telehealth },
   };

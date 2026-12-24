@@ -7,6 +7,7 @@ const MESSAGES: Record<ErrorCode, string> = {
   NOT_FOUND: "We could not find that.",
   INVALID_INPUT: "Please check the highlighted fields.",
   SLOT_TAKEN: "That time is no longer available. Please choose another one.",
+  FEE_CHANGED: "The fee for this session has changed. You have not paid.",
   BOOKING_CLASH: "You already have a session at that time.",
   TOO_LATE: "It is too close to the session to do this online. Please contact the clinic.",
   LIMIT_REACHED: "This booking cannot be moved online again. Please contact the clinic.",

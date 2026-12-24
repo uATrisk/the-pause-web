@@ -17,7 +17,7 @@ export default async function TherapistsPage() {
   return (
     <>
       <PageHeading wide title="Therapists" />
-      <div className={`${wide} pt-3 pb-12`}>
+      <div className={`${wide} sm:pt-3 pb-12`}>
         <Applications rows={applications} />
         {therapists.length === 0 ? (
           <Empty sketch="chair" title="No therapists yet" />
@@ -27,7 +27,7 @@ export default async function TherapistsPage() {
               <li key={t.id}>
                 <PendingLink
                   href={`/coordinator/therapists/${t.id}`}
-                  className="relative flex h-full items-center gap-4 rounded-2xl border border-[#7d8fa0] bg-white p-3 transition-colors duration-200 hover:bg-[#f3f8fc]"
+                  className="app-tap relative flex h-full items-center gap-4 rounded-2xl border border-[#7d8fa0] bg-white p-3 transition-colors duration-200 hover:bg-[#f3f8fc]"
                 >
                   <Portrait photoUrl={t.photoUrl} className="w-14" />
                   <span className="min-w-0 space-y-1.5">
@@ -41,7 +41,7 @@ export default async function TherapistsPage() {
         )}
         <div className="mt-6 flex flex-wrap gap-3">
           <InviteTherapist />
-          <PendingLink href="/coordinator/therapists/new" className={`${outlineButton} relative max-sm:w-full`}>Add one yourself</PendingLink>
+          <PendingLink href="/coordinator/therapists/new" className={`${outlineButton} relative`}>Add one yourself</PendingLink>
         </div>
       </div>
     </>

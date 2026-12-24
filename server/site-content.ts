@@ -25,6 +25,9 @@ export const getSiteContent = cache(async (): Promise<SiteContent> => {
   return siteContent;
 });
 
+/** An answer for patients while booking. As a topic of a therapist it says nothing. */
+const NOT_SURE = "not-sure";
+
 export function withTherapists(content: SiteContent, topics: TopicDto[], therapists: TherapistDto[]): SiteContent {
   const team = therapists.map((t, i): SiteTeamMember => ({
     slug: t.slug,
@@ -36,7 +39,7 @@ export function withTherapists(content: SiteContent, topics: TopicDto[], therapi
     registration: t.registration ? confirmed(t.registration) : unconfirmed,
     bio: confirmed(t.bio),
     languages: confirmed(t.languages),
-    topics: confirmed(topics.filter((topic) => t.topicSlugs.includes(topic.slug)).map((topic) => topic.label)),
+    topics: confirmed(topics.filter((topic) => topic.slug !== NOT_SURE && t.topicSlugs.includes(topic.slug)).map((topic) => topic.label)),
     eveningAvailability: unconfirmed,
     sessionMinutes: confirmed(t.sessionMinutes),
     fees: confirmed({ clinicPaise: t.feeClinicPaise, onlinePaise: ONLINE_OPEN ? t.feeOnlinePaise : null }),

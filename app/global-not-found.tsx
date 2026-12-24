@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { PhoneBar } from "@/components/phone/PhoneBar";
+import { WaitScreen } from "@/components/phone/WaitScreen";
 import { ContactButton } from "@/components/site/ContactButton";
 import { LoginHint } from "@/components/site/LoginHint";
 import { SiteFooter } from "@/components/site/SiteFooter";
@@ -7,6 +9,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteModalProvider } from "@/components/site/SiteModalProvider";
 import { SiteSymbols } from "@/components/site/SiteSymbols";
 import { PAPER } from "@/lib/app-name";
+import { BOOKING_OPEN } from "@/lib/flags";
 import "./(site)/site.css";
 import "./(site)/pages.css";
 
@@ -55,6 +58,8 @@ export default function GlobalNotFound() {
             </section>
           </main>
           <SiteFooter />
+          {BOOKING_OPEN && <PhoneBar place="site" />}
+          <WaitScreen />
         </SiteModalProvider>
       </body>
     </html>

@@ -12,12 +12,15 @@ const TIMES = Array.from({ length: (LAST - FIRST) / STEP + 1 }, (_, i) => clock(
  * A time of day from a list, in India time. Safari fills its own empty time field with the time now, so nobody can
  * tell if a time was chosen. A `value` between two quarters of an hour is added to the list.
  */
-export function TimeField({ value, onChange, className = "", ...select }: Omit<ComponentProps<"select">, "value" | "onChange"> & {
+export function TimeField({ value, onChange, after = "", className = "", ...select }: Omit<ComponentProps<"select">, "value" | "onChange"> & {
   /** HH:MM, or "" when none is chosen. */
   value: string;
   onChange: (time: string) => void;
+  /** HH:MM. Leaves out this time and all before it, for a day that has already begun. */
+  after?: string;
 }) {
-  const times = value && !TIMES.includes(value) ? [...TIMES, value].sort() : TIMES;
+  const left = TIMES.filter((time) => time > after);
+  const times = value && !left.includes(value) ? [...left, value].sort() : left;
   return (
     <select {...select} value={value} onChange={(e) => onChange(e.target.value)} className={`${field} ${value ? "" : "text-muted-foreground"} ${className}`}>
       {!value && <option value="">Choose a time</option>}

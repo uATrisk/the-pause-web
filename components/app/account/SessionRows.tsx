@@ -63,7 +63,7 @@ function Row({ booking: b, tag, day, children }: { booking: PatientBookingDto; t
       <div className="flex items-center gap-4">
         {b.therapist.photoUrl && <Portrait photoUrl={b.therapist.photoUrl} className="w-12" />}
         <div className="min-w-0 flex-1">
-          <PendingLink href={`/account/bookings/${b.id}`} className={`${tapLink} -my-1.5 text-lg leading-snug`}>
+          <PendingLink href={`/account/bookings/${b.id}`} className={`${tapLink} app-open -my-1.5 text-lg leading-snug`}>
             {day}, {formatTime(b.startsAt)}
           </PendingLink>
           <p className="text-muted-foreground">{b.therapist.name}, {formatPlace(b).toLowerCase()}</p>
@@ -87,7 +87,7 @@ export function ComingSessions({ bookings, today }: { bookings: PatientBookingDt
   return (
     <ul className="space-y-3">
       {bookings.map((b) => (
-        <li key={b.id} className="rounded-2xl border border-[#7d8fa0] bg-white p-4">
+        <li key={b.id} className="app-tap app-card rounded-2xl border border-[#7d8fa0] bg-white p-4">
           <Row booking={b} tag={b.status === "held"} day={nameOfDay(b.startsAt, today)}><NextThing booking={b} /></Row>
         </li>
       ))}
@@ -100,10 +100,10 @@ export function PastSessions({ bookings, today }: { bookings: PatientBookingDto[
   const [all, setAll] = useState(false);
   return (
     <>
-      <ul className="divide-y">
+      <ul className="app-list divide-y">
         {(all ? bookings : bookings.slice(0, FIRST_PAST)).map((b) => (
           // A session that is over says so by standing here. Only the exceptions need a word.
-          <li key={b.id} className="py-4 first:pt-1">
+          <li key={b.id} className="app-tap py-4 sm:first:pt-1">
             <Row booking={b} tag={b.status !== "confirmed" && b.status !== "completed"} day={nameOfDay(b.startsAt, today)} />
           </li>
         ))}

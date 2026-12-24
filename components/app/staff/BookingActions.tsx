@@ -42,7 +42,7 @@ export function BookingActions({ booking, openSlots, now }: {
         onSaved={() => done("Saved.")}
       />
       {canCancel && (
-        <div className="flex flex-wrap gap-3">
+        <div className="app-rows flex flex-wrap gap-3">
           {status === "confirmed" && (
             <button type="button" className={outlineButton} onClick={() => { setMessage(""); setOpen("move"); }}>Move to another time</button>
           )}

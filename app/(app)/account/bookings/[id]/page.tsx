@@ -5,6 +5,7 @@ import { HeldPayment } from "@/components/app/account/HeldPayment";
 import { JoinSession } from "@/components/app/account/JoinSession";
 import { CallClinic } from "@/components/app/CallClinic";
 import { Details } from "@/components/app/Details";
+import { BackLink } from "@/components/app/BackLink";
 import { PageHeading } from "@/components/app/PageHeading";
 import { PendingLink } from "@/components/app/PendingLink";
 import { SoundChoice } from "@/components/app/SoundChoice";
@@ -41,12 +42,12 @@ export default async function MyBookingPage({ params }: PageProps<"/account/book
 
   return (
     <>
-      <PageHeading title={formatDate(b.startsAt)}>
+      <PageHeading title={formatDate(b.startsAt)} back={<BackLink href="/account" name="Back to my profile">My profile</BackLink>}>
         {formatTime(b.startsAt)} to {formatTime(b.endsAt)}
         {!done && <span className="block"><StatusText status={b.status} /></span>}
       </PageHeading>
-      <div className={`${narrow} space-y-7 pt-1 pb-14`}>
-        <PendingLink href="/account" className={tapLink}>Back to my profile</PendingLink>
+      <div className={`${narrow} space-y-7 sm:pt-1 pb-14`}>
+        <PendingLink href="/account" className={`${tapLink} max-sm:hidden`}>Back to my profile</PendingLink>
         {b.status === "held" && b.holdExpiresAt && b.payment && (
           <HeldPayment bookingId={b.id} holdExpiresAt={b.holdExpiresAt} amountPaise={b.payment.amountPaise} now={now} />
         )}
@@ -61,20 +62,21 @@ export default async function MyBookingPage({ params }: PageProps<"/account/book
             ["Reference", b.reference],
           ]}
         />
-        {b.payment?.paidAt && <PendingLink href={`/account/bookings/${b.id}/receipt`} className={tapLink}>See the receipt</PendingLink>}
+        {b.payment?.paidAt && <PendingLink href={`/account/bookings/${b.id}/receipt`} className={`${tapLink} max-sm:hidden`}>See the receipt</PendingLink>}
         {live && (
           <div>
-            <PendingLink href={`/account/bookings/${b.id}/intake`} className={`${b.intakeSubmitted ? outlineButton : primaryButton} relative max-sm:w-full`}>
+            <PendingLink href={`/account/bookings/${b.id}/intake`} className={`${b.intakeSubmitted ? outlineButton : primaryButton} relative`}>
               {b.intakeSubmitted ? "Change my answers" : "Answer a few questions first"}
             </PendingLink>
             <p className="mt-2 text-muted-foreground max-sm:text-center">Only your therapist reads your answers.</p>
           </div>
         )}
         <BookingChanges booking={b}>
+          {b.payment?.paidAt && <PendingLink href={`/account/bookings/${b.id}/receipt`} className={`${outlineButton} relative sm:hidden`}>See the receipt</PendingLink>}
           {live && <a href={`/account/bookings/${b.id}/calendar`} className={outlineButton} download>Add to my calendar</a>}
         </BookingChanges>
         {!live && b.status !== "held" && (
-          <PendingLink href={`/book?therapist=${b.therapist.slug}`} className={`${primaryButton} relative max-sm:w-full`}>Book with {b.therapist.name} again</PendingLink>
+          <PendingLink href={`/book?therapist=${b.therapist.slug}`} className={`${primaryButton} relative`}>Book with {b.therapist.name} again</PendingLink>
         )}
         <ChangeRule booking={b} over={over} />
       </div>

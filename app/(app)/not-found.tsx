@@ -8,7 +8,7 @@ export default function NotFound() {
     <AppShell role={null}>
       <div className={`${narrow} py-6`}>
         <Empty sketch="door" title="Not found">
-          <p>We could not find that session.</p>
+          <p>We could not find this session.</p>
           <Link href="/account" prefetch={false} className={`${outlineButton} mt-5`}>My profile</Link>
         </Empty>
       </div>

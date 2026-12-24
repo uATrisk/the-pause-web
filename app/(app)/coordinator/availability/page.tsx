@@ -22,7 +22,7 @@ export default async function AvailabilityPage({ searchParams }: PageProps<"/coo
   return (
     <>
       <PageHeading wide title="Times" />
-      <div className={`${wide} pt-4 pb-12`}>
+      <div className={`${wide} sm:pt-4 pb-12`}>
         <Availability path="/coordinator/availability" first={people.some((t) => t.id === who) ? String(who) : ""} week={week} today={today} now={new Date().toISOString()} therapists={people} onlineEnabled={onlineEnabled} slots={slots} />
       </div>
     </>

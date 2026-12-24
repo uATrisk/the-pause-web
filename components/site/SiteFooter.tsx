@@ -6,6 +6,8 @@ import {
   CLINIC_STREET_ADDRESS,
 } from "@/content/site";
 import { BookButton } from "./BookButton";
+import { ContactButton } from "./ContactButton";
+import { InstallButton } from "./InstallButton";
 import { LabelIcon } from "./LabelIcon";
 import { Logo } from "./Logo";
 
@@ -44,6 +46,9 @@ export function SiteFooter() {
           <Link href="/fees">Fees</Link>
           <Link href="/#clinic">Our clinic</Link>
           <Link href="/#faq">FAQs</Link>
+          {/* On phones only: a laptop has it in the header. */}
+          <ContactButton />
+          <InstallButton />
         </nav>
         <p className="footer-safety">
           The Pause is not an emergency service. If you or someone else is in

@@ -1,20 +1,21 @@
-/** The paintings, in public/home as <name>.webp, <name>-1280.webp and <name>-phone.webp (a crop of its own). */
-const SCENES = {
-  rest: { width: 1983, height: 793, phone: [760, 646] },
-  walk: { width: 1983, height: 793, phone: [760, 702] },
-  boat: { width: 1983, height: 793, phone: [760, 648] },
-  poppies: { width: 1920, height: 698, phone: [780, 541] },
-} as const;
+import type { CSSProperties } from "react";
+import { PHONE, preview, SCENES, sceneSet, type SceneName } from "./pictures";
 
-/** A painting as wide as the page, inside a `.sp-scene` section. `first` is for the top of a page. */
-export function Scene({ name, first = false }: { name: keyof typeof SCENES; first?: boolean }) {
+/**
+ * A painting as wide as the page, inside a `.sp-scene` section. `first` is for the top of a page: until the painting
+ * arrives a soft copy stands in its place, and one that is already here is shown together with the words.
+ */
+export function Scene({ name, first = false }: { name: Exclude<SceneName, "boat">; first: true } | { name: SceneName; first?: false }) {
   const { width, height, phone } = SCENES[name];
+  const soft = first && name !== "boat"
+    ? ({ "--preview": preview(name), "--preview-phone": preview(`${name}-phone`) } as CSSProperties)
+    : undefined;
   return (
     <picture>
-      <source media="(max-width: 760px)" srcSet={`/home/${name}-phone.webp`} width={phone[0]} height={phone[1]} />
+      <source media={PHONE} srcSet={`/home/${name}-phone.webp`} width={phone[0]} height={phone[1]} />
       <img
-        src={`/home/${name}.webp`} srcSet={`/home/${name}-1280.webp 1280w, /home/${name}.webp ${width}w`} sizes="100vw"
-        width={width} height={height} alt="" decoding="async" loading={first ? undefined : "lazy"} fetchPriority={first ? "high" : undefined}
+        {...sceneSet(name)} width={width} height={height} alt="" className={soft && "soft"} style={soft}
+        decoding={first ? "sync" : "async"} loading={first ? undefined : "lazy"} fetchPriority={first ? "high" : undefined}
       />
     </picture>
   );

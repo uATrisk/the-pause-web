@@ -172,7 +172,7 @@ dialog small{display:block;font-size:.88rem;color:#56625b;margin-top:22px;letter
   :root{--side:20px}
   .wrap{width:calc(100% - 40px)}
   header{padding-top:max(18px,env(safe-area-inset-top))}
-  /* Only the logo, the profile icon and the menu. "Get in touch" is in the menu. */
+  /* Only the logo and the profile icon, over the bar at the bottom (components/phone/phone.css). Without that bar also the menu. */
   header .contact{display:none}
   nav{display:none;gap:0;position:absolute;top:calc(100% + 12px);width:100%;padding:8px 22px;background:var(--paper);border-radius:18px;box-shadow:0 16px 35px #102e3426;left:0;transform:none;translate:0 -8px;opacity:0;z-index:30;transition:opacity .22s ease,translate .22s var(--ease),display .22s allow-discrete}
   nav.open{display:grid;opacity:1;translate:0 0}
@@ -188,11 +188,11 @@ dialog small{display:block;font-size:.88rem;color:#56625b;margin-top:22px;letter
   #menu span{width:23px;height:1.75px;background:currentColor;transition:transform .3s var(--ease)}
   #menu[aria-expanded=true] span:first-child{transform:translateY(3.875px) rotate(45deg)}
   #menu[aria-expanded=true] span:last-child{transform:translateY(-3.875px) rotate(-45deg)}
-  .split,#clinic .wrap{display:flex;flex-direction:column;gap:34px;padding:4.25rem 0;align-items:stretch}
+  .split,#clinic .wrap{display:flex;flex-direction:column;gap:34px;padding:3.25rem 0;align-items:stretch}
   #clinic .wrap{flex-direction:column-reverse}
   .maps-link{min-height:44px;display:inline-flex;align-items:center}
   #clinic h2 br,.split h2 br{display:none}
-  h2{font-size:clamp(2.55rem,8.2vw,3.5rem)}
+  h2{font-size:clamp(2rem,9.2vw,2.25rem)}
   .lead p{margin-top:1.1rem}
   #support .lead p{max-width:30em}
   .windows{aspect-ratio:1.16;gap:14px}
@@ -224,13 +224,11 @@ dialog small{display:block;font-size:.88rem;color:#56625b;margin-top:22px;letter
   .rest{top:40%}
 }
 @media(max-width:388px){
-  .logo{font-size:1.48rem}
   #menu{width:44px}
   .sound{font-size:.83rem}
   .scenes button{width:41px;height:39px}
 }
 @media(max-width:346px){
-  .logo{font-size:1.4rem}
   .topics summary{font-size:1.24rem}
 }
 @media(max-height:600px) and (orientation:landscape){
@@ -294,6 +292,8 @@ h1{font:400 clamp(3rem,6.98vw,116px)/.99 Fraunces,Georgia,serif;letter-spacing:-
 .gallery{width:100%;aspect-ratio:1.28;position:relative;isolation:isolate;container-type:inline-size}
 .print{position:absolute;display:block;cursor:zoom-in;transform:rotate(var(--a));background:#fffaf0;box-shadow:0 1px 2px #3124153d,1px 5px 7px #2f424a2a,4px 16px 21px -7px #25456347;transition:transform .18s var(--ease),box-shadow .18s ease}
 .print img{display:block;width:100%;height:100%;object-fit:cover}
+/* Until a picture at the top of a page arrives, a soft copy stands in its place (components/site/pictures.ts). */
+.soft{background:var(--preview) 50%/cover no-repeat}
 .print:hover,.print:focus-visible{transform:translateY(-2px) rotate(calc(var(--a)*.85));box-shadow:0 2px 3px #3124153d,0 6px 14px #2f424a2a,4px 18px 23px -7px #25456355}
 .mind{width:38%;aspect-ratio:4/5;left:5%;top:4%;--a:-8deg;--delay:0s;padding:1.28%}
 .lake{width:69%;aspect-ratio:1.105;right:-1%;top:10.5%;--a:5deg;--delay:.09s;padding:1.8% 1.8% 3.2%}
@@ -322,7 +322,9 @@ dialog:has(.art-view) .close{top:-16px;right:-10px;background:var(--paper);box-s
  nav a{font-size:.88rem}
 }
 @media(max-width:760px){
- body:not(.still) header{padding-block:12px}
+ body:not(.still) header{padding-block:10px}
+ .logo{font-size:1.72rem}
+ .logo img{height:28px;margin-left:-3px}
  /* The part of the wall that phones show, at less than half the download. */
  .wall{background-image:url(/home/wall-phone.webp);background-position:57% 50%}
  .wall-grid{display:flex;flex-direction:column;gap:44px;min-height:0;padding:46px 0 45px}
@@ -350,7 +352,6 @@ dialog:has(.art-view) .close{top:-16px;right:-10px;background:var(--paper);box-s
 .mind img, .art-view.mirrored{transform:scaleX(-1)}
 .mind{left:2.5%}
 @media(max-width:370px){.actions{gap:11px}.actions .solid{padding-inline:.92em}}
-@media(max-width:340px){.logo{font-size:1.25rem}}
 
 /* Pre-baked cotton paper and limewash plaster tiles — zero live background-blend-mode for fast Safari rendering. */
 :root{--paper-cream:url(/home/paper-cream.webp);--paper-yellow:url(/home/paper-yellow.webp);--paper-dark:url(/home/paper-dark.webp);--paper:#fcfbf6}
@@ -408,13 +409,14 @@ dialog .modal-location a.maps-link{width:auto;min-height:44px!important;margin-t
 .valley img{display:block;width:100%;height:clamp(210px,36vw,700px);object-fit:cover;object-position:62% top;mask-image:linear-gradient(transparent,#000 18%)}
 @media(max-width:760px){
   .conversation{margin:1.4em auto 0;max-width:18rem}
-  #support .wrap{padding-block:3.5rem;gap:1.9rem}
+  #support .wrap{padding-block:3rem;gap:1.9rem}
   .stamp{width:2.9em}
   .windows{width:96%;margin:auto;aspect-ratio:1.15}
   .windows figure:first-child{top:-1%}
   .windows figure+figure{top:5%}
   #clinic{background-image:url(/home/wall-phone.webp);background-position:85% center}
-  #clinic .wrap{gap:42px;padding-bottom:5.2rem}
+  #clinic .wrap{gap:36px;padding-bottom:3.75rem}
+  #clinic .solid{width:100%}
   .topics summary{font-size:clamp(1.18rem,5.3vw,1.45rem)}
 }
 @media(max-width:360px){
@@ -429,6 +431,12 @@ dialog .modal-location a.maps-link{width:auto;min-height:44px!important;margin-t
 footer .footer-meta{margin-top:clamp(28px,3.2vw,48px);padding-top:clamp(20px,2.2vw,28px);border-top:1px solid #fffaf033;display:flex;flex-direction:column;align-items:flex-start;gap:16px}
 footer nav.footer-links{position:static;left:auto;top:auto;transform:none;translate:0 0;opacity:1;visibility:visible;pointer-events:auto;transition:none;display:flex;flex-wrap:wrap;gap:0 24px;width:auto;padding:0;background:none;box-shadow:none;border-radius:0;animation:none}
 footer nav.footer-links a{display:inline-flex;align-items:center;min-height:44px;padding:.2em 0;font-size:.98rem;font-weight:400;border-bottom:0;text-decoration:underline;text-decoration-color:#fffaf052;text-underline-offset:4px}
+footer nav.footer-links button{display:none;align-items:center;min-height:44px;font-size:.98rem;text-align:left;text-decoration:underline;text-decoration-color:#fffaf052;text-underline-offset:4px}
+@media(max-width:760px){
+  footer nav.footer-links button{display:inline-flex}
+  /* The bar at the bottom has these. Without it they stay. */
+  body:has(.phone-bar-visitor) footer nav.footer-links a:is([href="/"],[href="/services"],[href="/team"]),body:has(.phone-bar-visitor) footer .contact{display:none}
+}
 footer nav.footer-links a:after{display:none}
 footer nav.footer-links a:hover,footer nav.footer-links a:focus-visible{text-decoration-color:#fffaf0}
 footer .footer-safety{margin-top:0;opacity:1;color:#fffaf0;font-size:.95rem;line-height:1.6;max-width:52em}
@@ -438,12 +446,10 @@ footer .footer-safety a{font-weight:700;text-decoration:underline;text-underline
 @media(max-width:760px){.faq-ink{width:min(78%,300px)}}
 
 /* The opening of a visit: components/site/Opening.tsx */
-.opening{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#fcfbf6 url("/home/paper-cream.webp");background-size:512px;pointer-events:none;transition:opacity .25s ease}
-.opening svg{width:min(62vw,280px);fill:none;stroke:#16181d;stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
-.opening path{stroke-dasharray:1;animation:opening-draw .85s cubic-bezier(.45,.05,.35,1) both}
-.opening img{width:min(46vw,200px);height:auto;animation:arrive-soft .45s ease .3s both}
+.opening{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:#fcfbf6 url("/home/paper-cream.webp");background-size:512px;pointer-events:none;transition:opacity .18s ease}
+.opening img{width:min(50vw,220px);height:auto;animation:opening-logo .16s ease-out both}
 .opening-away{opacity:0}
-@keyframes opening-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes opening-logo{from{opacity:0}}
 
 /* Moving between the public pages and the booking pages loads a new document. It fades instead of flashing. */
 @media (prefers-reduced-motion: no-preference) {

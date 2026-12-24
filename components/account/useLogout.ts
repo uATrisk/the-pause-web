@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { keepBooking } from "@/lib/booking/kept";
 import { rememberLogin } from "@/lib/login-hint";
 
 export function useLogout() {
@@ -18,6 +19,7 @@ export function useLogout() {
       return setState("failed");
     }
     rememberLogin(false);
+    keepBooking(null);
     // A full page load, so nothing private stays in this tab's memory.
     window.location.assign("/login");
   }

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { at, expect, inMinutes, noSidewaysScroll, record, SECRET, test } from "./world";
-import { addDays, indiaDate, indiaToday } from "../../lib/dates";
+import { addDays, indiaDate, indiaToday, longDay } from "../../lib/dates";
 
 const TOPIC = "Burnout";
 
@@ -156,6 +156,29 @@ test("the coordinator adds times, hears about an overlap and removes a time", as
   await dialog.getByRole("button", { name: "Remove time" }).click();
   await expect(page.getByText(/^Removed/)).toBeVisible();
   await expect(times).toHaveCount(1);
+});
+
+test("a tap on a day adds a time to that day, for that therapist, without moving the list", async ({ page, world, context, baseURL }) => {
+  const from = addDays(indiaToday(), 9);
+  const day = addDays(from, 4);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await world.logIn(context, world.coordinator, baseURL!);
+  await page.goto(`/coordinator/availability?week=${from}&who=${world.therapist.id}`);
+  const week = page.getByRole("region", { name: world.therapist.name });
+  const row = week.getByRole("button", { name: `Add a time on ${longDay(day)}` });
+  await expect(week.getByRole("button", { name: /^Add a time on/ })).toHaveCount(7);
+  await row.scrollIntoViewIfNeeded();
+  const before = await row.boundingBox();
+  await row.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Date")).toHaveValue(day);
+  await expect(dialog.getByLabel("Therapist")).toHaveValue(world.therapist.id);
+  await dialog.getByLabel("Start time 1").selectOption("18:00");
+  await dialog.getByRole("button", { name: "Save times" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(week.getByRole("button", { name: new RegExp(`^Change ${longDay(day)}, 6:00 pm`) })).toBeVisible();
+  expect(Math.abs((await row.boundingBox())!.y - before!.y)).toBeLessThan(2);
 });
 
 test("a therapist adds, changes and removes their own times, and the admin sees them with the bookings", async ({ page, world, context, browser, baseURL }) => {

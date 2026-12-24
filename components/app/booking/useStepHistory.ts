@@ -4,9 +4,10 @@ const depthOf = (state: unknown) => (state as { pauseStep?: number } | null)?.pa
 
 /**
  * Makes the phone's own Back button or swipe go one step back in the booking or in a therapist's form,
- * instead of leaving it and losing every answer. The browser is told only how many steps were taken, nothing about the answers.
+ * instead of leaving it. The browser is told only how many steps were taken, nothing about the answers.
+ * `ready` is false until it is known where the page begins. `resumed`: it goes on where it was before it was loaded again.
  */
-export function useStepHistory(index: number, locked: boolean, back: () => void) {
+export function useStepHistory(index: number, locked: boolean, back: () => void, { ready = true, resumed = false } = {}) {
   /** How many steps this page has in the browser's history. */
   const depth = useRef(0);
   /** The next move in the history is our own. */
@@ -15,15 +16,17 @@ export function useStepHistory(index: number, locked: boolean, back: () => void)
   useEffect(() => { latest.current = { index, locked, back }; });
 
   useEffect(() => {
+    if (!ready) return;
     const before = history.scrollRestoration;
     history.scrollRestoration = "manual"; // Every step starts at its top.
     function go(by: number) {
       own.current = true;
       history.go(by);
     }
-    // Reloaded, or back from another page: the answers are gone, so their steps go too.
-    const stale = depthOf(history.state);
-    if (stale) go(-stale);
+    // Reloaded, or back from another page. If the answers are gone, their steps go too.
+    const taken = depthOf(history.state);
+    if (taken && resumed) depth.current = taken;
+    else if (taken) go(-taken);
 
     function moved(event: PopStateEvent) {
       // Next.js can rewrite an entry when it loads the page again. Then it is simply the one before.
@@ -44,9 +47,10 @@ export function useStepHistory(index: number, locked: boolean, back: () => void)
       window.removeEventListener("popstate", moved);
       history.scrollRestoration = before;
     };
-  }, []);
+  }, [ready, resumed]);
 
   useEffect(() => {
+    if (!ready) return;
     if (index < depth.current) {
       own.current = true;
       history.go(index - depth.current);
@@ -56,5 +60,5 @@ export function useStepHistory(index: number, locked: boolean, back: () => void)
       depth.current += 1;
       history.pushState({ pauseStep: depth.current }, "");
     }
-  }, [index]);
+  }, [index, ready]);
 }

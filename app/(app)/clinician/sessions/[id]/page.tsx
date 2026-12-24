@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Details } from "@/components/app/Details";
+import { BackLink } from "@/components/app/BackLink";
 import { PageHeading } from "@/components/app/PageHeading";
 import { PendingLink } from "@/components/app/PendingLink";
 import { MeetingLink } from "@/components/app/staff/MeetingLink";
@@ -27,9 +28,9 @@ export default async function SessionPage({ params }: PageProps<"/clinician/sess
 
   return (
     <>
-      <PageHeading wide title={session.patientName}>{session.reference}</PageHeading>
-      <div className={`${wide} pt-1 pb-12`}>
-        <PendingLink href="/clinician" className={tapLink}>Back to my schedule</PendingLink>
+      <PageHeading wide title={session.patientName} back={<BackLink href="/clinician" name="Back to my schedule">My schedule</BackLink>}>{session.reference}</PageHeading>
+      <div className={`${wide} sm:pt-1 pb-12`}>
+        <PendingLink href="/clinician" className={`${tapLink} max-sm:hidden`}>Back to my schedule</PendingLink>
         <div className="mt-2 grid gap-10 lg:grid-cols-[2fr_3fr] lg:gap-16">
           <div className="space-y-8">
             <section aria-label="Session">
@@ -39,7 +40,7 @@ export default async function SessionPage({ params }: PageProps<"/clinician/sess
                   ["Time", `${formatTime(session.startsAt)} to ${formatTime(session.endsAt)}`],
                   ["Where", formatPlace(session)],
                   ["Topic", session.topicLabel],
-                  ["Patient's city", session.patientCity || "Not asked"],
+                  ["Patient’s city", session.patientCity || "Not asked"],
                   ["Earlier sessions", session.earlier.last ? `${session.earlier.count}, last on ${formatDate(session.earlier.last)}` : "None"],
                 ]}
               />

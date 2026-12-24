@@ -2,17 +2,19 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { CoordinatorSlotDto } from "@/lib/contracts";
+import type { CoordinatorSlotDto, SessionFormat } from "@/lib/contracts";
 import { addDays } from "@/lib/dates";
 import { Dialog } from "../Dialog";
 import { Empty } from "../Empty";
 import { Notice } from "../Notice";
-import { field, primaryButton } from "../styles";
+import { field, inRow, primaryButton } from "../styles";
 import { AddTimes, type SlotTherapist } from "./AddTimes";
 import { BookForPatient } from "./BookForPatient";
 import { ChangeTime } from "./ChangeTime";
 import { DayPicker } from "./DayPicker";
 import { WeekTimes } from "./WeekTimes";
+
+const key = (slot: CoordinatorSlotDto) => slot.id + slot.startsAt;
 
 /**
  * Seven days of times, from `week` on. With `one`, a single therapist's. Otherwise everyone's, with a choice of
@@ -33,7 +35,12 @@ export function Availability({ path, first = "", one = false, own = false, week,
 }) {
   const router = useRouter();
   const [who, setWho] = useState(first);
-  const [adding, setAdding] = useState(false);
+  /** Where Add times starts, while it is open. */
+  const [adding, setAdding] = useState<{ therapistId: string; date: string; place?: SessionFormat } | null>(null);
+  /** The times before the last save, to point out what is new. */
+  const [before, setBefore] = useState<ReadonlySet<string> | null>(null);
+  /** Done from a day in the list: the list itself shows what happened, and nothing above it may move it. */
+  const [inList, setInList] = useState(false);
   const [changing, setChanging] = useState<CoordinatorSlotDto | null>(null);
   const [booking, setBooking] = useState<CoordinatorSlotDto | null>(null);
   const [saving, setSaving] = useState(false);
@@ -45,24 +52,30 @@ export function Availability({ path, first = "", one = false, own = false, week,
   const sessions = own ? "/clinician/sessions/" : "/coordinator/bookings/";
   const start = week > today ? week : today;
 
-  function add() {
+  function add(therapistId = who, date = start) {
     setMessage("");
-    setAdding(true);
+    setInList(false);
+    // Start with the place this therapist's last times have.
+    setAdding({ therapistId, date, place: slots.findLast((s) => s.therapistId === therapistId)?.format });
   }
 
   function change(slot: CoordinatorSlotDto) {
     setMessage("");
+    setInList(true);
     setChanging(slot);
   }
 
   /** Shows the week where the time is now. */
   function done(text: string, date: string) {
-    setAdding(false);
+    setBefore(adding || changing ? new Set(slots.map(key)) : null);
+    setAdding(null);
     setChanging(null);
     setBooking(null);
     setMessage(text);
-    if (date < week || date > addDays(week, 6)) router.push(`${path}?week=${date}`);
-    else router.refresh();
+    if (date < week || date > addDays(week, 6)) {
+      setInList(false);
+      router.push(`${path}?week=${date}`);
+    } else router.refresh();
   }
 
   return (
@@ -75,24 +88,25 @@ export function Availability({ path, first = "", one = false, own = false, week,
               {therapists.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
           )}
-          <button type="button" className={`${primaryButton} shrink-0 ${one ? "max-sm:w-full" : ""}`} disabled={therapists.length === 0} onClick={add}>Add times</button>
+          <button type="button" className={`${primaryButton} shrink-0 ${one ? "" : inRow}`} disabled={therapists.length === 0} onClick={() => add()}>Add times</button>
         </div>
       </DayPicker>
-      {message && <div className="mt-3"><Notice tone="success">{message}</Notice></div>}
+      {message && <div className={inList ? "sr-only" : "mt-3"}><Notice tone="success">{message}</Notice></div>}
       {therapists.length === 0 && <Empty sketch="chair" title="No therapists yet" />}
       {listed.map((t) => (
         <section key={t.id} aria-label={t.name} className={one ? "mt-5" : "mt-7"}>
           {!one && <h2 className="mb-2.5 text-xl">{t.name}</h2>}
           <WeekTimes
-            name={one ? "" : t.name} from={week} today={today} now={now} everyDay={one} sessions={sessions}
+            name={one ? "" : t.name} from={week} today={today} now={now} everyDay={one || who !== ""} sessions={sessions}
             slots={slots.filter((s) => s.therapistId === t.id)}
-            onChange={change}
+            fresh={(s) => before !== null && !before.has(key(s))}
+            onChange={change} onAdd={(day) => { add(t.id, day); setInList(true); }}
           />
         </section>
       ))}
 
-      <Dialog open={adding} onClose={() => setAdding(false)} title="Add times" busy={saving}>
-        <AddTimes therapists={one ? listed : therapists} own={own} onlineEnabled={onlineEnabled} first={{ therapistId: who, date: start }} today={today} setBusy={setSaving} onDone={done} />
+      <Dialog open={adding !== null} onClose={() => setAdding(null)} title="Add times" busy={saving}>
+        {adding && <AddTimes therapists={one ? listed : therapists} own={own} onlineEnabled={onlineEnabled} first={adding} today={today} setBusy={setSaving} onDone={done} />}
       </Dialog>
       <Dialog open={changing !== null} onClose={() => setChanging(null)} title="Change this time" busy={saving}>
         {changing && <ChangeTime slot={changing} own={own} today={today} setBusy={setSaving} onDone={done} onClose={() => setChanging(null)} onBook={own ? undefined : () => { setBooking(changing); setChanging(null); }} />}

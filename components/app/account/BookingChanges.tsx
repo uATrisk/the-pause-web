@@ -43,7 +43,7 @@ export function BookingChanges({ booking, children }: { booking: PatientBookingD
     <>
       {message && <Notice tone="success">{message}</Notice>}
       {(canCancel || canReschedule || children) && (
-        <div className="flex flex-wrap gap-3">
+        <div className="app-rows flex flex-wrap gap-3">
           {children}
           {canReschedule && <button type="button" className={outlineButton} onClick={() => { setMessage(""); setOpen("move"); }}>Change time</button>}
           {canCancel && (

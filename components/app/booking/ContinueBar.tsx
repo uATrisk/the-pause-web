@@ -25,7 +25,7 @@ export function ContinueBar({ ready, className }: { ready: boolean; className: s
 
   return (
     <div ref={bar} data-floats={ready || undefined} className={`app-stay ${className}`}>
-      <button className={`${primaryButton} max-sm:w-full`} disabled={!ready}>Continue</button>
+      <button className={primaryButton} disabled={!ready}>Continue</button>
     </div>
   );
 }

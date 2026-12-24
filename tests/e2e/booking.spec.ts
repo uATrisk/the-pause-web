@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { and, eq } from "drizzle-orm";
 import type { BrowserContext, Page } from "@playwright/test";
-import { booking, patientProfile, user } from "../../db/schema";
+import { booking, patientProfile, payment, therapist, user } from "../../db/schema";
 import { at, expect, inMinutes, loginCode, noSidewaysScroll, record, SECRET, test, type World } from "./world";
 
 const NAME = "Ravi Example";
@@ -456,8 +456,8 @@ test("the profile shows the session now, the next ones and the past ones, and sa
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page).toHaveURL("/login");
   await page.goto("/fees");
-  await page.getByRole("button", { name: "Open menu" }).click();
-  await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Log in" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "My account" })).toBeHidden();
+  await expect(page.getByRole("banner").getByRole("link", { name: "Log in" })).toBeVisible();
 });
 
 test("a past session has a receipt and leads to booking the same therapist again, and a coming one goes in the calendar", async ({ page, world, context, baseURL }) => {
@@ -589,6 +589,66 @@ test("one patient cannot open another patient's booking", async ({ page, world, 
     await expect(page.getByText("Not found", { exact: true })).toBeVisible();
     await expect(page.locator("body")).not.toContainText(b.reference);
   }
+});
+
+test("a booking goes on where it was after the page is loaded again, and starts anew otherwise", async ({ page, world, context, baseURL }) => {
+  await world.slot(at(3, "19:00"), "clinic");
+  await newPatient(world, context, baseURL!);
+  await toPay(page, world, "At the clinic", "7:00 pm");
+  await page.reload();
+  await step(page, 6);
+  await expect(page.getByRole("main").getByText("Burnout")).toBeVisible();
+  await expect(page).toHaveURL(/\/book$/);
+  // Back still goes one step at a time, with the answers.
+  await page.goBack();
+  await step(page, 5);
+  await expect(page.getByLabel("City you are in now")).toHaveValue("Pune");
+  await page.reload();
+  await step(page, 5);
+  await page.goBack();
+  await page.goBack();
+  await step(page, 3);
+  await expect(page.getByRole("radio", { name: "7:00 pm" })).toBeChecked();
+  // Someone who opens the page anew starts anew, and logging out leaves nothing behind.
+  await page.goto("/fees");
+  await page.goto("/book");
+  await step(page, 1);
+  await expect(page.getByRole("radio", { name: "Burnout" })).not.toBeChecked();
+  await toPay(page, world, "At the clinic", "7:00 pm");
+  const kept = () => page.evaluate(() => sessionStorage.getItem("pause-booking"));
+  expect(await kept()).toContain("burnout");
+  page.on("dialog", (d) => void d.accept());
+  await page.getByRole("button", { name: "Pay ₹111" }).click();
+  await expect(page.getByRole("heading", { name: "Your session is confirmed" })).toBeVisible();
+  expect(await kept()).toBeNull();
+});
+
+test("a fee that changes in the meantime is shown first, and only the shown fee is charged", async ({ page, world, context, baseURL }) => {
+  await world.slot(at(3, "19:00"), "clinic");
+  const patient = await newPatient(world, context, baseURL!);
+  await toPay(page, world, "At the clinic", "7:00 pm");
+  await world.db.update(therapist).set({ feeClinicPaise: 15_000 }).where(eq(therapist.id, world.therapist.id));
+  page.on("dialog", (d) => void d.accept());
+  await page.getByRole("button", { name: "Pay ₹111" }).click();
+  await expect(page.getByText("The fee for this session is now ₹150. You have not paid yet.")).toBeVisible();
+  await page.getByRole("button", { name: "Pay ₹150" }).click();
+  await expect(page.getByRole("heading", { name: "Your session is confirmed" })).toBeVisible();
+  expect(await world.db.select({ paid: payment.amountPaise }).from(payment).innerJoin(booking, eq(booking.id, payment.bookingId)).where(eq(booking.patientId, patient)))
+    .toEqual([{ paid: 15_000 }]);
+});
+
+test("a session within a day says before payment that it can’t be changed online", async ({ page, world, context, baseURL }) => {
+  const soon = inMinutes(20 * 60);
+  await world.slot(soon, "clinic");
+  await newPatient(world, context, baseURL!);
+  await toTime(page, world);
+  await page.getByRole("radio", { name: /^At the clinic/ }).check();
+  await page.locator('input[type="radio"][name*="time"], main form input[type="radio"]').last().check({ force: true });
+  await next(page);
+  await agree(page);
+  await fillDetails(page, false);
+  await expect(page.getByText("so you can’t change or cancel it online after you pay")).toBeVisible();
+  await expect(page.getByText("Free to change")).toHaveCount(0);
 });
 
 test("leaving the questions with unsent answers asks first", async ({ page, world, context, baseURL }) => {

@@ -130,11 +130,11 @@ export function TherapistSettings({ therapist, myEmail, codesReachEveryone, test
         </li>
       </ul>
       {published && !bookable && (
-        <p className="px-1 text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground sm:px-1">
           {siteIsPublic ? "Hidden, because the website is open to everyone now." : "Hidden while a real therapist is on the website."}
         </p>
       )}
-      {bookable && <a className={`${tapLink} px-1`} href={`/team#${slug}`}>See it as a patient</a>}
+      {bookable && <div className="app-rows sm:pt-3"><a className={`${tapLink} sm:px-1`} href={`/team#${slug}`}>See it as a patient</a></div>}
       {message && <Notice tone="success">{message}</Notice>}
 
       <Dialog open={open === "show"} onClose={close} title="Put on the website?" busy={pending}>

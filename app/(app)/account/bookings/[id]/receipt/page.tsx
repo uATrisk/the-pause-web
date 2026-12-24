@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/app/account/PrintButton";
 import { Details } from "@/components/app/Details";
+import { BackLink } from "@/components/app/BackLink";
 import { PageHeading } from "@/components/app/PageHeading";
 import { PendingLink } from "@/components/app/PendingLink";
 import { narrow, tapLink } from "@/components/app/styles";
@@ -19,12 +20,12 @@ export default async function ReceiptPage({ params }: PageProps<"/account/bookin
   const { payment } = b;
   return (
     <>
-      <PageHeading title="Payment receipt">
+      <PageHeading title="Payment receipt" back={<BackLink href={`/account/bookings/${b.id}`} name="Back to this session">This session</BackLink>}>
         <span className="block">The Pause, Center for Mental Health &amp; Psychological Care</span>
         <span className="block text-base">{CLINIC_STREET_ADDRESS}</span>
         <span className="block text-base">{CLINIC_PHONE_DISPLAY}</span>
       </PageHeading>
-      <div className={`${narrow} pt-3 pb-14`}>
+      <div className={`${narrow} sm:pt-3 pb-14`}>
         {payment.isTest && <p className="mb-3 font-bold">Test payment. No real money was taken.</p>}
         <Details
           items={[
@@ -40,7 +41,7 @@ export default async function ReceiptPage({ params }: PageProps<"/account/bookin
         />
         <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 print:hidden">
           <PrintButton />
-          <PendingLink href={`/account/bookings/${b.id}`} className={tapLink}>Back</PendingLink>
+          <PendingLink href={`/account/bookings/${b.id}`} className={`${tapLink} max-sm:hidden`}>Back</PendingLink>
         </div>
       </div>
     </>

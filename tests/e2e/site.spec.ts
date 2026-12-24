@@ -144,7 +144,19 @@ test("header navigation marks current page and mobile menu works with Escape", a
     .locator("footer nav.footer-links")
     .evaluate((el) => getComputedStyle(el).opacity);
   expect(footerNavOpacity).toBe("1");
+  // The bar at the bottom has the main places, so the top holds only the logo. The rest is in the footer.
   const menuButton = page.locator("#menu");
+  await expect(menuButton).toBeHidden();
+  await expect(page.locator("header [data-contact]")).toBeHidden();
+  await page.locator("footer").getByRole("button", { name: "Get in touch" }).click();
+  await expect(page.locator("#modal #title")).toHaveText("Get in touch");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#modal")).toBeHidden();
+
+  // Every page has the bar, also one that was not found. Only a site whose booking is closed has none, and keeps the menu.
+  await page.goto("/nowhere");
+  await expect(menuButton).toBeHidden();
+  await page.locator(".phone-bar").evaluate((bar) => bar.remove());
   await expect(menuButton).toBeVisible();
   await expect(menuButton).toHaveAttribute("aria-expanded", "false");
 
@@ -156,7 +168,7 @@ test("header navigation marks current page and mobile menu works with Escape", a
   await expect(menuButton).toHaveAttribute("aria-expanded", "false");
   await expect(menuButton).toBeFocused();
 
-  // The phone header holds only the logo and the menu. "Get in touch" is in the menu.
+  // Here "Get in touch" is in the menu.
   await expect(page.locator("header [data-contact]")).toBeHidden();
   await menuButton.click();
   await nav.getByRole("button", { name: "Get in touch" }).click();
@@ -511,10 +523,10 @@ test("no double separator lines on /team, /fees and /services", async ({
     }));
     expect(teamBorders, `/team borders at ${width}px`).toEqual({
       introBottom: "0px",
-      firstTop: "0px",
+      firstTop: "1px",
       secondTop: "1px",
-      lastBottom: "0px",
-    });
+      lastBottom: "1px",
+    }); // each therapist is a card of its own
 
     await page.goto("/fees");
     const feesBorders = await page.evaluate(() => ({
@@ -552,10 +564,10 @@ test("no double separator lines on /team, /fees and /services", async ({
     }));
     expect(servicesBorders, `/services borders at ${width}px`).toEqual({
       introBottom: "0px",
-      firstTop: "0px",
+      firstTop: "1px",
       secondTop: "1px",
-      lastBottom: "0px",
-    });
+      lastBottom: "1px",
+    }); // each therapist is a card of its own
   }
 });
 
@@ -591,24 +603,21 @@ test("label icons are consistent across pages, rows are centred, and closing sec
     expect(item.diffY, `vertical center diff for ${item.label}`).toBeLessThanOrEqual(2);
   }
 
-  // Last section before footer must be cream on /services, /team, /fees
+  // Between the yellow and the navy: never cream (it looked like a stripe), but the blue wall or a painting
   for (const route of ["/services", "/team", "/fees"] as const) {
     await page.goto(route);
     const bandInfo = await page.evaluate(() => {
       const sections = [...document.querySelectorAll("main > section")];
       const last = sections[sections.length - 1];
       const yellowCount = document.querySelectorAll(".sp-band-yellow").length;
-      const blueCount = document.querySelectorAll(".sp-band-blue").length;
       return {
         lastIsYellow: last.classList.contains("sp-band-yellow"),
-        lastIsBlue: last.classList.contains("sp-band-blue"),
+        lastIsBlueOrPainting: getComputedStyle(last).backgroundColor === "rgb(201, 225, 245)" || last.querySelector("picture") !== null,
         yellowCount,
-        blueCount,
       };
     });
     expect(bandInfo.lastIsYellow, `${route} last section yellow`).toBe(false);
-    expect(bandInfo.lastIsBlue, `${route} last section blue`).toBe(false);
-    expect(bandInfo.blueCount, `${route} blue band count`).toBe(0);
+    expect(bandInfo.lastIsBlueOrPainting, `${route} last section blue or a painting`).toBe(true);
     expect(bandInfo.yellowCount, `${route} yellow band count`).toBeLessThanOrEqual(
       route === "/team" ? 0 : 1
     );
@@ -628,22 +637,32 @@ test("label icons are consistent across pages, rows are centred, and closing sec
 
 test("phone tap targets are at least 44px tall at 390px", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
-  await page.locator("#menu").click();
-  await page.waitForTimeout(260);
-  const heights = await page.evaluate(() => {
+  const heights = [];
+  for (const path of ["/services", "/nowhere"]) {
+    await page.goto(path);
+    if (path === "/nowhere") {
+      // As when booking is closed: no bar, but a menu.
+      await page.locator(".phone-bar").evaluate((bar) => bar.remove());
+      await page.locator("#menu").click();
+      await page.waitForTimeout(260);
+    }
+    heights.push(...await page.evaluate(() => {
     const els = [
       document.querySelector("header .nav-contact"),
+      document.querySelector(".sp-fees-link"),
+      ...document.querySelectorAll(".phone-bar a"),
       document.querySelector("#menu"),
       ...document.querySelectorAll("header nav a"),
-      ...document.querySelectorAll("footer nav.footer-links a"),
+      ...document.querySelectorAll("footer nav.footer-links :is(a, button)"),
       document.querySelector("footer a[href^='tel:']"),
-    ].filter((el): el is Element => el !== null);
+    ].filter((el): el is Element => el !== null && el.checkVisibility());
     return els.map((el) => ({
       text: el.textContent?.trim() || el.id,
       height: Math.round(el.getBoundingClientRect().height),
     }));
-  });
+    }));
+  }
+  expect(heights.length).toBeGreaterThan(25);
   for (const h of heights) {
     expect(h.height, `tap target ${h.text}`).toBeGreaterThanOrEqual(44);
   }
@@ -688,3 +707,58 @@ for (const route of PUBLIC_ROUTES) {
     expect(severe, `${route} serious/critical axe violations`).toEqual([]);
   });
 }
+
+test("therapists and sections slide over each other, and nothing gets lost under them", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/team");
+  const cards = page.locator(".sp-deck > article");
+  await expect(page.locator("html")).toHaveClass(/stacking/);
+  await expect(cards.first()).toHaveCSS("position", "sticky");
+  const topOf = (i: number) => cards.nth(i).evaluate((card) => Math.round(card.getBoundingClientRect().top));
+
+  // The painting at the top scrolls away like any page. Nothing slides over it.
+  const [painting, list] = [page.locator("main > section").nth(0), page.locator("main > section").nth(1)];
+  await expect(painting).toHaveCSS("position", "relative");
+  await page.evaluate(() => window.scrollTo({ top: 200, behavior: "instant" }));
+  const [above, below] = [await painting.boundingBox(), await list.boundingBox()];
+  expect(Math.abs(above!.y + above!.height - below!.y)).toBeLessThan(1);
+  expect(await painting.evaluate((e) => Math.round(e.getBoundingClientRect().top + window.scrollY - (e as HTMLElement).offsetTop))).toBe(0);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+
+  // The first card stays while the second comes up over it.
+  const place = await topOf(0);
+  await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), place + 120);
+  expect(await topOf(0)).toBe(14);
+  const second = await topOf(1);
+  expect(second).toBeLessThan(14 + (await cards.first().evaluate((card) => (card as HTMLElement).offsetHeight)));
+  expect(second).toBeGreaterThan(14);
+
+  // "Read more" lets go of a card, and its name stays where it was.
+  await page.evaluate((y) => window.scrollBy({ top: y, behavior: "instant" }), second + 20);
+  const held = await topOf(1);
+  await cards.nth(1).locator("summary").evaluate((summary) => (summary as HTMLElement).click());
+  await expect(cards.nth(1).locator("details")).toHaveAttribute("open", "");
+  await expect(cards.nth(1)).toHaveCSS("position", "relative");
+  expect(Math.abs((await topOf(1)) - held)).toBeLessThan(2);
+
+  // Closing it again leaves no empty room in the card.
+  const usual = await cards.first().evaluate((card) => (card as HTMLElement).offsetHeight);
+  await cards.nth(1).locator("summary").evaluate((summary) => (summary as HTMLElement).click());
+  await expect.poll(() => cards.nth(1).evaluate((card) => (card as HTMLElement).offsetHeight)).toBeLessThanOrEqual(Math.ceil(usual * 1.35));
+  await page.waitForTimeout(700);
+  expect(await cards.nth(1).evaluate((card) => (card as HTMLElement).offsetHeight)).toBeLessThanOrEqual(Math.ceil(usual * 1.35));
+
+  // A link to a section that is already held goes to its beginning.
+  await page.goto("/");
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+  await page.locator("footer").getByRole("link", { name: "Our clinic" }).click();
+  await expect.poll(() => page.locator("#clinic h2").evaluate((h) => Math.round(h.getBoundingClientRect().top))).toBeGreaterThan(20);
+  await expect(page.locator("#clinic h2")).toBeInViewport();
+});
+
+test("with less motion nothing is held while scrolling", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/services");
+  await expect(page.locator("html")).not.toHaveClass(/stacking/);
+  await expect(page.locator("main > section").first()).toHaveCSS("position", "relative");
+});

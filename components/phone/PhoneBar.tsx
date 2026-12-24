@@ -5,15 +5,16 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type MouseEvent } from "react";
 import { PendingLink } from "@/components/app/PendingLink";
 import { BarIcon, type BarIconName } from "./BarIcon";
+import { usePicturesAhead } from "./usePicturesAhead";
 import { useSettled } from "./useSettled";
 import { startWait } from "./wait";
 import "./phone.css";
 
 /** The public pages and the app are two documents. A link inside one is instant, a link to the other loads. */
 type Place = "site" | "app";
-const TABS: { href: string; label: string; icon: BarIconName; place: Place; only?: "member" | "guest" }[] = [
+const TABS: { href: string; label: string; icon: BarIconName; place: Place; under?: string; only?: "member" | "guest" }[] = [
   { href: "/", label: "Home", icon: "home", place: "site" },
-  { href: "/services", label: "Services", icon: "services", place: "site" },
+  { href: "/services", label: "Services", icon: "services", place: "site", under: "/fees" },
   { href: "/book", label: "Book", icon: "book", place: "app" },
   { href: "/team", label: "Our team", icon: "team", place: "site" },
   { href: "/account", label: "Profile", icon: "profile", place: "app", only: "member" },
@@ -28,6 +29,7 @@ export function PhoneBar({ place, member }: {
 }) {
   const pathname = usePathname();
   const settled = useSettled();
+  usePicturesAhead(settled);
   const [leaving, setLeaving] = useState<string | null>(null);
 
   useEffect(() => {
@@ -46,8 +48,8 @@ export function PhoneBar({ place, member }: {
     <nav className="phone-bar phone-bar-visitor" aria-label="Quick links" data-leaving={leaving ? "" : undefined}>
       <ul>
         {TABS.filter((tab) => member === undefined || !tab.only || (tab.only === "member") === member).map((tab) => {
-          const { href, label, icon, only } = tab;
-          const inside = href !== "/" && pathname.startsWith(`${href}/`);
+          const { href, label, icon, only, under } = tab;
+          const inside = pathname === under || (href !== "/" && pathname.startsWith(`${href}/`));
           const shared = {
             href,
             "aria-current": pathname === href ? ("page" as const) : undefined,

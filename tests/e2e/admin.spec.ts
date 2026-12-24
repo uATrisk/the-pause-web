@@ -13,7 +13,9 @@ async function fillProfile(page: Page, name: string) {
   await page.getByLabel("Job title").fill("Made-up test profile");
   await page.getByLabel("Qualifications").fill("Placeholder. Not a real person.");
   await page.getByLabel("About").fill("Only for testing.");
-  await page.getByLabel("Languages").fill("English, Hindi");
+  await page.getByRole("checkbox", { name: "Hindi" }).check({ force: true });
+  // Typed without a thought for how it looks, and not even added.
+  await page.getByLabel("Another language").fill("english");
   await page.getByRole("checkbox", { name: "Burnout" }).check({ force: true });
   await page.getByLabel("Minutes").fill("50");
   await page.getByLabel("Clinic ₹").fill("1,250");
@@ -62,7 +64,7 @@ test("one login runs the whole clinic: add a therapist, add a time, book it, pay
   await page.getByRole("link", { name: "Add one yourself" }).click();
 
   await page.getByRole("button", { name: "Add therapist" }).click();
-  await expect(page.getByText("Type the therapist's name.")).toBeVisible();
+  await expect(page.getByText("Type the therapist’s name.")).toBeVisible();
   await expect(page.getByLabel("Name", { exact: true })).toBeFocused();
   await expect(page.getByText("Choose at least one topic.")).toBeVisible();
   await fillProfile(page, name);
@@ -217,12 +219,17 @@ test("a new therapist fills in a private form, and the admin changes and approve
   await tab.setViewportSize({ width: 390, height: 844 });
   await next();
   await tab.getByLabel("Qualifications").fill("Placeholder. Not a real person.");
-  await tab.getByLabel("Languages you work in").fill("English and Hindi");
+  const languages = tab.getByRole("group", { name: "Languages you work in" });
+  await languages.getByRole("checkbox", { name: "Hindi" }).check({ force: true });
+  await languages.getByLabel("Another language").fill("french,english");
+  await languages.getByRole("button", { name: "Add" }).click();
+  await expect(languages.getByRole("checkbox", { name: "French" })).toBeChecked();
   await next();
   // The phone's own Back button stays in the form.
   await expect(tab.getByRole("heading", { name: "How you help" })).toBeFocused();
   await tab.goBack();
-  await expect(tab.getByLabel("Languages you work in")).toHaveValue("English and Hindi");
+  for (const name of ["English", "Hindi", "French"]) await expect(languages.getByRole("checkbox", { name })).toBeChecked();
+  await expect(languages.getByRole("checkbox", { name: "Tamil" })).not.toBeChecked();
   await next();
   await tab.getByRole("checkbox", { name: "Burnout" }).check({ force: true });
   await tab.getByLabel("A few lines about you").fill("Only for testing.");
@@ -242,7 +249,7 @@ test("a new therapist fills in a private form, and the admin changes and approve
   await page.getByRole("region", { name: /Needs action/ }).getByRole("link", { name }).click();
   // Everything can be read at once. The boxes come only when something should change.
   const main = page.getByRole("main");
-  for (const text of ["Only for testing.", "English, Hindi", "Burnout", "50 minutes, ₹1,250", world.email("joined")]) {
+  for (const text of ["Only for testing.", "English, Hindi, French", "Burnout", "50 minutes, ₹1,250", world.email("joined")]) {
     await expect(main.getByText(text, { exact: true })).toBeVisible();
   }
   await page.getByRole("button", { name: "Change something" }).click();

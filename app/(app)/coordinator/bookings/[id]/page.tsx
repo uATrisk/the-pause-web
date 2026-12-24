@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Details } from "@/components/app/Details";
+import { BackLink } from "@/components/app/BackLink";
 import { PageHeading } from "@/components/app/PageHeading";
 import { PendingLink } from "@/components/app/PendingLink";
 import { BookingActions } from "@/components/app/staff/BookingActions";
@@ -32,13 +33,13 @@ export default async function BookingPage({ params }: PageProps<"/coordinator/bo
 
   return (
     <>
-      <PageHeading wide title={booking.patientName}>
+      <PageHeading wide title={booking.patientName} back={<BackLink href="/coordinator/bookings" name="Back to bookings">Bookings</BackLink>}>
         {booking.reference}, <StatusText status={booking.status} short />
       </PageHeading>
-      <div className={`${wide} pt-1 pb-12`}>
-        <PendingLink href={`/coordinator?day=${indiaDate(booking.startsAt)}`} className={tapLink}>
-          See this day
-        </PendingLink>
+      <div className={`${wide} sm:pt-1 pb-12`}>
+        <div className="app-rows max-sm:mb-4">
+          <PendingLink href={`/coordinator?day=${indiaDate(booking.startsAt)}`} className={tapLink}>See this day</PendingLink>
+        </div>
         <div className="mt-2 grid gap-10 lg:grid-cols-2 lg:gap-16">
           <Details
             items={[

@@ -146,8 +146,9 @@ export default async function FeesPage() {
           </div>
         </section>
 
-        <section className="sp-closing">
+        <section className="sp-closing sp-closing-blue">
           <div className="wrap sp-closing-inner">
+            <img className="sp-ink" src="/ink/sofa.webp" alt="" width={960} height={498} loading="lazy" decoding="async" />
             <p>Something about the fees on your mind?</p>
             <ContactButton className="solid">
               <svg aria-hidden="true">

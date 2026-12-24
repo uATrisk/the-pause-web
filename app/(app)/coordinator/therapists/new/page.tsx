@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BackLink } from "@/components/app/BackLink";
 import { PageHeading } from "@/components/app/PageHeading";
 import { TherapistForm } from "@/components/app/staff/TherapistForm";
 import { narrow } from "@/components/app/styles";
@@ -11,8 +12,8 @@ export default async function NewTherapistPage() {
   const { topics } = await getStaffTherapists();
   return (
     <>
-      <PageHeading title="Add a therapist" />
-      <div className={`${narrow} pt-3 pb-14`}>
+      <PageHeading title="Add a therapist" back={<BackLink href="/coordinator/therapists" name="Back to therapists">Therapists</BackLink>} />
+      <div className={`${narrow} sm:pt-3 pb-14`}>
         <TherapistForm topics={topics} />
       </div>
     </>

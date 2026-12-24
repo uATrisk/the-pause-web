@@ -6,9 +6,7 @@ import { useEffect } from "react";
 const REVEAL_SELECTOR = [
   ".split > div",
   "#clinic .wrap > div",
-  ".sp-service-row",
   ".sp-band-grid > div",
-  ".sp-team-row",
   ".sp-closing-inner",
   ".sp-fees-section .wrap",
 ].join(", ");

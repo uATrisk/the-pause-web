@@ -1,4 +1,5 @@
 import "server-only";
+import { tidyName } from "@/lib/tidy";
 import { and, asc, desc, eq, gte, inArray, isNull, lt, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
@@ -59,7 +60,7 @@ export async function patientBookings(patientId: string, bookingId?: string): Pr
     return {
       id: b.id, reference: b.reference, status: expired ? "expired" : b.status,
       startsAt: s.startsAt.toISOString(), endsAt: s.endsAt.toISOString(), format: s.format, audioOnly: b.audioOnly,
-      therapist: { slug: t.slug, name: t.name, photoUrl: t.photoUrl },
+      therapist: { slug: t.slug, name: tidyName(t.name), photoUrl: t.photoUrl },
       holdExpiresAt: b.holdExpiresAt?.toISOString() ?? null,
       payment: p && {
         amountPaise: p.amountPaise, status: p.status, paidAt: p.paidAt?.toISOString() ?? null, paymentId: p.paymentId, isTest: p.provider === "mock",
@@ -118,7 +119,8 @@ async function coordinatorRows(which: SQL | undefined): Promise<CoordinatorBooki
     .leftJoin(intake, eq(intake.bookingId, booking.id))
     .where(which).orderBy(asc(slot.startsAt));
   return rows.map(({ amountPaise, paymentStatus, intakeAt, startsAt, endsAt, hold, ...rest }) => ({
-    ...rest, status: rest.status === "held" && hold! < new Date() ? "expired" : rest.status, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(),
+    ...rest, therapistName: tidyName(rest.therapistName), patientName: tidyName(rest.patientName),
+    status: rest.status === "held" && hold! < new Date() ? "expired" : rest.status, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(),
     payment: amountPaise === null || paymentStatus === null ? null : { amountPaise, status: paymentStatus },
     intakeSubmitted: intakeAt !== null,
   }));
@@ -154,8 +156,8 @@ export async function staffSlots(
     const b = taken.get(s.id);
     return {
       id: s.id, startsAt: s.startsAt.toISOString(), endsAt: s.endsAt.toISOString(), format: s.format,
-      therapistId: s.therapistId, therapistName, booked: b !== undefined,
-      session: names && b && b.status !== "held" ? { bookingId: b.id, patientName: b.patientName } : null,
+      therapistId: s.therapistId, therapistName: tidyName(therapistName), booked: b !== undefined,
+      session: names && b && b.status !== "held" ? { bookingId: b.id, patientName: tidyName(b.patientName) } : null,
     };
   });
 }
@@ -177,7 +179,7 @@ const assignedTo = (clinicianId: string) =>
 
 const toSession = ({ b, s, patientName, i }: ClinicianRow): ClinicianSessionDto => ({
   id: b.id, reference: b.reference, status: b.status, startsAt: s.startsAt.toISOString(),
-  endsAt: s.endsAt.toISOString(), format: s.format, audioOnly: b.audioOnly, patientName,
+  endsAt: s.endsAt.toISOString(), format: s.format, audioOnly: b.audioOnly, patientName: tidyName(patientName),
   intakeSubmitted: i !== null, meetingUrl: b.meetingUrl,
 });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  bookingInput, checkDetails, firstState, heldCheckout, nextState, type BookingState, type PatientDetails,
+  bookingInput, checkDetails, firstState, heldCheckout, nextState, resumed, toKeep, type BookingState, type PatientDetails,
 } from "@/lib/booking/machine";
 import type { CheckoutDto, ErrorCode, SlotDto } from "@/lib/contracts";
 import { addDays, daysBetween, daySpan, indiaDate, isDate } from "@/lib/dates";
@@ -33,7 +33,7 @@ describe("the normal way through", () => {
     expect(atPay(true).step).toBe("pay");
     expect(atPay(false).step).toBe("pay");
     expect(bookingInput(atPay())).toEqual({
-      slotId: "s1", topicSlug: "burnout", fullName: "Asha Example", phone: "98000 00001", city: "Pune", isAdult: true, isInIndia: true, audioOnly: false,
+      slotId: "s1", topicSlug: "burnout", fullName: "Asha Example", phone: "98000 00001", city: "Pune", isAdult: true, isInIndia: true, audioOnly: false, feePaise: 10_100,
       consents: { privacy: true, treatment: true, telehealth: true },
     });
   });
@@ -84,6 +84,13 @@ describe("starting a booking fails", () => {
     expect(started("INVALID_INPUT", { "consents.privacy": "Read" })).toMatchObject({ step: "privacy", privacy: false });
     expect(started("INVALID_INPUT", { slotId: "Bad" })).toMatchObject({ step: "pay" });
   });
+  it("FEE_CHANGED shows the new fee and asks again", () => {
+    const state = started("FEE_CHANGED", { feePaise: "15000" });
+    expect(state).toMatchObject({ step: "pay", slot: { id: "s1", feePaise: 15_000 }, details, checkout: null, payment: "ready" });
+    expect(state.problem?.message).toContain("₹150");
+    expect(bookingInput(state)?.feePaise).toBe(15_000);
+    expect(started("FEE_CHANGED")).toMatchObject({ step: "pay", slot });
+  });
   it.each([
     "NOT_ALLOWED", "NOT_FOUND", "TOO_LATE", "LIMIT_REACHED", "WRONG_STATE", "TOO_EARLY", "LINK_NOT_READY",
     "PAYMENT_NOT_VERIFIED", "PAYMENT_UNAVAILABLE", "SLOT_OVERLAP", "TOO_MANY_REQUESTS", "SERVER_ERROR",
@@ -91,6 +98,23 @@ describe("starting a booking fails", () => {
     const state = started(code);
     expect(state).toMatchObject({ step: "pay", topic: "burnout", slot, details, payment: "ready" });
     expect(state.problem?.message).toBeTruthy();
+  });
+});
+
+describe("the page is loaded again", () => {
+  const kept = (state: BookingState, userId: string | null) => JSON.parse(JSON.stringify(toKeep(state, userId)));
+  it("goes on at the same step with every answer, and holds no payment", () => {
+    const state = resumed(kept({ ...atPay(), checkout }, "u1"), "u1", before);
+    expect(state).toEqual({ ...atPay(), checkout: null });
+    expect(resumed(kept({ ...atPay(), step: "time" }, "u1"), "u1", before)).toMatchObject({ step: "time", slot });
+  });
+  it("goes back to the last step that still makes sense", () => {
+    const late = Date.parse(slot.startsAt) + 1;
+    expect(resumed(kept(atPay(), "u1"), "u1", late)).toMatchObject({ step: "time", slot: null });
+    expect(resumed(kept(atPay(), "u1"), null, before)).toMatchObject({ step: "privacy", privacy: true, details: null, slot });
+  });
+  it("shows nothing to someone else", () => {
+    expect(resumed(kept(atPay(), "u1"), "u2", before)).toEqual(firstState(true));
   });
 });
 

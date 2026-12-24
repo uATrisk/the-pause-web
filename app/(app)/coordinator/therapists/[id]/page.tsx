@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { BackLink } from "@/components/app/BackLink";
 import { PageHeading } from "@/components/app/PageHeading";
 import { Portrait } from "@/components/app/Portrait";
 import { Availability } from "@/components/app/staff/Availability";
@@ -27,11 +28,11 @@ export default async function TherapistPage({ params, searchParams }: PageProps<
   const path = `/coordinator/therapists/${id}`;
   return (
     <>
-      <PageHeading wide title={therapist.name} picture={<Portrait photoUrl={therapist.photoUrl} className="w-20 md:w-24" />}>
+      <PageHeading wide title={therapist.name} picture={<Portrait photoUrl={therapist.photoUrl} className="w-20 md:w-24" />} back={<BackLink href="/coordinator/therapists" name="Back to therapists">Therapists</BackLink>}>
         <p>{therapist.title}</p>
         <TherapistTag therapist={therapist} />
       </PageHeading>
-      <div className={`${wide} space-y-9 pt-4 pb-12`}>
+      <div className={`${wide} space-y-9 sm:pt-4 pb-12`}>
         <TherapistSettings
           therapist={therapist}
           myEmail={me.email}

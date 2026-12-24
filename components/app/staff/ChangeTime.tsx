@@ -28,6 +28,7 @@ export function ChangeTime({ slot, own, today, setBusy, onDone, onClose, onBook 
   const before = { date: indiaDate(slot.startsAt), time: indiaTime(slot.startsAt) };
   const [date, setDate] = useState(before.date);
   const [time, setTime] = useState(before.time);
+  const [now] = useState(() => indiaTime(Date.now()));
   const [error, setError] = useState<Failure | null>(null);
   const same = date === before.date && time === before.time;
 
@@ -57,7 +58,7 @@ export function ChangeTime({ slot, own, today, setBusy, onDone, onClose, onBook 
         </div>
         <div className="min-w-0">
           <label className={label} htmlFor="change-time">Time</label>
-          <TimeField id="change-time" value={time} onChange={setTime}
+          <TimeField id="change-time" value={time} after={date === today ? now : ""} onChange={setTime}
             aria-invalid={Boolean(error?.fields?.time)} aria-describedby="change-error" />
         </div>
       </div>

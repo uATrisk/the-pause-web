@@ -36,9 +36,10 @@ const nextConfig: NextConfig = {
       // The address of a private form is its key, so no other page hears it.
       { source: "/join/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }, { key: "Cache-Control", value: "private, no-store" }] },
       // Pictures, paper and fonts from public/. Without this, every page asks again for each of them, which is slow in Safari.
+      // A changed picture gets a new file name, or people keep seeing the old one.
       {
         source: "/:folder(home|ink|brand)/:path*",
-        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=2592000" }],
+        headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=31536000" }],
       },
       { source: isIndexable ? PRIVATE : "/:path*", headers: [noindex] },
     ];

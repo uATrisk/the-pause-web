@@ -1,4 +1,5 @@
 import "server-only";
+import { tidyLanguages, tidyLines, tidyList, tidyName, tidyTitle } from "@/lib/tidy";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { asc, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -70,10 +71,16 @@ const looseNumber = z.number().int().min(0).max(10_000_000).nullable().catch(nul
 /** Half-finished answers are fine here. Only their size is limited. */
 const draftSchema = z.object({
   name: loose(80), title: loose(80), qualifications: loose(200), registration: loose(80), bio: loose(1500),
-  languages: z.array(z.string().trim().max(30, "One of these is too long. Put a comma between languages.")).max(10, "Use up to 10 languages."),
+  languages: z.array(z.string().max(200)).max(40).transform(tidyLanguages).pipe(z.array(z.string().max(30, "One of these is too long. Add one language at a time."))),
   topicSlugs: z.array(z.string().max(60)).max(60),
   sessionMinutes: looseNumber, feeClinicPaise: looseNumber, feeOnlinePaise: looseNumber,
   email: loose(200),
+});
+
+/** What was written, as it will stand in the profile. */
+const tidyDraft = (draft: ApplicationDraft): ApplicationDraft => ({
+  ...draft, name: tidyName(draft.name), title: tidyTitle(draft.title), qualifications: tidyList(draft.qualifications),
+  languages: tidyLanguages(draft.languages), bio: tidyLines(draft.bio),
 });
 
 const topics = () => getDb().select({ slug: topic.slug, label: topic.label }).from(topic).orderBy(asc(topic.displayOrder));
@@ -92,7 +99,7 @@ export async function openApplication(token: string): Promise<OpenApplicationDto
     return { status: row.status, draft: EMPTY, photo: null, note: null, topics: [], missing: [], hasLogin: userId !== null };
   }
   return {
-    status: "open", draft: row.draft ?? { ...EMPTY, name: row.invitedName }, photo: row.photoBase64, note: row.note, topics: await topics(),
+    status: "open", draft: row.draft ? tidyDraft(row.draft) : { ...EMPTY, name: tidyName(row.invitedName) }, photo: row.photoBase64, note: row.note, topics: await topics(),
     missing: row.draft ? Object.keys(problems(row.draft)) : [], hasLogin: false,
   };
 }
@@ -136,7 +143,7 @@ function problems(draft: ApplicationDraft): Record<string, string> {
 
 export async function inviteTherapist(actorId: string, name: string) {
   const { name: invitedName } = parse(z.object({
-    name: z.string().trim().min(1, "Type the therapist’s name.").max(80, "Use up to 80 letters."),
+    name: z.string().transform(tidyName).pipe(z.string().min(1, "Type the therapist’s name.").max(80, "Use up to 80 letters.")),
   }), { name });
   const [row] = await getDb().insert(therapistApplication).values({ invitedName, invitedBy: actorId, expiresAt: lastDay() })
     .returning({ id: therapistApplication.id });
@@ -144,7 +151,7 @@ export async function inviteTherapist(actorId: string, name: string) {
 }
 
 type Glance = Omit<Row, "photoBase64">;
-const nameOf = (row: Glance) => row.draft?.name.trim() || row.invitedName;
+const nameOf = (row: Glance) => tidyName(row.draft?.name ?? "") || tidyName(row.invitedName);
 
 function stateOf(row: Glance): ApplicationRowDto["state"] {
   if (row.status === "sent") return "sent";
@@ -168,7 +175,7 @@ export async function sentApplication(id: string): Promise<ApplicationDto | null
   if (!z.uuid().safeParse(id).success) return null;
   const [row] = await getDb().select().from(therapistApplication).where(eq(therapistApplication.id, id));
   if (row?.status !== "sent" || !row.draft) return null;
-  return { id: row.id, name: nameOf(row), draft: row.draft, photo: row.photoBase64 };
+  return { id: row.id, name: nameOf(row), draft: tidyDraft(row.draft), photo: row.photoBase64 };
 }
 
 async function waiting(tx: Tx, id: string) {

@@ -16,7 +16,7 @@ export default async function BookPage({ searchParams }: PageProps<"/book">) {
     return (
       <AppShell role={null}>
         <PageHeading title="Online booking is not open yet" sketch="clock" />
-        <p className={`${narrow} pt-5 pb-14 text-lg`}><CallClinic before="To arrange a session, call us on" />.</p>
+        <p className={`${narrow} sm:pt-5 pb-14 text-lg`}><CallClinic before="To arrange a session, call us on" />.</p>
       </AppShell>
     );
   }
@@ -25,7 +25,7 @@ export default async function BookPage({ searchParams }: PageProps<"/book">) {
     return (
       <AppShell role={user.role}>
         <PageHeading title="Booking needs a patient login" sketch="door">You are logged in as a therapist.</PageHeading>
-        <div className={`${narrow} pt-5 pb-14`}>
+        <div className={`${narrow} sm:pt-5 pb-14`}>
           <p className="mb-5 text-lg">To book for yourself, log out first, then use a different email.</p>
           <PendingLink className={`${primaryButton} relative`} href={HOME[user.role]}>Back to my work</PendingLink>
         </div>

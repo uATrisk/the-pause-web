@@ -8,7 +8,7 @@ import { closeApplication } from "@/server/actions/applications";
 import { ActionError, type Failure } from "../ActionError";
 import { Dialog } from "../Dialog";
 import { PendingLink } from "../PendingLink";
-import { outlineButton, primaryButton, quietButton } from "../styles";
+import { inRow, outlineButton, primaryButton, quietButton } from "../styles";
 import { useAction } from "../useAction";
 import { ShareLink } from "./ShareLink";
 
@@ -42,7 +42,7 @@ export function Applications({ rows }: { rows: ApplicationRowDto[] }) {
             {ready.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-4 py-2.5">
                 <strong className="min-w-0 break-words">{r.name}</strong>
-                <PendingLink href={`/coordinator/therapists/forms/${r.id}`} aria-label={`Check ${r.name}’s form`} className={`${primaryButton} relative shrink-0`}>Check</PendingLink>
+                <PendingLink href={`/coordinator/therapists/forms/${r.id}`} aria-label={`Check ${r.name}’s form`} className={`${primaryButton} ${inRow} relative shrink-0`}>Check</PendingLink>
               </li>
             ))}
           </ul>

@@ -25,7 +25,9 @@ export function BookingSearch({ bookings, from, to }: { bookings: CoordinatorBoo
     (b) =>
       (!therapist || b.therapistId === therapist) &&
       (!status || b.status === status) &&
-      (!text || b.patientName.toLowerCase().includes(text) || b.reference.toLowerCase().includes(text))
+      (!text || [b.patientName, b.reference, b.patientEmail].some((part) => part.toLowerCase().includes(text)) ||
+        // A mobile number, however it is written: 98765 43210, +91 98765…
+        (/^[\d\s+()-]{4,}$/.test(text) && b.patientPhone.includes(text.replace(/\D/g, "").replace(/^0/, ""))))
   );
   const filtered = Boolean(text || therapist || status);
 
@@ -40,9 +42,9 @@ export function BookingSearch({ bookings, from, to }: { bookings: CoordinatorBoo
   }
 
   return (
-    <div className={`${wide} pt-4 pb-12`}>
+    <div className={`${wide} sm:pt-4 pb-12`}>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-[1fr_13rem_13rem_10.5rem_10.5rem]" role="group" aria-label="Find bookings">
-        <input id="search" aria-label="Patient name or reference" placeholder="Name or reference" type="search" autoComplete="off" value={search} onChange={(e) => setSearch(e.target.value)} className={`${field} app-search pl-11! max-lg:col-span-2`} />
+        <input id="search" aria-label="Patient name or reference, mobile or email" placeholder="Name, mobile or reference" type="search" autoComplete="off" value={search} onChange={(e) => setSearch(e.target.value)} className={`${field} app-search pl-11! max-lg:col-span-2`} />
         <select id="therapist" aria-label="Therapist" value={therapist} onChange={(e) => setTherapist(e.target.value)} className={`${field} min-w-0`}>
           <option value="">All therapists</option>
           {[...therapists].map(([id, name]) => <option key={id} value={id}>{name}</option>)}

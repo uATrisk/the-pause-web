@@ -270,3 +270,91 @@
     animation-duration: 200ms;
   }
 }
+
+/* On a phone, whatever opens a page is a row with an arrow, and the whole row can be tapped. On a laptop these classes do nothing.
+   Not in a layer, so they win over the utilities that make the laptop look. */
+@media (max-width: 639px) {
+  .app-tap,
+  .app-rows > :is(a, button) {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233c5064' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 5 7 7-7 7'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-repeat: no-repeat;
+    background-size: 1.25rem;
+  }
+
+  .app-tap {
+    position: relative;
+    padding-right: 2.5rem;
+  }
+
+  /* The link in the row covers the row. */
+  .app-tap .app-open {
+    position: static;
+    text-decoration: none;
+  }
+
+  .app-tap .app-open::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    content: "";
+  }
+
+  :is(a, li).app-tap:active:not(:has(a:not(.app-open):active, button:active)),
+  .app-rows > :is(a, button):active {
+    background-color: #e6f0f7;
+  }
+
+  .app-list,
+  .app-rows {
+    display: block;
+    overflow: hidden;
+    border: 1px solid #7d8fa0;
+    border-radius: 1rem;
+    background: #fff;
+  }
+
+  .app-list > li {
+    padding-left: 1rem;
+  }
+
+  .app-rows > * + * {
+    border-top: 1px solid var(--border);
+  }
+
+  .app-rows > :is(a, button) {
+    display: flex;
+    width: 100%;
+    min-height: 3.25rem;
+    justify-content: flex-start;
+    padding: 0.625rem 2.5rem 0.625rem 1rem;
+    border-width: 0;
+    border-radius: 0;
+    background-color: #fff;
+    color: var(--foreground);
+    text-align: left;
+    text-decoration: none;
+    transform: none;
+  }
+
+  .app-rows > * + :is(a, button) {
+    border-top-width: 1px;
+    border-color: var(--border);
+  }
+
+  /* A text button never makes its row jump when it is pressed. */
+  .app-rows > :is(a, button):focus-visible {
+    outline-offset: -3px;
+  }
+}
+
+/* A time that was just added or moved. */
+.just-added {
+  animation: just-added 2.6s ease-out;
+}
+
+@keyframes just-added {
+  0%, 35% {
+    background-color: #ffe98a;
+  }
+}

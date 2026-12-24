@@ -50,7 +50,8 @@ export function IntakeForm({ bookingId, answered, heading, back }: {
   const [answers, setAnswers] = useState(EMPTY);
   const [error, setError] = useState<Failure | null>(null);
   const [sent, setSent] = useState(false);
-  useLeaveWarning(!sent && Object.values(answers).some((text) => text.trim() !== ""));
+  const changed = Object.values(answers).some((text) => text.trim() !== "");
+  useLeaveWarning(!sent && changed);
 
   useEffect(() => {
     if (error?.fields) form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
@@ -70,7 +71,7 @@ export function IntakeForm({ bookingId, answered, heading, back }: {
     return (
       <div role="status">
         <PageHeading title="Thank you">Your therapist will read this before your session.</PageHeading>
-        <div className={`${narrow} pt-3 pb-14 text-center`}>
+        <div className={`${narrow} sm:pt-3 pb-14 text-center`}>
           <Ink name="breathing" className="mx-auto h-64 w-auto" />
           <PendingLink href="/account" className={`${outlineButton} relative mt-7`}>My profile</PendingLink>
         </div>
@@ -86,7 +87,7 @@ export function IntakeForm({ bookingId, answered, heading, back }: {
     };
     return (
       <div>
-        <label className={label} htmlFor={name}>{title}</label>
+        <label className={label} htmlFor={name}>{answered ? title.replace(" (optional)", "") : title}</label>
         {help && <p id={`${name}-help`} className="mb-1.5 text-muted-foreground">{help}</p>}
         {kind === "area" ? <textarea {...common} rows={5} maxLength={4000} /> : <input {...common} type={kind} maxLength={100} autoComplete="off" />}
         <FieldError id={`${name}-error`}>{error?.fields?.[name]}</FieldError>
@@ -97,11 +98,11 @@ export function IntakeForm({ bookingId, answered, heading, back }: {
   return (
     <>
       {heading}
-      <div className={`${narrow} pt-1 pb-14`}>
+      <div className={`${narrow} sm:pt-1 pb-14`}>
         {back}
         <form ref={form} onSubmit={send} noValidate className="space-y-6">
           {answered && (
-            <Notice tone="info">You have already sent your answers. New ones replace them.</Notice>
+            <Notice tone="info">You have already sent your answers. They stay private, so they are not shown here. Write only what you want to change. The rest stays as it was.</Notice>
           )}
           {input("whatBringsYou", "What brings you here?", "area", "A few words are enough.")}
           {input("goals", "What do you hope will change? (optional)", "area")}
@@ -113,7 +114,7 @@ export function IntakeForm({ bookingId, answered, heading, back }: {
             {input("emergencyContactPhone", "Their mobile number", "tel")}
           </fieldset>
           {!error?.fields && <ActionError error={error} />}
-          <button className={`${primaryButton} max-sm:w-full`} disabled={pending}>{pending ? "Sending…" : "Send to my therapist"}</button>
+          <button className={primaryButton} disabled={pending || (answered && !changed)}>{pending ? "Sending…" : "Send to my therapist"}</button>
         </form>
       </div>
     </>

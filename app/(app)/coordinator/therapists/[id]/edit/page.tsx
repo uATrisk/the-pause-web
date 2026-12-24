@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { BackLink } from "@/components/app/BackLink";
 import { PageHeading } from "@/components/app/PageHeading";
 import { TherapistForm } from "@/components/app/staff/TherapistForm";
 import { narrow } from "@/components/app/styles";
@@ -15,8 +16,8 @@ export default async function EditTherapistPage({ params }: PageProps<"/coordina
   if (!therapist) notFound();
   return (
     <>
-      <PageHeading title={therapist.name} />
-      <div className={`${narrow} pt-3 pb-14`}>
+      <PageHeading title={therapist.name} back={<BackLink href={`/coordinator/therapists/${id}`} name={`Back to ${therapist.name}`}>Back</BackLink>} />
+      <div className={`${narrow} sm:pt-3 pb-14`}>
         <TherapistForm topics={topics} therapist={therapist} />
       </div>
     </>

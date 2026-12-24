@@ -18,12 +18,16 @@ export function feeText({ feeClinicPaise, feeOnlinePaise }: Pick<TherapistDto, "
   return `${formatFee(feeClinicPaise)} at the clinic, ${formatFee(feeOnlinePaise)} online`;
 }
 
-export function TherapistStep({ therapists, value, onNext, onOtherTopic }: {
+export function TherapistStep({ therapists: all, value, missed, onNext, onOtherTopic }: {
   therapists: BookableTherapistDto[];
   value: string | null;
+  /** The therapist they came for, who does not see people for this topic. */
+  missed: string | null;
   onNext: (slug: string) => void;
   onOtherTopic: () => void;
 }) {
+  // Those with a free time first.
+  const therapists = [...all].sort((a, b) => Number(b.nextFree !== null) - Number(a.nextFree !== null));
   const [slug, setSlug] = useState(therapists.some((t) => t.slug === value) ? value : null);
   if (therapists.length === 0) {
     return (
@@ -35,6 +39,7 @@ export function TherapistStep({ therapists, value, onNext, onOtherTopic }: {
   }
   return (
     <form onSubmit={(event) => { event.preventDefault(); if (slug) onNext(slug); }}>
+      {missed && <p className="mb-4 text-lg">{missed} doesn’t see people for this topic. {therapists.length === 1 ? "This therapist does." : "These therapists do."}</p>}
       <fieldset className="space-y-4">
         <legend className="sr-only">Choose a therapist</legend>
         {therapists.map((t) => (

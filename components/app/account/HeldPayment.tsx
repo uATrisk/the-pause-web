@@ -58,7 +58,7 @@ export function HeldPayment({ bookingId, holdExpiresAt, amountPaise, now }: {
       {checking && !problem ? (
         <Notice tone="info">We’re checking your payment. Please don’t pay again. <CallClinic before="Questions? Call us on" /></Notice>
       ) : (
-        <button type="button" className={`${primaryButton} max-sm:w-full`} disabled={pending} onClick={() => void pay()}>
+        <button type="button" className={primaryButton} disabled={pending} onClick={() => void pay()}>
           {pending ? "Please wait…" : `Pay ${formatFee(amountPaise)}`}
         </button>
       )}

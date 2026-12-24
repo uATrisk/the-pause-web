@@ -20,6 +20,7 @@ export type ErrorCode =
   | "NOT_FOUND" // missing, or it belongs to someone else
   | "INVALID_INPUT" // see error.fields
   | "SLOT_TAKEN" // go back to the slot list and reload it
+  | "FEE_CHANGED" // the person saw another fee: show error.fields.feePaise and ask again
   | "BOOKING_CLASH" // the patient already has a session at that time
   | "TOO_LATE" // past the cut-off, contact the clinic
   | "LIMIT_REACHED" // no more self-service reschedules
@@ -122,6 +123,8 @@ export interface StartBookingInput {
   isInIndia: boolean; // must be true
   /** For an online session: talk without cameras. Left out, it is a video session. */
   audioOnly?: boolean;
+  /** The fee on the "Pay" button. Another fee is never charged. */
+  feePaise: number;
   consents: {
     privacy: boolean; // must be true
     treatment: boolean; // must be true

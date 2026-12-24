@@ -50,6 +50,31 @@ test.describe("on a phone", () => {
     await expect(bar(page)).toHaveCount(0);
   });
 
+  test("the top holds only the logo and the profile icon, and what the menu held has a place", async ({ page, world, context, baseURL }) => {
+    const top = () => page.locator("header").first().locator("a, button").evaluateAll((all) =>
+      all.filter((e) => e.checkVisibility()).map((e) => e.getAttribute("aria-label") ?? "logo"));
+    const places = [];
+    for (const path of ["/", "/services", "/team", "/fees", "/login"]) {
+      await page.goto(path);
+      expect(await top(), path).toEqual(["logo", "Log in"]);
+      places.push(await page.locator(".account-guest").evaluate((e) => Math.round(innerWidth - e.getBoundingClientRect().right)));
+    }
+    expect(new Set(places).size, `distance from the edge: ${places}`).toBe(1);
+    await page.goto("/services");
+    await page.getByRole("link", { name: "See the fees" }).click();
+    await expect(page).toHaveURL(/\/fees$/);
+    await expect(bar(page).locator("[data-open]")).toHaveText("Services");
+    await page.getByRole("banner").getByRole("link", { name: "Log in" }).click();
+    await expect(page.getByRole("heading", { name: "Log in" })).toBeVisible();
+
+    await world.logIn(context, world.coordinator, baseURL!);
+    for (const path of ["/", "/fees", "/account"]) {
+      await page.goto(path);
+      await expect(page.getByRole("button", { name: "My account" })).toBeVisible();
+      expect(await top(), path).toEqual(["logo", "My account"]);
+    }
+  });
+
   test("the end of every page can be read above the bar", async ({ page, world, context, baseURL }) => {
     await world.logIn(context, world.coordinator, baseURL!);
     for (const path of ["/", "/fees", "/account", "/coordinator"]) {
@@ -63,8 +88,7 @@ test.describe("on a phone", () => {
 
   test("a pop-up rises from the bottom, comes back after a small pull and closes after a long one", async ({ page, world, context, baseURL }) => {
     await page.goto("/services");
-    await page.locator("#menu").click();
-    await page.getByRole("button", { name: "Get in touch" }).first().click();
+    await page.locator("main").getByRole("button", { name: "Get in touch" }).click();
     const sheet = page.locator("#modal");
     await expect(sheet).toBeVisible();
     await swipeDown(page, 50, 400);

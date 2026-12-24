@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { BackLink } from "@/components/app/BackLink";
 import { PageHeading } from "@/components/app/PageHeading";
 import { AnswerApplication } from "@/components/app/staff/AnswerApplication";
 import { TherapistForm } from "@/components/app/staff/TherapistForm";
@@ -16,8 +17,8 @@ export default async function CheckTherapistPage({ params }: PageProps<"/coordin
   if (!application) notFound();
   return (
     <>
-      <PageHeading title={application.name}>Read it, then approve.</PageHeading>
-      <div className={`${narrow} pt-3 pb-14`}>
+      <PageHeading title={application.name} back={<BackLink href="/coordinator/therapists" name="Back to therapists">Therapists</BackLink>}>Read it, then approve.</PageHeading>
+      <div className={`${narrow} sm:pt-3 pb-14`}>
         <TherapistForm
           topics={topics} application={application} codesReachEveryone={loginCodesReachEveryone()}
           testsStepAside={therapists.some((t) => t.isDemo && t.bookable)}

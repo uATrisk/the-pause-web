@@ -13,7 +13,7 @@ import type { BookingStatus } from "@/lib/contracts";
 
 const nothing = () => {};
 const CODES: ErrorCode[] = [
-  "SLOT_TAKEN", "BOOKING_CLASH", "NOT_SIGNED_IN", "NOT_ALLOWED", "PAYMENT_UNAVAILABLE", "TOO_MANY_REQUESTS", "SERVER_ERROR",
+  "SLOT_TAKEN", "FEE_CHANGED", "BOOKING_CLASH", "NOT_SIGNED_IN", "NOT_ALLOWED", "PAYMENT_UNAVAILABLE", "TOO_MANY_REQUESTS", "SERVER_ERROR",
 ];
 
 export function States() {

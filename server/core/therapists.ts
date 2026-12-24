@@ -1,4 +1,5 @@
 import "server-only";
+import { tidyLanguages, tidyLines, tidyList, tidyName, tidyTitle } from "@/lib/tidy";
 import { and, asc, eq, exists, gt, inArray, isNotNull, isNull, ne, not, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
@@ -32,8 +33,8 @@ type Row = typeof therapist.$inferSelect;
 
 export function toTherapist(t: Row, links: { therapistId: string; slug: string }[]): TherapistDto {
   return {
-    id: t.id, slug: t.slug, name: t.name, title: t.title, qualifications: t.qualifications,
-    registration: t.registration, bio: t.bio, languages: t.languages, photoUrl: t.photoUrl,
+    id: t.id, slug: t.slug, name: tidyName(t.name), title: tidyTitle(t.title), qualifications: tidyList(t.qualifications),
+    registration: t.registration, bio: t.bio, languages: tidyLanguages(t.languages), photoUrl: t.photoUrl,
     topicSlugs: links.filter((l) => l.therapistId === t.id).map((l) => l.slug),
     sessionMinutes: t.sessionMinutes, feeClinicPaise: t.feeClinicPaise, feeOnlinePaise: t.feeOnlinePaise,
     isDemo: t.isDemo,
@@ -84,19 +85,21 @@ const MAX_PHOTO_BYTES = 400_000;
 /** A real JPEG starts with these bytes, which always look like this in base64. */
 const JPEG_START = "/9j/";
 
-const text = (most: number, empty: string) =>
-  z.string().trim().min(1, empty).max(most, `Use up to ${most} letters.`);
+const text = (most: number, empty: string, tidy: (typed: string) => string) =>
+  z.string().transform(tidy).pipe(z.string().min(1, empty).max(most, `Use up to ${most} letters.`));
 const fee = z.number("Type the fee in rupees.").int("Type the fee in whole rupees.")
   .min(100, "The fee must be at least ₹1.").max(10_000_000, "The fee can be up to ₹1,00,000.").nullable();
 
 export const therapistSchema = z.object({
-  name: text(80, "Type the therapist's name."),
-  title: text(80, "Type a job title."),
-  qualifications: text(200, "Type the qualifications."),
+  name: text(80, "Type the therapist’s name.", tidyName),
+  title: text(80, "Type a job title.", tidyTitle),
+  qualifications: text(200, "Type the qualifications.", tidyList),
   registration: z.string().trim().max(80, "Use up to 80 letters."),
-  bio: text(1500, "Write a few lines about the therapist."),
-  languages: z.array(z.string().trim().min(1).max(30, "One of these is too long. Put a comma between languages."))
-    .min(1, "Type at least one language.").max(10, "Use up to 10 languages."),
+  bio: text(1500, "Write a few lines about the therapist.", tidyLines),
+  languages: z.array(z.string().max(200)).max(40).transform(tidyLanguages).pipe(
+    z.array(z.string().max(30, "One of these is too long. Add one language at a time."))
+      .min(1, "Choose at least one language.").max(12, "Choose up to 12 languages."),
+  ),
   topicSlugs: z.array(z.string().max(60)).min(1, "Choose at least one topic."),
   sessionMinutes: z.number("Type the session length in minutes.").int("Type whole minutes.")
     .min(15, "Use 15 to 180 minutes.").max(180, "Use 15 to 180 minutes."),
@@ -229,7 +232,7 @@ export async function linkLogin(tx: Tx, actorId: string, id: string, rawEmail: s
   if (person.id === row.userId) return { email };
   const [other] = await tx.select({ name: therapist.name }).from(therapist)
     .where(and(eq(therapist.userId, person.id), ne(therapist.id, id)));
-  if (other) throw refuse(`This email is already the login of ${other.name}.`);
+  if (other) throw refuse(`This email is already the login of ${tidyName(other.name)}.`);
   if (person.role === "patient") {
     const [own] = await tx.select({ id: booking.id }).from(booking).where(eq(booking.patientId, person.id)).limit(1);
     if (own) throw refuse("This email has bookings as a patient. Use another email, such as a work email.");

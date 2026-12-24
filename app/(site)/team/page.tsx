@@ -16,6 +16,9 @@ import { getSiteContent } from "@/server/site-content";
 
 export const metadata: Metadata = pageMetadata("team");
 
+/** A test profile already says so once, under the name. */
+const saysTest = (words: string) => /test profile|not a real person/i.test(words);
+
 /** A row with nothing to say is left out for a real therapist. */
 const isPlaceholder = (member: SiteTeamMember) => member.title.status === "unconfirmed";
 
@@ -42,7 +45,7 @@ export default async function TeamPage() {
         </section>
 
         <section className="sp-team-section" aria-label="Therapists">
-          <div className="wrap">
+          <div className="wrap sp-deck">
             {team.map((member, index) => (
               <article key={member.slug} id={member.slug} className="sp-team-row">
                 {member.photoUrl.status === "confirmed" ? (
@@ -76,13 +79,13 @@ export default async function TeamPage() {
                 <div className="sp-team-body">
                   <div className="sp-team-name">
                     <h2>{member.name}</h2>
-                    {member.title.status === "confirmed" && (
+                    {member.title.status === "confirmed" && !(member.isTest && saysTest(member.title.value)) && (
                       <p>{member.title.value}</p>
                     )}
                     {member.isTest && <p className="sp-team-test">Test profile, not a real person</p>}
                   </div>
                   <dl className="sp-team-summary">
-                    <div>
+                    {!(member.isTest && member.qualifications.status === "confirmed" && saysTest(member.qualifications.value)) && <div>
                       <dt>Qualification</dt>
                       <dd>
                         {member.qualifications.status === "confirmed" ? (
@@ -91,7 +94,7 @@ export default async function TeamPage() {
                           <ToBeConfirmed />
                         )}
                       </dd>
-                    </div>
+                    </div>}
                     <div>
                       <dt>Languages</dt>
                       <dd>
@@ -102,7 +105,7 @@ export default async function TeamPage() {
                         )}
                       </dd>
                     </div>
-                    <div>
+                    {!(member.topics.status === "confirmed" && member.topics.value.length === 0) && <div>
                       <dt>Topics</dt>
                       <dd>
                         {member.topics.status === "confirmed" ? (
@@ -111,7 +114,7 @@ export default async function TeamPage() {
                           <ToBeConfirmed />
                         )}
                       </dd>
-                    </div>
+                    </div>}
                   </dl>
                   {BOOKING_OPEN && !isPlaceholder(member) && (
                     <a className="outline sp-team-book" href={`/book?therapist=${member.slug}`}>Book with {member.name}</a>

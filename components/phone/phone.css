@@ -24,6 +24,10 @@ html[data-member] .phone-bar [data-only=guest],html:not([data-member]) .phone-ba
   .phone-bar:is([data-leaving],:has(.app-wait)) a[data-open]:not([data-tapped],:has(.app-wait)){color:#3c5064}
   .phone-bar:is([data-leaving],:has(.app-wait)) a[data-open]:not([data-tapped],:has(.app-wait)) .tint{fill:#fffefa}
   .phone-bar .app-wait{display:none}
+  /* The bar holds the main places, so the top keeps only the logo and the profile icon. A page without the bar keeps its menu. */
+  body:has(.phone-bar-visitor) #menu{display:none}
+  body:has(.phone-bar-visitor) .site-account{margin-right:0}
+  html:not([data-member]) body:has(.phone-bar-visitor) .account-guest{display:grid;margin-left:auto}
   body:has(.phone-bar){padding-bottom:calc(60px + env(safe-area-inset-bottom))}
   html:has(.phone-bar){scroll-padding-bottom:calc(72px + env(safe-area-inset-bottom))}
   /* Out of the way of the quiet minute and of the keyboard. */

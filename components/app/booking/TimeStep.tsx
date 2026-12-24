@@ -44,19 +44,20 @@ export function TimeStep({ therapist, onlineEnabled, version, value, own, audioO
 
   return (
     <form onSubmit={(event) => { event.preventDefault(); if (slot) onNext(slot, quiet); }}>
-      {both && (
+      {both && all.length > 0 && (
         <fieldset className="mb-7">
           <legend className="mb-3 text-lg font-bold">At the clinic or online?</legend>
           <div className="grid gap-3 sm:grid-cols-2">
             {(["clinic", "online"] as const).map((f) => (
               <Choice key={f} name="format" checked={format === f} onChange={() => setFormat(f)}>
-                <span><strong>{PLACE[f]}</strong> <span className="block text-muted-foreground">{formatFee(fees[f]!)}</span></span>
+                <span><strong>{PLACE[f]}</strong> <span className="block text-muted-foreground">{all.some((s) => s.format === f) ? formatFee(fees[f]!) : "No free times right now"}</span></span>
               </Choice>
             ))}
           </div>
         </fieldset>
       )}
-      {format && slots.length === 0 && (
+      {/* With no times at all there is nothing to choose between. */}
+      {(all.length === 0 || (format && slots.length === 0)) && (
         <Empty sketch="clock" title={all.length === 0 ? "No open times right now" : `No ${format === "online" ? "online" : "clinic"} times right now`}>
           <p><CallClinic before="Choose another therapist, or call us on" />.</p>
           <button type="button" className={`${outlineButton} mt-4`} onClick={onOtherTherapist}>Choose another therapist</button>

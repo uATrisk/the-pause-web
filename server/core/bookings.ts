@@ -1,4 +1,5 @@
 import "server-only";
+import { tidyName } from "@/lib/tidy";
 import { randomInt, randomUUID } from "node:crypto";
 import { and, desc, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -30,18 +31,20 @@ const phone = z.string()
   .pipe(z.string().regex(/^(\+?91|0)?[6-9]\d{9}$/, "Enter a 10-digit Indian mobile number."))
   .transform((v) => `+91${v.slice(-10)}`);
 const text = (max: number, message: string) => z.string().trim().min(1, message).max(max, "This is too long.");
+const personName = (message: string) => z.string().transform(tidyName).pipe(text(100, message));
 const mustBeTrue = (message: string) => z.literal(true, { error: message });
 const city = text(80, "Enter your city.");
 
 const startSchema = z.object({
   slotId: z.uuid(),
   topicSlug: z.string().min(1).max(60),
-  fullName: text(100, "Enter your full name."),
+  fullName: personName("Enter your full name."),
   phone,
   city,
   isAdult: mustBeTrue("Online booking is only for people aged 18 or older."),
   isInIndia: mustBeTrue("We can only offer sessions to people who are in India."),
   audioOnly: z.boolean().default(false),
+  feePaise: z.number().int(),
   consents: z.object({
     privacy: mustBeTrue("Please read and accept the privacy notice."),
     treatment: mustBeTrue("Please give your consent to continue."),
@@ -123,6 +126,10 @@ export async function startBooking(
       // Pressing "Pay" again on the same slot continues the same booking.
       const same = live.find((h) => h.slotId === s.id);
       const others = live.filter((h) => h.slotId !== s.id).map((h) => h.id);
+      const [started] = same ? await tx.select().from(payment).where(eq(payment.bookingId, same.id)) : [];
+      // A time that is already kept keeps its fee. Nobody pays another fee than the one they saw.
+      const due = started?.amountPaise ?? amountPaise;
+      if (due !== data.feePaise) throw new AppError("FEE_CHANGED", { feePaise: String(due) });
       if (others.length > 0) {
         await tx.update(booking).set({ status: "expired", updatedAt: sql`now()` })
           .where(inArray(booking.id, others));
@@ -133,8 +140,7 @@ export async function startBooking(
       if (same) {
         await tx.update(booking).set({ topicId: match.topicId, patientCity: data.city, audioOnly })
           .where(eq(booking.id, same.id));
-        const [p] = await tx.select().from(payment).where(eq(payment.bookingId, same.id));
-        return { booking: same, payment: p };
+        return { booking: same, payment: started };
       }
 
       const [created] = await tx.insert(booking).values({
@@ -166,7 +172,7 @@ export async function startBooking(
 
 const staffBookingSchema = z.object({
   slotId: z.uuid(),
-  fullName: text(100, "Type the patient’s name."),
+  fullName: personName("Type the patient’s name."),
   phone,
   email: z.string().trim().toLowerCase().pipe(z.email("Type a full email address.")),
   audioOnly: z.boolean().default(false),
@@ -196,7 +202,7 @@ export async function bookForPatient(actorId: string, input: BookForPatientInput
       }).returning();
       await tx.insert(bookingEvent).values({ bookingId: b.id, kind: "booked_by_clinic", actorId, toSlotId: s.id });
       await queueEmail(tx, b.id, "confirmed", "once");
-      return { bookingId: b.id, patientName: profile.fullName };
+      return { bookingId: b.id, patientName: tidyName(profile.fullName) };
     });
   } catch (error) {
     if (pgCode(error) === "23505") throw new AppError("SLOT_TAKEN");
@@ -348,11 +354,18 @@ const intakeSchema = z.object({
   emergencyContactPhone: phone,
 });
 
+const isEmpty = (value: unknown) => typeof value !== "string" || value.trim() === "";
+
+/** The answers are never shown to the patient again, so what they leave empty the second time stays as it was. */
 export async function submitIntake(patientId: string, bookingId: string, input: IntakeInput) {
-  const data = parse(intakeSchema, input);
   return getDb().transaction(async (tx) => {
     const b = await findOwned(tx, { id: patientId, role: "patient" }, bookingId);
     if (b.status !== "confirmed") throw new AppError("WRONG_STATE");
+    const [before] = await tx.select().from(intake).where(eq(intake.bookingId, bookingId));
+    const fields = Object.keys(intakeSchema.shape) as (keyof IntakeInput)[];
+    const data = parse(intakeSchema, before
+      ? Object.fromEntries(fields.map((name) => [name, isEmpty(input?.[name]) ? before[name] : input[name]]))
+      : input);
     await tx.insert(intake).values({ bookingId, ...data })
       .onConflictDoUpdate({ target: intake.bookingId, set: { ...data, submittedAt: sql`now()` } });
     return { submitted: true as const };

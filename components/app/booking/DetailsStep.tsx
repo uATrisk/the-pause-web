@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { checkDetails, type PatientDetails } from "@/lib/booking/machine";
+import { formatPhone } from "@/lib/format";
 import { FieldError } from "../Notice";
 import { field, label, primaryButton } from "../styles";
 import { Check } from "./Check";
@@ -18,7 +19,7 @@ export function DetailsStep({ online, first, errors, onNext }: {
   onNext: (details: PatientDetails) => void;
 }) {
   const form = useRef<HTMLFormElement>(null);
-  const [details, setDetails] = useState<PatientDetails>({ ...EMPTY, ...first });
+  const [details, setDetails] = useState<PatientDetails>({ ...EMPTY, ...first, phone: formatPhone(first.phone ?? "") });
   const [fields, setFields] = useState(errors);
 
   useEffect(() => {
@@ -69,7 +70,7 @@ export function DetailsStep({ online, first, errors, onNext }: {
           </Check>
         )}
       </fieldset>
-      <button className={`${primaryButton} max-sm:w-full`}>Continue</button>
+      <button className={primaryButton}>Continue</button>
     </form>
   );
 }

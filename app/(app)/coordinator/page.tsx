@@ -28,7 +28,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/coordinato
       <PageHeading wide title={day === today ? "Today" : longDay(day)}>
         {day === today && longDay(day)}
       </PageHeading>
-      <div className={`${wide} pt-4 pb-12`}>
+      <div className={`${wide} sm:pt-4 pb-12`}>
         <RefreshWhenBack />
         <ToDoList items={toDos(nearby)} forms={applications.filter((a) => a.state === "sent")} />
         <DayPicker path="/coordinator" by="day" value={day} today={today} />

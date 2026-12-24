@@ -23,7 +23,7 @@ export default async function ConfirmedPage({ params }: PageProps<"/book/confirm
     return (
       <AppShell role="patient">
         <PageHeading title="This booking is not confirmed" sketch="clock" />
-        <div className={`${narrow} pt-5 pb-14 text-lg`}>
+        <div className={`${narrow} sm:pt-5 pb-14 text-lg`}>
           <p>If you have just paid, please don’t pay again. We may still be checking it. <CallClinic before="If this does not change soon, call us on" />.</p>
           <PendingLink href={`/account/bookings/${booking.id}`} className={`${primaryButton} relative mt-6`}>See this booking</PendingLink>
         </div>
@@ -33,7 +33,7 @@ export default async function ConfirmedPage({ params }: PageProps<"/book/confirm
   return (
     <AppShell role="patient">
       <PageHeading title="Your session is confirmed" >We’ve emailed you the details.</PageHeading>
-      <div className={`${narrow} pt-3 pb-14`}>
+      <div className={`${narrow} sm:pt-3 pb-14`}>
         <Ink
           name={booking.format === "clinic" ? "relief" : booking.audioOnly ? "walking" : "sofa"}
           className="mx-auto mb-5 h-44 w-auto max-w-full md:h-60"
@@ -57,7 +57,7 @@ export default async function ConfirmedPage({ params }: PageProps<"/book/confirm
             {booking.intakeSubmitted ? "Change my answers" : "Answer the questions"}
           </PendingLink>
         </div>
-        <div className="mt-6 flex flex-wrap gap-3">
+        <div className="app-rows mt-6 flex flex-wrap gap-3">
           <a href={`/account/bookings/${booking.id}/calendar`} className={outlineButton} download>Add to my calendar</a>
           <PendingLink href="/account" className={`${outlineButton} relative`}>My profile</PendingLink>
         </div>

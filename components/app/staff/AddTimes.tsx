@@ -6,6 +6,7 @@ import { GAP_MINUTES, MAX_REPEAT_WEEKS, SLOT_WINDOW_DAYS } from "@/lib/policy";
 import { createMySlots } from "@/server/actions/clinician";
 import { createSlots } from "@/server/actions/coordinator";
 import { ActionError, type Failure } from "../ActionError";
+import { indiaTime } from "@/lib/dates";
 import { DateField } from "../DateField";
 import { TimeField } from "../TimeField";
 import { FieldError } from "../Notice";
@@ -30,7 +31,8 @@ export function AddTimes({ therapists, own, onlineEnabled, first, today, setBusy
   /** A therapist adding their own times. */
   own: boolean;
   onlineEnabled: boolean;
-  first: { therapistId: string; date: string };
+  /** What the person has already chosen by where they tapped. */
+  first: { therapistId: string; date: string; place?: SessionFormat };
   today: string;
   setBusy: (busy: boolean) => void;
   onDone: (message: string, date: string) => void;
@@ -38,9 +40,10 @@ export function AddTimes({ therapists, own, onlineEnabled, first, today, setBusy
   const id = useId();
   const { pending, run } = useAction();
   const [therapistId, setTherapistId] = useState(therapists.some((t) => t.id === first.therapistId) ? first.therapistId : therapists[0].id);
-  const [wanted, setWanted] = useState<SessionFormat>("clinic");
+  const [wanted, setWanted] = useState<SessionFormat>(first.place ?? "clinic");
   const [date, setDate] = useState(first.date);
   const [times, setTimes] = useState([""]);
+  const [now] = useState(() => indiaTime(Date.now()));
   const [weeks, setWeeks] = useState(1);
   const [error, setError] = useState<Failure | null>(null);
 
@@ -80,9 +83,9 @@ export function AddTimes({ therapists, own, onlineEnabled, first, today, setBusy
       {formats.length > 1 && (
         <fieldset>
           <legend className={label}>Where</legend>
-          <div className="flex flex-wrap gap-x-6">
+          <div className="flex flex-wrap gap-x-6 max-sm:gap-x-3">
             {formats.map((f) => (
-              <label key={f} className="flex min-h-11 cursor-pointer items-center gap-2.5">
+              <label key={f} className="flex min-h-11 cursor-pointer items-center gap-2.5 max-sm:min-h-12 max-sm:flex-1 max-sm:rounded-xl max-sm:border max-sm:border-[#7d8fa0] max-sm:bg-white max-sm:px-3 max-sm:has-checked:border-primary max-sm:has-checked:bg-[#e6f0f7]">
                 <input type="radio" name={`${id}-place`} className="size-5 accent-primary" checked={format === f} onChange={() => setWanted(f)} />
                 {PLACE[f]}
               </label>
@@ -100,13 +103,13 @@ export function AddTimes({ therapists, own, onlineEnabled, first, today, setBusy
       <fieldset aria-describedby={`${id}-times-help ${id}-times-error`}>
         <legend className={label}>Start times</legend>
         <p id={`${id}-times-help`} className="mb-3 text-sm text-muted-foreground">
-          {therapist.sessionMinutes} minutes each, at least {GAP_MINUTES} minutes apart
+          {therapist.sessionMinutes} minutes each, with at least {GAP_MINUTES} minutes in between
         </p>
         <div className={`grid grid-cols-1 gap-2 ${times.length > 1 ? "sm:grid-cols-2" : ""}`}>
           {times.map((time, i) => (
             <div key={i} className="flex items-center gap-1">
-              <TimeField aria-label={`Start time ${i + 1}`} value={time} aria-invalid={Boolean(timeError)}
-                onChange={(chosen) => setTimes(times.map((t, n) => (n === i ? chosen : t)))} />
+              <TimeField aria-label={`Start time ${i + 1}`} value={time} after={date === today ? now : ""} aria-invalid={Boolean(timeError)}
+                onChange={(chosen) => { setTimes(times.map((t, n) => (n === i ? chosen : t))); setError(null); }} />
               {times.length > 1 && (
                 <button type="button" aria-label={`Remove start time ${i + 1}`} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-xl hover:bg-secondary"
                   onClick={() => setTimes(times.filter((_, n) => n !== i))}>

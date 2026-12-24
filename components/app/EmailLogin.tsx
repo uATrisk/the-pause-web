@@ -141,7 +141,7 @@ export function EmailLogin({ onDone, remember = false }: {
         />
         <p id="email-help" className="mt-1.5 text-muted-foreground">We’ll email you a 6-digit code.</p>
         <div aria-live="polite"><FieldError id="email-error">{error}</FieldError></div>
-        <button className={`${primaryButton} mt-5 max-sm:w-full`} disabled={busy}>{busy ? "Sending…" : "Send code"}</button>
+        <button className={`${primaryButton} mt-5`} disabled={busy}>{busy ? "Sending…" : "Send code"}</button>
       </form>
     );
   }
@@ -152,7 +152,7 @@ export function EmailLogin({ onDone, remember = false }: {
       <label className={label} htmlFor="code">6-digit code</label>
       <input
         ref={codeField} id="code" type="text" inputMode="numeric" autoComplete="one-time-code" readOnly={busy}
-        className={`${field} max-w-56 text-2xl tracking-[0.3em]`} value={code}
+        className={`${field} text-2xl tracking-[0.3em] max-sm:text-center sm:max-w-56`} value={code}
         onChange={(e) => {
           const digits = e.target.value.replace(/\D/g, "").slice(0, 6);
           setCode(digits);
@@ -162,7 +162,7 @@ export function EmailLogin({ onDone, remember = false }: {
         aria-invalid={Boolean(error)} aria-describedby="code-error"
       />
       <div aria-live="polite"><FieldError id="code-error">{error}</FieldError></div>
-      <button className={`${primaryButton} mt-5 max-sm:w-full`} disabled={busy}>{busy ? "Checking…" : "Continue"}</button>
+      <button className={`${primaryButton} mt-5`} disabled={busy}>{busy ? "Checking…" : "Continue"}</button>
       <div className="mt-3 flex flex-wrap gap-x-6">
         <button type="button" className={quietButton} disabled={busy || wait > 0} onClick={() => void send(sentTo)}>
           {wait > 0 ? `Send a new code in ${wait}s` : "Send a new code"}

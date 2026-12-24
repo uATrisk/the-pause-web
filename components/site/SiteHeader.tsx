@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { GuestIcon } from "@/components/account/GuestIcon";
 import { BOOKING_OPEN } from "@/lib/flags";
 import { askToInstall, useInstall } from "@/components/phone/useInstall";
 import { useBackButton } from "@/components/phone/useBackButton";
@@ -129,6 +130,7 @@ export function SiteHeader({ className }: SiteHeaderProps) {
         Get in touch
       </button>
       {BOOKING_OPEN && <SiteAccount />}
+      {BOOKING_OPEN && <GuestIcon />}
       <button
         ref={menuButtonRef}
         type="button"

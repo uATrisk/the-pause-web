@@ -23,13 +23,13 @@ export function formatDate(iso: string): string {
   return `${parts.weekday}, ${parts.day} ${parts.month}, ${parts.year}`;
 }
 
+/** With a space that never breaks, so "am" does not end up alone on the next line. */
 export function formatTime(iso: string): string {
   return new Intl.DateTimeFormat("en-IN", {
     timeZone: ZONE, hour: "numeric", minute: "2-digit", hour12: true,
   })
     .format(new Date(iso))
-    .replace(/\u202f/g, " ")
-    .replace(/\b(am|pm)\b/gi, (m) => m.toLowerCase());
+    .replace(/\s?\b(am|pm)\b/gi, (_, half: string) => `\u00a0${half.toLowerCase()}`);
 }
 
 /** 19:15 as 7:15 pm. */

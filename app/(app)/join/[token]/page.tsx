@@ -20,14 +20,14 @@ export default async function JoinPage({ params }: PageProps<"/join/[token]">) {
           <PageHeading title="You’re approved" sketch="flower-open">
             {application.hasLogin ? "Log in with the email you gave us, then add the times you’re free." : "The clinic will tell you when your login is ready."}
           </PageHeading>
-          <div className={`${narrow} pt-4 pb-14`}>
-            {application.hasLogin && <Link href="/login" prefetch={false} className={`${primaryButton} max-sm:w-full`}>Log in</Link>}
+          <div className={`${narrow} sm:pt-4 pb-14`}>
+            {application.hasLogin && <Link href="/login" prefetch={false} className={primaryButton}>Log in</Link>}
           </div>
         </>
       ) : application ? <JoinForm token={token} start={application} /> : (
         <>
           <PageHeading title="This link has stopped working" sketch="door" />
-          <p className={`${narrow} pt-3 pb-14 text-lg`}><CallClinic before="Ask the clinic for a new one, on" />.</p>
+          <p className={`${narrow} sm:pt-3 pb-14 text-lg`}><CallClinic before="Ask the clinic for a new one, on" />.</p>
         </>
       )}
     </AppShell>

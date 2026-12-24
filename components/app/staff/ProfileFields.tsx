@@ -3,17 +3,19 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import type { ApplicationDraft, TherapistInput, TopicDto } from "@/lib/contracts";
 import { smallPhoto } from "@/lib/photo";
+import { LANGUAGES, tidyLanguages, tidyList, tidyName, tidyNumber, tidyTitle } from "@/lib/tidy";
 import { FieldError } from "../Notice";
 import { Portrait } from "../Portrait";
-import { field, label, outlineButton, quietButton } from "../styles";
+import { field, inRow, label, outlineButton, quietButton } from "../styles";
 
-type TextName = "name" | "title" | "qualifications" | "registration" | "bio" | "languages" | "email";
+type TextName = "name" | "title" | "qualifications" | "registration" | "bio" | "email";
 type NumberName = "sessionMinutes" | "feeClinicPaise" | "feeOnlinePaise";
 type Wrong = Record<string, string>;
 type Start = Partial<Omit<ApplicationDraft, "registration"> & { registration: string | null }>;
 
-const number = (typed: string) => Number(typed.replace(/[₹,\s]/g, "") || NaN);
-const paise = (typed: string) => (typed.trim() ? Math.round(number(typed) * 100) : null);
+const paise = (typed: string) => (typed.trim() ? Math.round(tidyNumber(typed) * 100) : null);
+/** Tidied as soon as someone leaves the box, so they see what patients will see. */
+const TIDY: Partial<Record<TextName, (typed: string) => string>> = { name: tidyName, title: tidyTitle, qualifications: tidyList };
 const rupees = (value: number | null | undefined) => (value == null ? "" : String(value / 100));
 
 /** What is written in a therapist's profile. The admin's form and the therapist's own form share it. */
@@ -24,12 +26,14 @@ export function useProfile(start: Start, savedPhoto: string | null) {
     qualifications: start.qualifications ?? "",
     registration: start.registration ?? "",
     bio: start.bio ?? "",
-    languages: start.languages?.join(", ") ?? "",
     email: start.email ?? "",
     sessionMinutes: start.sessionMinutes ? String(start.sessionMinutes) : "",
     feeClinicPaise: rupees(start.feeClinicPaise),
     feeOnlinePaise: rupees(start.feeOnlinePaise),
   });
+  const [languages, setLanguages] = useState(tidyLanguages(start.languages ?? []));
+  /** Typed beside the list, and perhaps never added. It counts all the same. */
+  const [otherLanguage, setOtherLanguage] = useState("");
   const [chosen, setChosen] = useState(start.topicSlugs ?? []);
   /** Left undefined, the saved photo stays. */
   const [photo, setPhoto] = useState<string | null | undefined>(undefined);
@@ -40,16 +44,16 @@ export function useProfile(start: Start, savedPhoto: string | null) {
     qualifications: typed.qualifications,
     registration: typed.registration,
     bio: typed.bio,
-    languages: typed.languages.split(/,|;|\/|\n|\s+(?:and|&)\s+/i).map((l) => l.trim()).filter(Boolean),
+    languages: tidyLanguages([...languages, otherLanguage]),
     topicSlugs: chosen,
-    sessionMinutes: number(typed.sessionMinutes),
+    sessionMinutes: tidyNumber(typed.sessionMinutes),
     feeClinicPaise: paise(typed.feeClinicPaise),
     feeOnlinePaise: paise(typed.feeOnlinePaise),
     ...(photo === undefined ? {} : { photo }),
   });
   const picture = photo === undefined ? saved : photo && `data:image/jpeg;base64,${photo}`;
   return {
-    typed, chosen, setChosen, setPhoto, input, picture,
+    typed, languages, setLanguages, otherLanguage, setOtherLanguage, chosen, setChosen, setPhoto, input, picture,
     /** The server has the new photo now, so it need not be sent again. */
     photoSaved: () => { setSaved(picture); setPhoto(undefined); },
     type: (name: TextName | NumberName, value: string) => setTyped((all) => ({ ...all, [name]: value })),
@@ -79,7 +83,7 @@ export function PhotoField({ profile: { picture, setPhoto }, error }: { profile:
       <div className="flex items-center gap-5">
         <Portrait photoUrl={picture} className="w-20" />
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-          <button type="button" className={outlineButton} onClick={() => file.current?.click()}>{picture ? "Change photo" : "Add a photo"}</button>
+          <button type="button" className={`${outlineButton} ${inRow}`} onClick={() => file.current?.click()}>{picture ? "Change photo" : "Add a photo"}</button>
           {picture && <button type="button" className={quietButton} onClick={() => setPhoto(null)}>Remove</button>}
         </div>
       </div>
@@ -101,10 +105,11 @@ export function TextField({ profile, name, title, help, wrong, kind = "line", fi
   /** What the phone may fill in by itself. */
   fill?: string;
 }) {
-  const message = wrong[name] ?? Object.entries(wrong).find(([key]) => key.startsWith(`${name}.`))?.[1];
+  const message = wrong[name];
   const common = {
     id: name, className: field, value: profile.typed[name], autoComplete: fill,
     onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => profile.type(name, e.target.value),
+    onBlur: () => profile.type(name, (TIDY[name] ?? ((text: string) => text))(profile.typed[name])),
     "aria-invalid": Boolean(message), "aria-describedby": `${name}-help ${name}-error`,
   };
   return (
@@ -119,13 +124,58 @@ export function TextField({ profile, name, title, help, wrong, kind = "line", fi
   );
 }
 
+const chip = "relative flex min-h-11 cursor-pointer items-center rounded-full border border-[#7d8fa0] bg-white px-4 font-bold transition-colors duration-200 hover:bg-[#f3f8fc] has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ring";
+/** Enough to tap for most people. The others can be typed. */
+const COMMON = LANGUAGES.slice(0, 12);
+
+export function LanguagesField({ profile, title, wrong }: { profile: Profile; title: string; wrong: Wrong }) {
+  const { languages, setLanguages, otherLanguage, setOtherLanguage } = profile;
+  const message = wrong.languages ?? Object.entries(wrong).find(([key]) => key.startsWith("languages."))?.[1];
+  const listed = tidyLanguages([...COMMON, ...languages]);
+
+  function add() {
+    setLanguages(tidyLanguages([...languages, otherLanguage]));
+    setOtherLanguage("");
+  }
+
+  return (
+    <fieldset aria-describedby="languages-error">
+      <legend className={label}>{title}</legend>
+      <div className="flex flex-wrap gap-2">
+        {listed.map((name, i) => (
+          <label key={name} className={chip}>
+            <input
+              type="checkbox" className="sr-only" checked={languages.includes(name)} aria-invalid={i === 0 && Boolean(message)}
+              onChange={(e) => setLanguages(e.target.checked ? tidyLanguages([...languages, name]) : languages.filter((l) => l !== name))}
+            />
+            {name}
+          </label>
+        ))}
+      </div>
+      <div className="mt-3 flex gap-2">
+        <input
+          aria-label="Another language" placeholder="Another language" className={field} value={otherLanguage} autoComplete="off" autoCapitalize="words" maxLength={60}
+          enterKeyHint="done" onChange={(e) => setOtherLanguage(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            add();
+          }}
+        />
+        <button type="button" className={`${outlineButton} ${inRow} shrink-0`} disabled={!otherLanguage.trim()} onClick={add}>Add</button>
+      </div>
+      <FieldError id="languages-error">{message}</FieldError>
+    </fieldset>
+  );
+}
+
 export function TopicsField({ profile: { chosen, setChosen }, topics, wrong }: { profile: Profile; topics: TopicDto[]; wrong: Wrong }) {
   return (
     <fieldset aria-describedby="topics-error">
       <legend className={label}>Topics</legend>
       <div className="flex flex-wrap gap-2">
         {topics.map((t, i) => (
-          <label key={t.slug} className="relative flex min-h-11 cursor-pointer items-center rounded-full border border-[#7d8fa0] bg-white px-4 font-bold transition-colors duration-200 hover:bg-[#f3f8fc] has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ring">
+          <label key={t.slug} className={chip}>
             <input
               type="checkbox" className="sr-only" checked={chosen.includes(t.slug)}
               aria-invalid={i === 0 && Boolean(wrong.topicSlugs)}

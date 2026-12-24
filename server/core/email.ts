@@ -58,7 +58,7 @@ export function bookingEmail(
   kind: Kind,
   b: { reference: string; startsAt: Date; format: "clinic" | "online"; audioOnly: boolean },
 ): { subject: string; text: string } {
-  const when = formatDateTime(b.startsAt.toISOString());
+  const when = formatDateTime(b.startsAt.toISOString()).replace("\u00a0", " ");
   const account = `See your booking: ${appUrl()}/account`;
   const details = `Booking ${b.reference}\n${when} (India time)\n${formatPlace(b)}`;
   const body: Record<Kind, [string, string]> = {

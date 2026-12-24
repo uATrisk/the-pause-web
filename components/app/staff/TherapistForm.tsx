@@ -12,7 +12,7 @@ import { PendingLink } from "../PendingLink";
 import { primaryButton, quietButton } from "../styles";
 import { useAction } from "../useAction";
 import { ProfileSummary } from "./ProfileSummary";
-import { PhotoField, SessionFields, TextField, TopicsField, useProfile } from "./ProfileFields";
+import { LanguagesField, PhotoField, SessionFields, TextField, TopicsField, useProfile } from "./ProfileFields";
 
 /** Adds a therapist, changes one, or approves the form that a new therapist sent. */
 export function TherapistForm({ topics, therapist, application, codesReachEveryone = true, testsStepAside = false }: {
@@ -74,7 +74,7 @@ export function TherapistForm({ topics, therapist, application, codesReachEveryo
           <TextField {...shared} name="qualifications" title="Qualifications" />
           <TextField {...shared} name="registration" title="Registration number (optional)" />
           <TextField {...shared} name="bio" title="About" kind="area" />
-          <TextField {...shared} name="languages" title="Languages" help="Such as English and Hindi" />
+          <LanguagesField {...shared} title="Languages" />
           <TopicsField {...shared} topics={topics} />
           <SessionFields {...shared} />
           {application && (
@@ -99,7 +99,7 @@ export function TherapistForm({ topics, therapist, application, codesReachEveryo
         </div>
       )}
       {!error?.fields && <ActionError error={error} />}
-      <button className={`${primaryButton} max-sm:w-full`} disabled={busy}>{busy ? "Saving…" : words}</button>
+      <button className={primaryButton} disabled={busy}>{busy ? "Saving…" : words}</button>
       {therapist && <PendingLink href={`/coordinator/therapists/${therapist.id}`} className={`${quietButton} relative max-sm:w-full max-sm:justify-center sm:ml-5`}>Cancel</PendingLink>}
     </form>
   );

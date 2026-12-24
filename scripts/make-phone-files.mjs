@@ -1,5 +1,6 @@
 /**
- * Makes what phones need: smaller pictures, the home screen icons and the page for when the internet is gone.
+ * Makes what phones need: smaller pictures, the home screen icons and the page for when the internet is gone. Also
+ * the soft copies that stand in place of the pictures at the top of the pages until those arrive.
  * Run it again after changing a source picture, the icon, or the words below: node scripts/make-phone-files.mjs
  */
 import { readFile, stat, writeFile } from "node:fs/promises";
@@ -14,6 +15,13 @@ for (const [from, to, width, options] of SMALLER) {
   await sharp(from).resize({ width }).webp({ ...options, effort: 6 }).toFile(to);
   console.log(to, `${Math.round((await stat(to)).size / 1024)} KB`);
 }
+
+const TOPS = ["rest", "rest-phone", "walk", "walk-phone", "poppies", "poppies-phone", "mind", "lake", "sun"];
+const previews = await Promise.all(TOPS.map(async (name) => {
+  const { data, info } = await sharp(`public/home/${name}.webp`).resize({ width: 40 }).webp({ quality: 50, effort: 6 }).toBuffer({ resolveWithObject: true });
+  return `  "${name}": { ratio: ${(info.width / info.height).toFixed(3)}, data: "${data.toString("base64")}" },\n`;
+}));
+await writeFile("components/site/previews.ts", `/** Made by scripts/make-phone-files.mjs. pictures.ts turns them into soft copies. */\nexport const PREVIEWS = {\n${previews.join("")}} as const;\n`);
 
 const icon = await readFile("app/icon.svg", "utf8");
 // Android cuts this one to its own shape, so the colour fills it and the symbol keeps clear of the edge.
@@ -39,9 +47,9 @@ await writeFile("public/offline.html", `<!doctype html>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px 24px;background:#f7f3eb;color:#102949;font:1.05rem/1.55 Manrope,sans-serif;letter-spacing:-.012em;text-align:center}
 .umbrella{width:150px;height:auto}
-h1{margin:10px 0 0;font:400 2.3rem/1.06 Fraunces,Georgia,serif;letter-spacing:-.05em}
+h1{margin:10px 0 0;font:400 clamp(2rem,9.2vw,2.25rem)/1.08 Fraunces,Georgia,serif;letter-spacing:-.05em}
 p{margin:0;max-width:21em;color:#3c5064}
-button{min-height:52px;margin-top:10px;padding:0 34px;border:0;border-radius:99px;background:#102949;color:#fffefa;font:inherit;font-weight:700;cursor:pointer}
+button{width:100%;max-width:23rem;min-height:48px;margin-top:10px;padding:0 24px;border:0;border-radius:99px;background:#102949;color:#fffefa;font:inherit;font-weight:700;cursor:pointer}
 button:active{transform:scale(.98)}
 a{color:#102949;font-weight:700;text-underline-offset:4px}
 .help{margin-top:22px;font-size:.95rem}

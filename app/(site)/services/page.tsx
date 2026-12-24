@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import type { CSSProperties } from "react";
 import { BookButton } from "@/components/site/BookButton";
 import { ContactButton } from "@/components/site/ContactButton";
 import { LabelIcon } from "@/components/site/LabelIcon";
+import { preview } from "@/components/site/pictures";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { Scene } from "@/components/site/Scene";
 import { SiteHeader } from "@/components/site/SiteHeader";
@@ -52,12 +55,13 @@ export default async function ServicesPage() {
               One-to-one sessions for adults, with a therapist at our clinic in
               Dwarka{ONLINE_OPEN && " or online"}.
             </p>
+            <Link className="sp-fees-link" href="/fees">See the fees</Link>
           </div>
           <Scene name="rest" first />
         </section>
 
         <section className="sp-services-list" aria-label="Sessions">
-          <div className="wrap">
+          <div className="wrap sp-deck">
             {siteContent.services.map((service, index) => (
               <article
                 key={service.slug}
@@ -124,6 +128,8 @@ export default async function ServicesPage() {
                       width={service.artwork.width}
                       height={service.artwork.height}
                       alt={service.artwork.alt}
+                      className="soft"
+                      style={{ "--preview": preview(service.artwork.frame) } as CSSProperties}
                     />
                   </div>
                 </div>
@@ -160,8 +166,9 @@ export default async function ServicesPage() {
           </div>
         </section>
 
-        <section className="sp-closing">
+        <section className="sp-closing sp-closing-blue">
           <div className="wrap sp-closing-inner">
+            <img className="sp-ink" src="/ink/choosing.webp" alt="" width={960} height={804} loading="lazy" decoding="async" />
             <p>Still wondering about something?</p>
             <ContactButton className="solid">
               <svg aria-hidden="true">

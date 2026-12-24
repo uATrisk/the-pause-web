@@ -66,7 +66,7 @@ export function JoinSession({ bookingId, audioOnly, startsAt, endsAt, now }: { b
               <ActionError error={error} wording={{ LINK_NOT_READY: "Your therapist’s link is not ready yet. Please wait a minute and try again, or call the clinic." }} />
             )}
           </div>
-          <button className={`${primaryButton} max-sm:w-full`} disabled={pending}>{pending ? "Opening…" : "Join session"}</button>
+          <button className={primaryButton} disabled={pending}>{pending ? "Opening…" : "Join session"}</button>
           <p className="mt-4 text-sm"><CallClinic before="Trouble joining? Call us on" /></p>
         </form>
       )}

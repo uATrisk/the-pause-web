@@ -72,17 +72,21 @@ beforeEach(async () => {
   await db.insert(therapistTopic).values({ therapistId: docId, topicId: t.id });
 });
 
+/** The fee that the page shows for each time. */
+const shownFee = new Map<string, number>();
 async function addSlot(hoursAhead: number, format: "clinic" | "online" = "clinic", therapistId = docId) {
   const startsAt = new Date(Date.now() + hoursAhead * HOUR);
   const endsAt = new Date(startsAt.getTime() + 50 * 60_000);
   const [s] = await db.insert(slot).values({
     therapistId, format, startsAt, endsAt, blockedUntil: new Date(endsAt.getTime() + 15 * 60_000),
   }).returning();
+  shownFee.set(s.id, format === "online" ? 10_100 : 11_100);
   return s.id;
 }
 const details = (slotId: string, extra: Partial<StartBookingInput> = {}): StartBookingInput => ({
   slotId, topicSlug: "worry", fullName: "Test Person", phone: "98765 43210", city: "Delhi",
-  isAdult: true, isInIndia: true, consents: { privacy: true, treatment: true, telehealth: true }, ...extra,
+  isAdult: true, isInIndia: true, feePaise: shownFee.get(slotId) ?? 11_100,
+  consents: { privacy: true, treatment: true, telehealth: true }, ...extra,
 });
 const payFor = (c: { bookingId: string; orderId: string }, patient = ann) =>
   confirmPayment(patient.id, {
@@ -154,6 +158,24 @@ describe("booking", () => {
     expect((await db.select().from(consent)).map((x) => x.kind).sort()).toEqual(["privacy", "telehealth", "treatment"]);
     expect(await payFor(c)).toMatchObject({ status: "confirmed" }); // pressing twice is harmless
     expect(await db.select().from(emailJob)).toHaveLength(1);
+  });
+
+  it("never charges another fee than the one that was shown", async () => {
+    const slotId = await addSlot(48);
+    await db.update(therapist).set({ feeClinicPaise: 15_000 }).where(eq(therapist.id, docId));
+    try {
+      await expect(bookings.startBooking(ann, details(slotId))).rejects.toEqual(expect.objectContaining({ code: "FEE_CHANGED", fields: { feePaise: "15000" } }));
+      expect(await db.select().from(booking)).toHaveLength(0);
+      const c = await bookings.startBooking(ann, details(slotId, { feePaise: 15_000 }));
+      expect(c.amountPaise).toBe(15_000);
+      // The fee goes down again while the time is kept: the payment that was started keeps its own fee.
+      await db.update(therapist).set({ feeClinicPaise: 11_100 }).where(eq(therapist.id, docId));
+      await expect(bookings.startBooking(ann, details(slotId))).rejects.toEqual(expect.objectContaining({ code: "FEE_CHANGED", fields: { feePaise: "15000" } }));
+      expect(await bookings.startBooking(ann, details(slotId, { feePaise: 15_000 }))).toMatchObject({ bookingId: c.bookingId, amountPaise: 15_000 });
+      await expect(bookings.startBooking(ann, details(slotId, { feePaise: undefined }))).rejects.toEqual(code("INVALID_INPUT"));
+    } finally {
+      await db.update(therapist).set({ feeClinicPaise: 11_100 }).where(eq(therapist.id, docId));
+    }
   });
 
   it("gives a slot to exactly one of many simultaneous patients", async () => {
@@ -316,6 +338,20 @@ describe("who can see what", () => {
     expect(JSON.stringify(list)).not.toMatch(/PRIVATE-TEXT|worry/i);
     await bookings.cancelBooking(desk, c.bookingId);
     expect(await reads.clinicianSession("doc", c.bookingId)).toBeNull();
+  });
+
+  it("answers sent a second time replace only what was written", async () => {
+    const c = await booked(await addSlot(48));
+    const empty = { whatBringsYou: "", goals: " ", previousSupport: "", emergencyContactName: "", emergencyContactPhone: "" };
+    await expect(bookings.submitIntake(ann.id, c.bookingId, empty)).rejects.toEqual(code("INVALID_INPUT"));
+    await bookings.submitIntake(ann.id, c.bookingId, answers);
+    const before = (await reads.clinicianSession("doc", c.bookingId))!.intake!;
+    await bookings.submitIntake(ann.id, c.bookingId, { ...empty, goals: "NEW-GOAL" });
+    const { submittedAt, ...after } = (await reads.clinicianSession("doc", c.bookingId))!.intake!;
+    expect(after).toEqual({ ...before, goals: "NEW-GOAL", submittedAt: undefined });
+    expect(submittedAt).toBeTruthy();
+    await expect(bookings.submitIntake(ann.id, c.bookingId, { ...empty, emergencyContactPhone: "12" })).rejects.toEqual(code("INVALID_INPUT"));
+    await expect(bookings.submitIntake(ben.id, c.bookingId, answers)).rejects.toEqual(code("NOT_FOUND"));
   });
 
   it("the coordinator opens one booking of any date, and the view is logged", async () => {

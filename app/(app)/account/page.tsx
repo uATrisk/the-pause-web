@@ -22,7 +22,7 @@ export default async function AccountPage() {
   return (
     <>
       <PageHeading title="My profile" sketch={upcoming.length > 0 ? "window" : undefined} />
-      <div className={`${narrow} space-y-9 pt-4 pb-14`}>
+      <div className={`${narrow} space-y-9 sm:pt-4 pb-14`}>
         <RefreshWhenBack />
         <RefreshAt time={changesAt} now={time} />
         {now.map((b) => <SessionNow key={b.id} booking={b} started={Date.parse(b.startsAt) <= time} />)}
@@ -35,12 +35,12 @@ export default async function AccountPage() {
               <Ink name="two-chairs" className="mx-auto mt-6 mb-7 h-auto w-72" />
             </>
           )}
-          <Link href="/book" prefetch={false} className={`${primaryButton} mt-4 max-sm:w-full`}>Book a session</Link>
+          <Link href="/book" prefetch={false} className={`${primaryButton} mt-4`}>Book a session</Link>
         </section>
         <InstallRow />
         {past.length > 0 && (
           <section aria-labelledby="past">
-            <h2 id="past" className="mb-3 text-2xl">Past</h2>
+            <h2 id="past" className="mb-3 text-2xl">Past and cancelled</h2>
             <PastSessions bookings={past} today={today} />
           </section>
         )}

@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import { preload } from "react-dom";
 import { BookButton } from "@/components/site/BookButton";
 import { ContactButton } from "@/components/site/ContactButton";
 import { FeelHeardWriting } from "@/components/site/FeelHeardWriting";
 import { HomeExperience } from "@/components/site/HomeExperience";
 import { LabelIcon } from "@/components/site/LabelIcon";
+import { PHONE, preview, PRINTS } from "@/components/site/pictures";
 import { PrintButton } from "@/components/site/PrintButton";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
@@ -16,10 +18,10 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata: Metadata = pageMetadata("home");
 
 export default function HomePage() {
-  preload("/home/wall.webp", { as: "image", media: "(min-width: 761px)" });
-  preload("/home/wall-phone.webp", { as: "image", media: "(max-width: 760px)" });
-  preload("/home/heard-brush.webp", { as: "image", media: "(min-width: 761px)" });
-  preload("/home/heard-brush-phone.webp", { as: "image", media: "(max-width: 760px)" });
+  preload("/home/wall.webp", { as: "image", fetchPriority: "low", media: "(min-width: 761px)" });
+  preload("/home/wall-phone.webp", { as: "image", fetchPriority: "low", media: PHONE });
+  preload("/home/heard-brush.webp", { as: "image", fetchPriority: "high", media: "(min-width: 761px)" });
+  preload("/home/heard-brush-phone.webp", { as: "image", fetchPriority: "high", media: PHONE });
 
   return (
     <>
@@ -64,11 +66,9 @@ export default function HomePage() {
                   mirrored
                 >
                   <img
-                    src="/home/mind.webp"
-                    srcSet="/home/mind-480.webp 480w, /home/mind-640.webp 640w, /home/mind.webp 790w"
-                    sizes="(max-width: 760px) 38vw, 22vw"
-                    width={790}
-                    height={987}
+                    {...PRINTS.mind}
+                    className="soft"
+                    style={{ "--preview": preview("mind") } as CSSProperties}
                     alt="Orange flowers growing from a cobalt blue silhouette"
                   />
                 </PrintButton>
@@ -79,11 +79,9 @@ export default function HomePage() {
                   alt="A watercolour of a person sitting beneath a pine tree by a blue mountain lake"
                 >
                   <img
-                    src="/home/lake.webp"
-                    srcSet="/home/lake-640.webp 640w, /home/lake-960.webp 960w, /home/lake-1280.webp 1280w, /home/lake.webp 1860w"
-                    sizes="(max-width: 760px) 69vw, 40vw"
-                    width={1860}
-                    height={846}
+                    {...PRINTS.lake}
+                    className="soft"
+                    style={{ "--preview": preview("lake") } as CSSProperties}
                     fetchPriority="high"
                     alt="A watercolour of a person sitting beneath a pine tree by a blue mountain lake"
                   />
@@ -95,11 +93,9 @@ export default function HomePage() {
                   alt="An orange sun rising above blue waves"
                 >
                   <img
-                    src="/home/sun.webp"
-                    srcSet="/home/sun-480.webp 480w, /home/sun.webp 700w"
-                    sizes="(max-width: 760px) 37vw, 21vw"
-                    width={700}
-                    height={525}
+                    {...PRINTS.sun}
+                    className="soft"
+                    style={{ "--preview": preview("sun") } as CSSProperties}
                     alt="An orange sun rising above blue waves"
                   />
                 </PrintButton>

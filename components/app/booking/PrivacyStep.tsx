@@ -29,7 +29,7 @@ export function PrivacyStep({ agreed, signedIn, onAgree, onSignedIn }: {
   if (agreed && !signedIn) {
     return (
       <>
-        <h2 className="mb-4 text-2xl">Where should we send your booking?</h2>
+        <p className="mb-4 text-lg">This is where we send your booking.</p>
         <EmailLogin onDone={(role) => (role === "clinician" ? setStaff(true) : onSignedIn())} />
       </>
     );
@@ -53,7 +53,7 @@ export function PrivacyStep({ agreed, signedIn, onAgree, onSignedIn }: {
           I have read this and agree to The Pause using my details this way.
         </Check>
       </div>
-      <button className={`${primaryButton} mt-5 max-sm:w-full`}>Continue</button>
+      <button className={`${primaryButton} mt-5`}>Continue</button>
     </form>
   );
 }

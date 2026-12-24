@@ -8,6 +8,7 @@ import { LoginHint } from "@/components/site/LoginHint";
 import { Opening } from "@/components/site/Opening";
 import { SectionReveals } from "@/components/site/SectionReveals";
 import { SiteModalProvider } from "@/components/site/SiteModalProvider";
+import { Stack } from "@/components/site/Stack";
 import { SiteSymbols } from "@/components/site/SiteSymbols";
 import { appMetadata, PAPER } from "@/lib/app-name";
 import { defaultRobots } from "@/lib/env";
@@ -53,6 +54,7 @@ export default function SiteLayout({
         <SiteModalProvider>
           <SiteSymbols />
           <SectionReveals />
+          <Stack />
           <PhoneSetup />
           {BOOKING_OPEN && <FetchAhead />}
           {children}

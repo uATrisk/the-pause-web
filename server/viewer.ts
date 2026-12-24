@@ -1,4 +1,5 @@
 import "server-only";
+import { tidyName } from "@/lib/tidy";
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { cache } from "react";
@@ -24,7 +25,7 @@ export const viewer = cache(async (): Promise<CurrentUserDto | null> => {
     email: session.user.email,
     role,
     areas,
-    fullName: profile?.fullName ?? null,
+    fullName: profile ? tidyName(profile.fullName) : null,
     phone: profile?.phone ?? null,
   };
 });

@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { ActionResult, BookingStatus } from "@/lib/contracts";
 import { ActionError, type Failure } from "../ActionError";
 import { Notice } from "../Notice";
-import { outlineButton, primaryButton } from "../styles";
+import { inRow, outlineButton, primaryButton } from "../styles";
 import { useAction } from "../useAction";
 import { useNow } from "../useNow";
 import { STATUS } from "../words";
@@ -47,7 +47,7 @@ export function Outcome({ bookingId, status, startsAt, now, record, onSaved }: {
                 type="button"
                 aria-pressed={current === outcome}
                 disabled={pending || current === outcome}
-                className={current === "confirmed" && outcome === "completed" ? primaryButton : outlineButton}
+                className={`${current === "confirmed" && outcome === "completed" ? primaryButton : outlineButton} ${inRow} max-sm:flex-1`}
                 onClick={() => save(outcome)}
               >
                 {STATUS[outcome]}

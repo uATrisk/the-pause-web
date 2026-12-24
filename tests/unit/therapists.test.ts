@@ -42,7 +42,7 @@ async function slotFor(therapistId: string) {
   return s.id;
 }
 const patientDetails = (slotId: string) => ({
-  slotId, topicSlug: "worry", fullName: "Test Person", phone: "98765 43210", city: "Delhi", isAdult: true, isInIndia: true,
+  slotId, topicSlug: "worry", fullName: "Test Person", phone: "98765 43210", city: "Delhi", isAdult: true, isInIndia: true, feePaise: 11_100,
   consents: { privacy: true, treatment: true, telehealth: true },
 });
 
@@ -66,6 +66,17 @@ beforeEach(async () => {
 });
 
 describe("adding and changing therapists", () => {
+  it("writes typed answers one way, also those from before", async () => {
+    const id = await add({ name: " anita  rao", title: "clinical psychologist", qualifications: "MA Psychology ,RCI licensed", languages: ["english,hindi"] });
+    const tidy = { name: "Anita Rao", title: "Clinical psychologist", qualifications: "MA Psychology, RCI licensed", languages: ["English", "Hindi"] };
+    expect(await row(id)).toMatchObject(tidy);
+    // A profile that was saved before this rule existed.
+    await db.update(therapist).set({ name: "anita rao", title: "clinical psychologist", languages: ["hindi , english"] }).where(eq(therapist.id, id));
+    await therapists.showTherapist("desk", id, true);
+    expect((await bookingOptions()).therapists[0]).toMatchObject(tidy);
+    await expect(add({ languages: ["12", " "] })).rejects.toEqual(wrongField("languages"));
+  });
+
   it("starts hidden, then shows and hides, and keeps a record", async () => {
     const id = await add();
     expect(await row(id)).toMatchObject({ slug: "made-up", published: false, isDemo: false, userId: null, registration: null });

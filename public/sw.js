@@ -3,7 +3,7 @@
  * of the site is kept, so nothing private stays on the phone and nobody ever sees an old version of a page.
  * After changing offline.html, change the number, so phones fetch the new one.
  */
-const KEPT = "offline-1";
+const KEPT = "offline-2";
 const PAGE = "/offline.html";
 
 self.addEventListener("install", (event) => {

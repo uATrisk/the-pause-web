@@ -1,5 +1,6 @@
 /* One look on the public pages and in the app, which otherwise share no styles. */
 .account{position:relative;flex:none;z-index:30}
+.account-guest.account-button{display:none}
 .account-button{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;cursor:pointer}
 .account-button svg{width:42px;height:42px;border-radius:50%;background:#d5e7f6;transition:background-color .2s ease}
 .account-button[aria-expanded=true] svg{background:#bcd8ef}

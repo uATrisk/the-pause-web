@@ -4,11 +4,12 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { ApplicationDraft, OpenApplicationDto } from "@/lib/contracts";
 import { saveApplication } from "@/server/actions/applications";
 import { ActionError, type Failure } from "../ActionError";
+import { BackButton } from "../BackLink";
 import { Notice } from "../Notice";
 import { PageHeading } from "../PageHeading";
 import { StepLine } from "../StepLine";
 import { useStepHistory } from "../booking/useStepHistory";
-import { PhotoField, SessionFields, TextField, TopicsField, useProfile } from "../staff/ProfileFields";
+import { LanguagesField, PhotoField, SessionFields, TextField, TopicsField, useProfile } from "../staff/ProfileFields";
 import { narrow, primaryButton, quietButton } from "../styles";
 import { useAction } from "../useAction";
 
@@ -54,7 +55,7 @@ export function JoinForm({ token, start }: { token: string; start: OpenApplicati
   }, [step, sent]);
 
   // The phone's own Back button goes one step back. What is written stays.
-  useStepHistory(sent ? 0 : Math.max(0, step - first), pending, () => { setWrong({}); open(step - 1); });
+  useStepHistory(sent ? 0 : Math.max(0, step - first), pending, back);
 
   function answers() {
     const { photo, sessionMinutes, ...rest } = profile.input();
@@ -86,6 +87,11 @@ export function JoinForm({ token, start }: { token: string; start: OpenApplicati
   function open(next: number) {
     moved.current = true;
     setStep(next);
+  }
+
+  function back() {
+    setWrong({});
+    open(step - 1);
   }
 
   async function save(event: FormEvent) {
@@ -120,11 +126,11 @@ export function JoinForm({ token, start }: { token: string; start: OpenApplicati
   const shared = { profile, wrong };
   return (
     <div ref={top}>
-      <PageHeading title={STEPS[step].title} sketch="notebook">
+      <PageHeading title={STEPS[step].title} sketch="notebook" back={step > 0 && <BackButton disabled={pending} onClick={back} />}>
         <p className="text-base">Step {step + 1} of {STEPS.length}</p>
         <StepLine part={(step + 1) / STEPS.length} />
       </PageHeading>
-      <div className={`${narrow} pt-4 pb-14`}>
+      <div className={`${narrow} sm:pt-4 pb-14`}>
         {start.note && (
           <div className="mb-6"><Notice tone="info"><strong>The clinic asks:</strong> <span className="break-words whitespace-pre-line">{start.note}</span></Notice></div>
         )}
@@ -141,7 +147,7 @@ export function JoinForm({ token, start }: { token: string; start: OpenApplicati
               <>
                 <TextField {...shared} name="qualifications" title="Qualifications" help="Your degrees, such as MA Clinical Psychology" />
                 <TextField {...shared} name="registration" title="Registration number (optional)" />
-                <TextField {...shared} name="languages" title="Languages you work in" help="Such as English and Hindi" />
+                <LanguagesField {...shared} title="Languages you work in" />
               </>
             )}
             {step === 2 && (
@@ -160,11 +166,11 @@ export function JoinForm({ token, start }: { token: string; start: OpenApplicati
           <div className="mt-5 empty:hidden">
             <ActionError error={error} wording={{ NOT_FOUND: "This link has stopped working. Ask the clinic for a new one." }} />
           </div>
-          <button className={`${primaryButton} mt-6 max-sm:w-full`} disabled={pending}>
+          <button className={`${primaryButton} mt-6`} disabled={pending}>
             {pending ? "Saving…" : last ? "Send to the clinic" : "Save and continue"}
           </button>
           {step > 0 && (
-            <button type="button" className={`${quietButton} max-sm:mt-2 max-sm:w-full max-sm:justify-center sm:ml-5`} disabled={pending} onClick={() => { setWrong({}); open(step - 1); }}>
+            <button type="button" className={`${quietButton} ml-5 max-sm:hidden`} disabled={pending} onClick={back}>
               Back
             </button>
           )}
