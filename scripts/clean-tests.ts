@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 import { and, inArray, notInArray, sql } from "drizzle-orm";
 import type { Db } from "../db";
 import {
-  accessLog, booking, bookingEvent, consent, emailJob, intake, patientProfile, payment, slot, therapist, therapistEvent, user,
+  accessLog, booking, bookingEvent, consent, emailJob, intake, patientProfile, payment, slot, therapist, therapistApplication, therapistEvent, user,
 } from "../db/schema";
 import { connect } from "./connect";
 
@@ -37,6 +37,7 @@ export async function cleanTests(db: Db) {
     if (kept.length > 0) await tx.update(therapist).set({ published: false }).where(inArray(therapist.id, kept));
 
     await tx.update(bookingEvent).set({ actorId: null }).where(inArray(bookingEvent.actorId, people));
+    await tx.delete(therapistApplication).where(inArray(therapistApplication.invitedBy, people));
     await tx.delete(therapistEvent).where(inArray(therapistEvent.actorId, people));
     await tx.delete(accessLog).where(inArray(accessLog.actorId, people));
     await tx.delete(patientProfile).where(inArray(patientProfile.userId, people));

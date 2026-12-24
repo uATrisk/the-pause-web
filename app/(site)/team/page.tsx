@@ -36,7 +36,7 @@ export default async function TeamPage() {
         <section className="sp-intro sp-intro-team sp-scene">
           <div className="wrap">
             <h1>Who you’ll talk to</h1>
-            <p className="sp-intro-lead">Read about each therapist and choose the person you’d like to see.</p>
+            <p className="sp-intro-lead">A few lines about each therapist. Go with the one you’d feel at ease with.</p>
           </div>
           <Scene name="walk" first />
         </section>
@@ -186,7 +186,7 @@ export default async function TeamPage() {
 
         <section className="sp-closing sp-scene sp-scene-end">
           <div className="wrap sp-closing-inner">
-            <p>Not sure who to choose? Ask the clinic.</p>
+            <p>Can’t decide? Tell us a little, and we’ll help you choose.</p>
             <ContactButton className="solid">
               <svg aria-hidden="true">
                 <use href="#chat" />

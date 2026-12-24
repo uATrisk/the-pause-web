@@ -1,8 +1,10 @@
 import { sql } from "drizzle-orm";
 import {
-  bigint, boolean, check, date, index, integer, pgEnum, pgTable, primaryKey, text, timestamp,
+  bigint, boolean, check, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp,
   uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
+
+type ApplicationDraft = import("../lib/contracts").ApplicationDraft;
 
 const at = (name: string) => timestamp(name, { withTimezone: true });
 const createdAt = () => at("created_at").notNull().defaultNow();
@@ -117,11 +119,36 @@ export const therapistEvent = pgTable("therapist_event", {
   id: uuid("id").primaryKey().defaultRandom(),
   therapistId: uuid("therapist_id").notNull().references(() => therapist.id, { onDelete: "cascade" }),
   kind: text("kind", {
-    enum: ["added", "changed", "shown", "hidden", "login_set", "login_removed"],
+    enum: ["added", "approved", "changed", "shown", "hidden", "login_set", "login_removed"],
   }).notNull(),
   actorId: text("actor_id").notNull().references(() => user.id),
   createdAt: createdAt(),
 }, (t) => [index("therapist_event_therapist_idx").on(t.therapistId)]);
+
+/**
+ * A profile that a new therapist fills in from a private link, and that the admin then approves. The link itself
+ * is not kept: it is made from the id and a secret (see server/core/applications.ts).
+ */
+export const therapistApplication = pgTable("therapist_application", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  /** Whom the admin invited, in the admin's own words. */
+  invitedName: text("invited_name").notNull(),
+  /** open: the therapist can write. sent: it waits for the admin. */
+  status: text("status", { enum: ["open", "sent", "approved", "closed"] }).notNull().default("open"),
+  /** Half-finished answers too, so nothing here is checked yet. Emptied once it is approved or closed. */
+  draft: jsonb("draft").$type<ApplicationDraft>(),
+  photoBase64: text("photo_base64"),
+  /** What the admin asked to change. */
+  note: text("note"),
+  expiresAt: at("expires_at").notNull(),
+  sentAt: at("sent_at"),
+  invitedBy: text("invited_by").notNull().references(() => user.id),
+  /** Who approved or closed it. */
+  decidedBy: text("decided_by").references(() => user.id),
+  therapistId: uuid("therapist_id").references(() => therapist.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  updatedAt: at("updated_at").notNull().defaultNow(),
+}, (t) => [index("therapist_application_status_idx").on(t.status)]);
 
 export const topic = pgTable("topic", {
   id: uuid("id").primaryKey().defaultRandom(),

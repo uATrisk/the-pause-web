@@ -14,7 +14,7 @@ const securityHeaders = [
 
 const noindex = { key: "X-Robots-Tag", value: "noindex, nofollow" };
 // Never in search, not even after launch.
-const PRIVATE = "/:area(book|login|account|admin|coordinator|therapist|clinician|dev|api)/:path*";
+const PRIVATE = "/:area(book|login|account|admin|coordinator|therapist|clinician|join|dev|api)/:path*";
 
 const nextConfig: NextConfig = {
   experimental: {
@@ -33,6 +33,8 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: securityHeaders,
       },
+      // The address of a private form is its key, so no other page hears it.
+      { source: "/join/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }, { key: "Cache-Control", value: "private, no-store" }] },
       // Pictures, paper and fonts from public/. Without this, every page asks again for each of them, which is slow in Safari.
       {
         source: "/:folder(home|ink|brand)/:path*",

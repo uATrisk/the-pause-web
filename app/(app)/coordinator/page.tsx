@@ -7,7 +7,7 @@ import { nearbyDays, onDay, toDos } from "@/components/app/staff/range";
 import { ToDoList } from "@/components/app/staff/ToDoList";
 import { wide } from "@/components/app/styles";
 import { isDate, longDay } from "@/lib/dates";
-import { getCoordinatorBookings, requireRole } from "@/server/queries";
+import { getApplications, getCoordinatorBookings, requireRole } from "@/server/queries";
 
 export const metadata: Metadata = { title: "Today — The Pause" };
 
@@ -17,7 +17,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/coordinato
   const { today, from, to } = nearbyDays();
   const day = isDate(asked) ? asked : today;
 
-  const nearby = await getCoordinatorBookings({ from, to });
+  const [nearby, applications] = await Promise.all([getCoordinatorBookings({ from, to }), getApplications()]);
   const all = day >= from && day <= to ? nearby.filter(onDay(day)) : await getCoordinatorBookings({ from: day, to: day });
   const active = all.filter((b) => b.status !== "cancelled" && b.status !== "expired");
   const dropped = all.filter((b) => b.status === "cancelled" || b.status === "expired");
@@ -28,11 +28,8 @@ export default async function TodayPage({ searchParams }: PageProps<"/coordinato
         {day === today && longDay(day)}
       </PageHeading>
       <div className={`${wide} pt-4 pb-12`}>
-        <ToDoList items={toDos(nearby)} />
-        <DayPicker
-          path="/coordinator" param="day" value={day} step={1} today={today}
-          names={{ previous: "Previous day", next: "Next day", now: "Back to today", pick: "Choose a day" }}
-        />
+        <ToDoList items={toDos(nearby)} forms={applications.filter((a) => a.state === "sent")} />
+        <DayPicker path="/coordinator" by="day" value={day} today={today} />
         <section className="mt-6" aria-label={`Bookings on ${longDay(day)}`}>
           {active.length > 0 ? (
             <BookingList bookings={active} />

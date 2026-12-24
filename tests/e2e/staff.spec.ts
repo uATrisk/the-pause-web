@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { at, expect, inMinutes, noSidewaysScroll, record, SECRET, test } from "./world";
-import { addDays, indiaDate, indiaToday, longDay } from "../../lib/dates";
+import { addDays, indiaDate, indiaToday } from "../../lib/dates";
 
 const TOPIC = "Burnout";
 
@@ -44,12 +44,17 @@ test("bookings can be searched and filtered, and names stay out of the address",
   await expect(names).toHaveText([`Chitra ${world.tag}`]);
   expect(page.url()).not.toContain(world.tag);
 
-  await page.getByLabel("Last day").fill(addDays(indiaToday(), 90));
-  await page.getByRole("button", { name: "Show these days" }).click();
-  await expect(page.getByText("Choose 62 days or fewer.")).toBeVisible();
-  await page.getByLabel("First day").fill(addDays(indiaToday(), 80));
-  await page.getByRole("button", { name: "Show these days" }).click();
-  await expect(page).toHaveURL(/from=/);
+  // A new date shows at once. The other end moves along when the days would be too many or the wrong way round.
+  const today = indiaToday();
+  const from = page.getByLabel("From", { exact: true });
+  const to = page.getByLabel("To", { exact: true });
+  await to.fill(addDays(today, 90));
+  await expect(page).toHaveURL(`/coordinator/bookings?from=${addDays(today, 53)}&to=${addDays(today, 90)}`);
+  await expect(from).toHaveValue(addDays(today, 53));
+  await from.fill(addDays(today, 80));
+  await expect(page).toHaveURL(`/coordinator/bookings?from=${addDays(today, 80)}&to=${addDays(today, 90)}`);
+  await from.fill(addDays(today, 100));
+  await expect(page).toHaveURL(`/coordinator/bookings?from=${addDays(today, 100)}&to=${addDays(today, 110)}`);
   await expect(page.getByText("No booking matches")).toBeVisible();
   await expect(search).toHaveValue(world.tag);
 });
@@ -134,19 +139,20 @@ test("the coordinator adds times, hears about an overlap and removes a time", as
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("radio", { name: "Online" }).check();
   await dialog.getByLabel("Date").fill(day);
-  await dialog.getByLabel("Start time 1").fill("19:00");
+  await dialog.getByLabel("Start time 1").selectOption("19:00");
   await dialog.getByRole("button", { name: "Add another time" }).click();
-  await dialog.getByLabel("Start time 2", { exact: true }).fill("19:30");
+  await expect(dialog.getByLabel("Start time 2", { exact: true })).toHaveValue("20:05"); // the next one that fits
+  await dialog.getByLabel("Start time 2", { exact: true }).selectOption("19:30");
   await dialog.getByRole("button", { name: "Save times" }).click();
   await expect(dialog.getByText("at least 65 minutes apart")).toBeVisible();
   await expect(dialog.getByLabel("Start time 2", { exact: true })).toHaveValue("19:30");
-  await dialog.getByLabel("Start time 2", { exact: true }).fill("20:05");
+  await dialog.getByLabel("Start time 2", { exact: true }).selectOption("20:15");
   await dialog.getByRole("button", { name: "Save times" }).click();
   await expect(page.getByText("2 times added")).toBeVisible();
   const week = page.getByRole("region", { name: world.therapist.name });
   const times = week.getByRole("button", { name: /^Change / });
   await expect(times).toHaveCount(2);
-  await week.getByRole("button", { name: /^Change .*8:05 pm Online/ }).click();
+  await week.getByRole("button", { name: /^Change .*8:15 pm Online/ }).click();
   await dialog.getByRole("button", { name: "Remove time" }).click();
   await expect(page.getByText(/^Removed/)).toBeVisible();
   await expect(times).toHaveCount(1);
@@ -168,16 +174,17 @@ test("a therapist adds, changes and removes their own times, and the admin sees 
   await expect(times).toHaveCount(0); // the other therapist's time is not here
 
   const dialog = page.getByRole("dialog");
-  await page.getByRole("button", { name: `Add a time on ${longDay(day)}` }).click();
-  await dialog.getByLabel("Start time 1").fill("18:00");
+  await page.getByRole("button", { name: "Add times" }).click();
+  await expect(dialog.getByLabel("Date")).toHaveValue(day);
+  await dialog.getByLabel("Start time 1").selectOption("18:00");
   await dialog.getByLabel("Repeat").selectOption({ label: "Every week, 4 weeks" });
   await dialog.getByRole("button", { name: "Save times" }).click();
   await expect(page.getByText("4 times added.")).toBeVisible();
   await page.getByRole("button", { name: /^Change .*6:00 pm/ }).click();
-  await dialog.getByLabel("Time").fill("16:30");
+  await dialog.getByLabel("Time").selectOption("16:30");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog.getByText("too close to another time")).toBeVisible();
-  await dialog.getByLabel("Time").fill("19:15");
+  await dialog.getByLabel("Time").selectOption("19:15");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Time changed.")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Change .*7:15 pm/ })).toBeVisible();

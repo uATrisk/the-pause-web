@@ -11,7 +11,7 @@ export const textLink = "font-bold text-foreground underline decoration-1 underl
 export const tapLink = `${textLink} relative inline-flex min-h-11 items-center`;
 
 export const field =
-  "block min-h-12 w-full rounded-lg border border-[#7d8fa0] bg-white px-3 py-2 text-base text-foreground aria-invalid:border-destructive";
+  "block min-h-12 w-full rounded-xl border border-[#7d8fa0] bg-white px-3.5 py-2 text-base text-foreground aria-invalid:border-destructive";
 export const label = "mb-1.5 block font-bold";
 /** The heading above one day or one person in a list. */
 export const bar = "border-b border-[#7d8fa0] pb-1.5 text-xl";

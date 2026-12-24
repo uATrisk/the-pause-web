@@ -3,19 +3,22 @@ import { Empty } from "@/components/app/Empty";
 import { PageHeading } from "@/components/app/PageHeading";
 import { PendingLink } from "@/components/app/PendingLink";
 import { Portrait } from "@/components/app/Portrait";
+import { Applications } from "@/components/app/staff/Applications";
+import { InviteTherapist } from "@/components/app/staff/InviteTherapist";
 import { TherapistTag } from "@/components/app/staff/TherapistTag";
-import { primaryButton, wide } from "@/components/app/styles";
-import { getStaffTherapists, requireRole } from "@/server/queries";
+import { outlineButton, wide } from "@/components/app/styles";
+import { getApplications, getStaffTherapists, requireRole } from "@/server/queries";
 
 export const metadata: Metadata = { title: "Therapists — The Pause" };
 
 export default async function TherapistsPage() {
   await requireRole("coordinator");
-  const { therapists } = await getStaffTherapists();
+  const [{ therapists }, applications] = await Promise.all([getStaffTherapists(), getApplications()]);
   return (
     <>
       <PageHeading wide title="Therapists" />
       <div className={`${wide} pt-3 pb-12`}>
+        <Applications rows={applications} />
         {therapists.length === 0 ? (
           <Empty sketch="chair" title="No therapists yet" />
         ) : (
@@ -36,7 +39,10 @@ export default async function TherapistsPage() {
             ))}
           </ul>
         )}
-        <PendingLink href="/coordinator/therapists/new" className={`${primaryButton} relative mt-6 max-sm:w-full`}>Add a therapist</PendingLink>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <InviteTherapist />
+          <PendingLink href="/coordinator/therapists/new" className={`${outlineButton} relative max-sm:w-full`}>Add one yourself</PendingLink>
+        </div>
       </div>
     </>
   );

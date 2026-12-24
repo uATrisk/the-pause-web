@@ -9,3 +9,5 @@ export const SLOT_WINDOW_DAYS = 14;
 export const JOIN_EARLY_MINUTES = 15;
 /** How many weeks in a row staff can repeat a time. */
 export const MAX_REPEAT_WEEKS = 12;
+/** How long a new therapist's private form stays open. */
+export const INVITE_DAYS = 14;

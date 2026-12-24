@@ -6,6 +6,7 @@ import {
   bookingOptions, clinicianSchedule, clinicianSession, coordinatorBooking, coordinatorBookings,
   patientBookings, staffSlots, type DateRange,
 } from "./core/reads";
+import { listApplications, openApplication, sentApplication } from "./core/applications";
 import { emailReachesEveryone, onlineEnabled } from "./core/env";
 import { ownTherapist, staffTherapists } from "./core/therapists";
 import { actingAs, viewer } from "./viewer";
@@ -74,6 +75,23 @@ export async function getMyTimes(dates: DateRange) {
 export async function getStaffTherapists() {
   await requireRole("coordinator");
   return staffTherapists();
+}
+
+/** The form behind a private link. The link is the key, so nobody logs in. */
+export async function getOpenApplication(token: string) {
+  await connection();
+  return openApplication(token);
+}
+
+/** Forms that new therapists have not finished yet, or that wait for the admin. */
+export async function getApplications() {
+  await requireRole("coordinator");
+  return listApplications();
+}
+
+export async function getApplication(id: string) {
+  await requireRole("coordinator");
+  return sentApplication(id);
 }
 
 /** Whether a login code can reach any email address, or only the owner of the email account. */

@@ -47,7 +47,7 @@ export default async function ServicesPage() {
       <main id="main-content" className="site-page">
         <section className="sp-intro sp-intro-services sp-scene">
           <div className="wrap">
-            <h1>How we can help</h1>
+            <h1>Bring whatever’s weighing on you</h1>
             <p className="sp-intro-lead">
               One-to-one sessions for adults, with a therapist at our clinic in
               Dwarka{ONLINE_OPEN && " or online"}.
@@ -162,7 +162,7 @@ export default async function ServicesPage() {
 
         <section className="sp-closing">
           <div className="wrap sp-closing-inner">
-            <p>Still have a question before your first visit?</p>
+            <p>Still wondering about something?</p>
             <ContactButton className="solid">
               <svg aria-hidden="true">
                 <use href="#chat" />

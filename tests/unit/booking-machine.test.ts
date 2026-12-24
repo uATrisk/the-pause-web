@@ -3,7 +3,7 @@ import {
   bookingInput, checkDetails, firstState, heldCheckout, nextState, type BookingState, type PatientDetails,
 } from "@/lib/booking/machine";
 import type { CheckoutDto, ErrorCode, SlotDto } from "@/lib/contracts";
-import { addDays, daysBetween, indiaDate, isDate, mondayOf } from "@/lib/dates";
+import { addDays, daysBetween, daySpan, indiaDate, isDate } from "@/lib/dates";
 import { safeNext } from "@/lib/safe-next";
 
 const slot: SlotDto = { id: "s1", startsAt: "2030-01-01T13:00:00.000Z", endsAt: "2030-01-01T13:50:00.000Z", format: "online", feePaise: 10_100 };
@@ -139,8 +139,8 @@ it("only follows paths on this site after login", () => {
 it("works in India dates", () => {
   expect(indiaDate("2026-12-23T18:30:00Z")).toBe("2026-12-24");
   expect(indiaDate("2026-12-23T18:29:59Z")).toBe("2026-12-23");
-  expect(mondayOf("2026-12-27")).toBe("2026-12-21");
-  expect(mondayOf("2026-12-21")).toBe("2026-12-21");
+  expect(daySpan("2026-12-21", "2026-12-27")).toMatch(/^21 to 27 Dec/);
+  expect(daySpan("2026-12-28", "2027-01-03")).toMatch(/^28 Dec to 3 Jan/);
   expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
   expect(daysBetween("2026-12-31", "2027-01-02")).toBe(2);
   expect(isDate("2026-02-30")).toBe(false);

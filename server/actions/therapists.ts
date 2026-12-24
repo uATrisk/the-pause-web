@@ -1,17 +1,12 @@
 "use server";
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { TherapistInput } from "@/lib/contracts";
 import { parse } from "@/server/core/errors";
 import * as therapists from "@/server/core/therapists";
+import { refreshPublicPages } from "@/server/public-pages";
 import { run } from "@/server/run";
 
 const id = z.uuid();
-
-/** The public pages are built ahead, so they are made again after each change. */
-function refreshPublicPages() {
-  for (const path of ["/", "/services", "/team", "/fees", "/llms.txt"]) revalidatePath(path);
-}
 
 export async function addTherapist(input: { therapist: TherapistInput; isDemo: boolean }) {
   return run("coordinator", "addTherapist", async (me) => {

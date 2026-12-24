@@ -5,7 +5,16 @@ import { sendQueuedEmails } from "./core/email";
 import { logError, toFailure } from "./core/errors";
 import { viewerAs } from "./viewer";
 
-/** Every action goes through here: check the role, do the work, never throw. */
+/** For the few actions that need no login. The work itself checks who may do it. */
+export async function runOpen<T>(name: string, work: () => Promise<T>): Promise<ActionResult<T>> {
+  try {
+    return { ok: true, data: await work() };
+  } catch (error) {
+    return toFailure(name, error);
+  }
+}
+
+/** Every other action goes through here: check the role, do the work, never throw. */
 export async function run<T>(
   role: UserRole,
   name: string,

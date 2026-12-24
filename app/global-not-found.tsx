@@ -42,8 +42,7 @@ export default function GlobalNotFound() {
                 </span>
                 <h1>Page not found</h1>
                 <p className="sp-intro-lead">
-                  This page has moved or never existed. You can start again from
-                  the homepage, or ask the clinic.
+                  This page has drifted off. Start again from the homepage, or ask the clinic.
                 </p>
                 <div className="sp-lost-actions">
                   <Link className="solid" href="/">

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, test as base, type BrowserContext, type Page } from "@playwright/test";
 import { and, eq, inArray, like, sql } from "drizzle-orm";
 import {
-  accessLog, booking, bookingEvent, consent, emailJob, intake, patientProfile, payment, session, slot, therapist,
+  accessLog, booking, bookingEvent, consent, emailJob, intake, patientProfile, payment, session, slot, therapist, therapistApplication,
   therapistTopic, topic, user,
 } from "../../db/schema";
 import { connect } from "../../scripts/connect";
@@ -132,6 +132,17 @@ export class World {
     return row;
   }
 
+  /** Finishes a new therapist's form, as if they had filled it in. */
+  async finishApplication(invitedName: string) {
+    await this.db.update(therapistApplication).set({
+      status: "sent",
+      draft: {
+        name: invitedName, title: "Made-up test profile", qualifications: "Placeholder. Not a real person.", registration: "", bio: "Only for testing.",
+        languages: ["English"], topicSlugs: ["burnout"], sessionMinutes: 50, feeClinicPaise: 11_100, feeOnlinePaise: null, email: this.email("joined"),
+      },
+    }).where(eq(therapistApplication.invitedName, invitedName));
+  }
+
   /** Removes only what this test made. A page that was still loading can write a last row, so it tries again. */
   async remove(triesLeft = 3): Promise<void> {
     try {
@@ -157,6 +168,7 @@ export class World {
     if (slots.length) await this.db.delete(slot).where(inArray(slot.id, slots));
     if (therapists.length) await this.db.delete(therapist).where(inArray(therapist.id, therapists));
     if (people.length) {
+      await this.db.delete(therapistApplication).where(inArray(therapistApplication.invitedBy, people));
       await this.db.delete(accessLog).where(inArray(accessLog.actorId, people));
       await this.db.delete(patientProfile).where(inArray(patientProfile.userId, people));
       await this.db.delete(user).where(inArray(user.id, people));

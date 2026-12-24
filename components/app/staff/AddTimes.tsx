@@ -6,6 +6,8 @@ import { GAP_MINUTES, MAX_REPEAT_WEEKS, SLOT_WINDOW_DAYS } from "@/lib/policy";
 import { createMySlots } from "@/server/actions/clinician";
 import { createSlots } from "@/server/actions/coordinator";
 import { ActionError, type Failure } from "../ActionError";
+import { DateField } from "../DateField";
+import { TimeField } from "../TimeField";
 import { FieldError } from "../Notice";
 import { field, label, primaryButton, quietButton } from "../styles";
 import { useAction } from "../useAction";
@@ -16,12 +18,17 @@ export type SlotTherapist = Pick<StaffTherapistDto, "id" | "name" | "sessionMinu
 
 const MAX_TIMES = 20;
 
-export function AddTimes({ therapists, own, fixedDate, onlineEnabled, first, today, setBusy, onDone }: {
+/** The next start time that fits, or none when that is tomorrow. */
+function laterBy(time: string, minutes: number) {
+  const [h, m] = time.split(":").map(Number);
+  const next = Math.ceil((h * 60 + m + minutes) / 5) * 5;
+  return next < 24 * 60 ? `${String(Math.floor(next / 60)).padStart(2, "0")}:${String(next % 60).padStart(2, "0")}` : "";
+}
+
+export function AddTimes({ therapists, own, onlineEnabled, first, today, setBusy, onDone }: {
   therapists: SlotTherapist[];
   /** A therapist adding their own times. */
   own: boolean;
-  /** The date is already chosen, and is the title of the pop-up. */
-  fixedDate: boolean;
   onlineEnabled: boolean;
   first: { therapistId: string; date: string };
   today: string;
@@ -84,22 +91,22 @@ export function AddTimes({ therapists, own, fixedDate, onlineEnabled, first, tod
         </fieldset>
       )}
       <FieldError id={`${id}-place-error`}>{error?.fields?.format}</FieldError>
-      {!fixedDate && <div>
+      <div>
         <label className={label} htmlFor={`${id}-date`}>Date</label>
-        <input id={`${id}-date`} type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} className={field}
+        <DateField id={`${id}-date`} min={today} value={date} onChange={setDate}
           aria-invalid={Boolean(error?.fields?.date)} aria-describedby={`${id}-date-error`} />
-      </div>}
-      <FieldError id={`${id}-date-error`}>{error?.fields?.date}</FieldError>
+        <FieldError id={`${id}-date-error`}>{error?.fields?.date}</FieldError>
+      </div>
       <fieldset aria-describedby={`${id}-times-help ${id}-times-error`}>
         <legend className={label}>Start times</legend>
         <p id={`${id}-times-help`} className="mb-3 text-sm text-muted-foreground">
           {therapist.sessionMinutes} minutes each, at least {GAP_MINUTES} minutes apart
         </p>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className={`grid grid-cols-1 gap-2 ${times.length > 1 ? "sm:grid-cols-2" : ""}`}>
           {times.map((time, i) => (
             <div key={i} className="flex items-center gap-1">
-              <input type="time" aria-label={`Start time ${i + 1}`} value={time} className={field} aria-invalid={Boolean(timeError)}
-                onChange={(e) => setTimes(times.map((t, n) => (n === i ? e.target.value : t)))} />
+              <TimeField aria-label={`Start time ${i + 1}`} value={time} aria-invalid={Boolean(timeError)}
+                onChange={(chosen) => setTimes(times.map((t, n) => (n === i ? chosen : t)))} />
               {times.length > 1 && (
                 <button type="button" aria-label={`Remove start time ${i + 1}`} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-xl hover:bg-secondary"
                   onClick={() => setTimes(times.filter((_, n) => n !== i))}>
@@ -111,7 +118,7 @@ export function AddTimes({ therapists, own, fixedDate, onlineEnabled, first, tod
         </div>
         <FieldError id={`${id}-times-error`}>{timeError}</FieldError>
         {times.length < MAX_TIMES && (
-          <button type="button" className={`${quietButton} mt-1`} onClick={() => setTimes([...times, ""])}>Add another time</button>
+          <button type="button" className={`${quietButton} mt-1`} onClick={() => setTimes([...times, laterBy(times[times.length - 1], apart)])}>Add another time</button>
         )}
       </fieldset>
       <div>

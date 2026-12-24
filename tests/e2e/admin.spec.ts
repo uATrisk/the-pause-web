@@ -1,8 +1,9 @@
+import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { eq } from "drizzle-orm";
 import { therapist } from "../../db/schema";
-import { addDays, indiaToday, longDay } from "../../lib/dates";
-import { expect, test, type World } from "./world";
+import { addDays, indiaToday } from "../../lib/dates";
+import { expect, noSidewaysScroll, test, type World } from "./world";
 
 // Every therapist made here is a test profile, and its name gives an address that the clean-up finds.
 const nameOf = (world: World) => `E2E ${world.tag} Added`;
@@ -21,6 +22,19 @@ async function fillProfile(page: Page, name: string) {
 
 const PLACES = { "Admin": "/coordinator", "My schedule": "/clinician", "My profile": "/account" };
 
+/** Makes a private link on the Therapists page. */
+async function invite(page: Page, name: string) {
+  await page.goto("/coordinator/therapists");
+  await page.getByRole("button", { name: "Invite a therapist" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Therapist’s name").fill(name);
+  await dialog.getByRole("button", { name: "Make the link" }).click();
+  const link = await dialog.getByLabel("Private link").inputValue();
+  // The list behind the pop-up refreshes itself. Safari stops the next page load if that is still running.
+  await expect(page.locator("li", { hasText: name })).toContainText("Not started yet");
+  return link;
+}
+
 async function openArea(page: Page, name: keyof typeof PLACES) {
   await page.getByRole("button", { name: "My account" }).click();
   await page.locator("#account-menu").getByRole("link", { name }).click();
@@ -36,7 +50,7 @@ test("one login runs the whole clinic: add a therapist, add a time, book it, pay
   await page.goto("/admin");
   await expect(page).toHaveURL("/coordinator");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Therapists" }).click();
-  await page.getByRole("link", { name: "Add a therapist" }).click();
+  await page.getByRole("link", { name: "Add one yourself" }).click();
 
   await page.getByRole("button", { name: "Add therapist" }).click();
   await expect(page.getByText("Type the therapist's name.")).toBeVisible();
@@ -69,9 +83,9 @@ test("one login runs the whole clinic: add a therapist, add a time, book it, pay
   await expect(page.getByText("Login saved.")).toBeVisible();
 
   await page.goto(`/coordinator/therapists/${added.id}?week=${day}`);
-  await page.getByRole("button", { name: `Add a time on ${longDay(day)}` }).click();
+  await page.getByRole("button", { name: "Add times" }).click();
   await dialog.getByRole("radio", { name: "Online" }).check();
-  await dialog.getByLabel("Start time 1").fill("19:00");
+  await dialog.getByLabel("Start time 1").selectOption("19:00");
   await dialog.getByRole("button", { name: "Save times" }).click();
   await expect(page.getByText("1 time added.")).toBeVisible();
   // The page refreshes itself after saving. Safari stops the next page load if that is still running.
@@ -152,4 +166,108 @@ test("the admin changes a profile, then takes the therapist off the website and 
   const [row] = await world.db.select().from(therapist).where(eq(therapist.id, other.id));
   expect(row).toMatchObject({ published: false, userId: null, feeClinicPaise: null, feeOnlinePaise: 22_200 });
   expect((await page.request.get(`/api/slots?therapist=${other.slug}`)).status()).toBe(404);
+});
+
+test("a new therapist fills in a private form, and the admin changes and approves it", async ({ page, world, context, browser, baseURL }) => {
+  const name = nameOf(world);
+  await world.logIn(context, world.coordinator, baseURL!);
+  const link = await invite(page, name);
+  const dialog = page.getByRole("dialog");
+  expect(link).toMatch(new RegExp(`^${baseURL}/join/[\\w-]{43}$`));
+  await expect(dialog.getByRole("link", { name: "Send on WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=/);
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("button", { name: `Send ${name}’s link` })).toBeVisible();
+
+  // The therapist, on a phone and without a login.
+  const own = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  let tab = await own.newPage();
+  const response = await tab.goto(link);
+  expect(response!.headers()).toMatchObject({ "referrer-policy": "no-referrer", "x-robots-tag": "noindex, nofollow" });
+  expect(response!.headers()["cache-control"]).toContain("no-store");
+  const next = () => tab.getByRole("button", { name: "Save and continue" }).click();
+  await expect(tab.getByLabel("Name", { exact: true })).toHaveValue(name);
+  await next();
+  await expect(tab.getByText("Type a job title.")).toBeVisible();
+  await expect(tab.getByLabel("Job title")).toBeFocused();
+  await tab.getByLabel("Photo file").setInputFiles("public/home/sun.webp");
+  await tab.getByLabel("Job title").fill("Made-up test profile");
+  await next();
+  await expect(tab.getByRole("heading", { name: "Your training" })).toBeFocused();
+  await tab.close();
+
+  // Another day, with the same link.
+  tab = await own.newPage();
+  await tab.goto(link);
+  await expect(tab.getByLabel("Job title")).toHaveValue("Made-up test profile");
+  await expect(tab.getByRole("button", { name: "Change photo" })).toBeVisible();
+  await noSidewaysScroll(tab, [320, 390, 1280]);
+  await tab.setViewportSize({ width: 390, height: 844 });
+  await next();
+  await tab.getByLabel("Qualifications").fill("Placeholder. Not a real person.");
+  await tab.getByLabel("Languages you work in").fill("English, Hindi");
+  await next();
+  await tab.getByRole("checkbox", { name: "Burnout" }).check({ force: true });
+  await tab.getByLabel("A few lines about you").fill("Only for testing.");
+  await next();
+  await tab.getByLabel("Minutes").fill("50");
+  await tab.getByLabel("Clinic ₹").fill("1,250");
+  await tab.getByRole("button", { name: "Send to the clinic" }).click();
+  await expect(tab.getByText("Type a full email address")).toBeVisible();
+  await tab.getByLabel("Your email").fill(world.email("joined"));
+  const { violations } = await new AxeBuilder({ page: tab }).analyze();
+  expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+  await tab.getByRole("button", { name: "Send to the clinic" }).click();
+  await expect(tab.getByRole("heading", { name: "Thank you" })).toBeVisible();
+
+  // The admin finds it, changes the title and approves it.
+  await page.goto("/coordinator");
+  await page.getByRole("region", { name: /Needs action/ }).getByRole("link", { name }).click();
+  await expect(page.getByLabel("Login email")).toHaveValue(world.email("joined"));
+  await noSidewaysScroll(page, [390, 1280]);
+  const found = await new AxeBuilder({ page }).analyze();
+  expect(found.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+  await page.getByLabel("Job title").fill("Changed by the admin");
+  await page.getByRole("checkbox", { name: /^Test profile/ }).check();
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByRole("switch", { name: "On the website" })).not.toBeChecked();
+  await expect(page.getByRole("button", { name: /^Login/ })).toContainText(world.email("joined"));
+  expect(await world.therapistNamed(name)).toMatchObject({ title: "Changed by the admin", isDemo: true, published: false, photoUrl: expect.any(String) });
+
+  await tab.goto(link);
+  await expect(tab.getByRole("heading", { name: "This link has stopped working" })).toBeVisible();
+  await own.close();
+});
+
+test("the admin sends a therapist's form back, then declines it", async ({ page, world, context, browser, baseURL }) => {
+  const name = nameOf(world);
+  await world.logIn(context, world.coordinator, baseURL!);
+  const link = await invite(page, name);
+  await world.finishApplication(name);
+  await page.goto("/coordinator/therapists");
+  const check = page.getByRole("link", { name: `Check ${name}’s form` });
+  await check.click();
+  const dialog = page.getByRole("dialog");
+  await page.getByRole("button", { name: "Ask for a change" }).click();
+  await dialog.getByLabel(`What should ${name} change?`).fill("Please add your registration number.");
+  await dialog.getByRole("button", { name: "Open the form again" }).click();
+  await expect(dialog.getByLabel("Private link")).toHaveValue(link);
+
+  const own = await browser.newContext({ baseURL });
+  const tab = await own.newPage();
+  await tab.goto(link);
+  await expect(tab.getByText("Please add your registration number.")).toBeVisible();
+  for (let i = 0; i < 3; i++) await tab.getByRole("button", { name: "Save and continue" }).click();
+  await tab.getByRole("button", { name: "Send to the clinic" }).click();
+  await expect(tab.getByRole("heading", { name: "Thank you" })).toBeVisible();
+
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(page).toHaveURL("/coordinator/therapists");
+  await check.click();
+  await page.getByRole("button", { name: "Decline" }).click();
+  await dialog.getByRole("button", { name: "Decline" }).click();
+  await expect(page).toHaveURL("/coordinator/therapists");
+  await expect(check).toHaveCount(0);
+  await tab.goto(link);
+  await expect(tab.getByRole("heading", { name: "This link has stopped working" })).toBeVisible();
+  await own.close();
 });

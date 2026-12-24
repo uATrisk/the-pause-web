@@ -258,6 +258,59 @@ export interface TherapistInput {
   photo?: string | null;
 }
 
+/** What a new therapist has written so far. Anything can still be missing. */
+export interface ApplicationDraft extends Omit<TherapistInput, "sessionMinutes" | "photo"> {
+  sessionMinutes: number | null;
+  /** The login they would like. */
+  email: string;
+}
+
+export interface SaveApplicationInput {
+  /** The secret part of the private link. */
+  token: string;
+  draft: ApplicationDraft;
+  /** A new small JPEG as base64, null to remove it, or left out to keep it. */
+  photo?: string | null;
+  /** Finished: give it to the clinic. */
+  send: boolean;
+}
+
+/** The form as the therapist sees it. */
+export interface OpenApplicationDto {
+  status: "open" | "sent";
+  draft: ApplicationDraft;
+  photo: string | null;
+  note: string | null;
+  topics: TopicDto[];
+}
+
+/** One in the admin's list. */
+export interface ApplicationRowDto {
+  id: string;
+  name: string;
+  state: "invited" | "started" | "sent" | "returned" | "expired";
+  /** India date of the last day the link works. */
+  until: string;
+  link: string;
+}
+
+export interface ApplicationDto {
+  id: string;
+  name: string;
+  draft: ApplicationDraft;
+  photo: string | null;
+}
+
+export interface ApproveApplicationInput {
+  id: string;
+  therapist: TherapistInput;
+  /** Empty for no login yet. */
+  email: string;
+  isDemo: boolean;
+  /** Put the profile on the website now. */
+  show: boolean;
+}
+
 // ---------- Clinician ----------
 
 export interface ClinicianSessionDto {

@@ -7,8 +7,10 @@ import { formatTime } from "@/lib/format";
 import { changeMySlot, removeMySlot } from "@/server/actions/clinician";
 import { changeSlot, removeSlot } from "@/server/actions/coordinator";
 import { ActionError, type Failure } from "../ActionError";
+import { DateField } from "../DateField";
+import { TimeField } from "../TimeField";
 import { FieldError } from "../Notice";
-import { field, label, outlineButton, primaryButton, quietButton } from "../styles";
+import { label, outlineButton, primaryButton, quietButton } from "../styles";
 import { useAction } from "../useAction";
 
 /** One open time: give it another day or hour, or take it away. */
@@ -50,12 +52,12 @@ export function ChangeTime({ slot, own, today, setBusy, onDone, onClose, onBook 
       <div className="grid grid-cols-2 gap-3">
         <div className="min-w-0">
           <label className={label} htmlFor="change-date">Date</label>
-          <input id="change-date" type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} className={field}
+          <DateField id="change-date" min={today} value={date} onChange={setDate}
             aria-invalid={Boolean(error?.fields?.date)} aria-describedby="change-error" />
         </div>
         <div className="min-w-0">
           <label className={label} htmlFor="change-time">Time</label>
-          <input id="change-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} className={field}
+          <TimeField id="change-time" value={time} onChange={setTime}
             aria-invalid={Boolean(error?.fields?.time)} aria-describedby="change-error" />
         </div>
       </div>

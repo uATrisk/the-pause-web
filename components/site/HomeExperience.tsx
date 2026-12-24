@@ -14,12 +14,12 @@ const SCENE_ITEMS = [
 ] as const;
 
 const REST_PHRASES = [
-  "Give yourself a moment to settle.",
-  "Notice a small detail in the distance.",
-  "Let your shoulders rest.",
-  "Listen for a sound nearby.",
-  "Take these last few seconds for yourself.",
-  "Your minute is complete.",
+  "Put the day down for a minute.",
+  "Find the furthest thing you can see.",
+  "Let your shoulders drop.",
+  "What’s the quietest thing you can hear?",
+  "These last few seconds are all yours.",
+  "That was your minute. Take it with you.",
 ] as const;
 
 type IdleCallbackWindow = Window & {

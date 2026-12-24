@@ -14,7 +14,7 @@ import { useAction } from "../useAction";
 
 type Open = "show" | "hide" | "login" | "remove";
 
-const row = "relative flex min-h-14 w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition-colors duration-200 hover:bg-[#f3f8fc]";
+const row = "relative flex h-full min-h-14 w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left sm:px-5 transition-colors duration-200 hover:bg-[#f3f8fc]";
 
 function Chevron() {
   return (
@@ -76,7 +76,7 @@ export function TherapistSettings({ therapist, myEmail, codesReachEveryone, test
 
   return (
     <div className="min-w-0 space-y-3">
-      <ul className="divide-y overflow-hidden rounded-2xl border border-[#7d8fa0] bg-white">
+      <ul className="grid divide-y overflow-hidden rounded-2xl border border-[#7d8fa0] bg-white md:grid-cols-3 md:divide-x md:divide-y-0">
         <li>
           <button type="button" role="switch" aria-checked={published} aria-label="On the website" className={row} onClick={() => ask(published ? "hide" : "show")}>
             <span className="font-bold">On the website</span>

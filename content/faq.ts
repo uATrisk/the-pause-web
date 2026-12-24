@@ -20,7 +20,7 @@ export const faqs: Faq[] = [
   {
     question: "What if I don’t know what to say?",
     answer:
-      "“I’m not sure where to start” is enough. Bring questions, jot down a few thoughts beforehand, or begin with how today has been.",
+      "“I’m not sure where to start” is a perfectly good first sentence. Bring a question, a note on your phone, or just how today went.",
     sketch: "registration",
   },
   ...(BOOKING_OPEN && ONLINE_OPEN

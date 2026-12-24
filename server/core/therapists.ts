@@ -85,7 +85,7 @@ const text = (most: number, empty: string) =>
 const fee = z.number("Type the fee in rupees.").int("Type the fee in whole rupees.")
   .min(100, "The fee must be at least ₹1.").max(10_000_000, "The fee can be up to ₹1,00,000.").nullable();
 
-const schema = z.object({
+export const therapistSchema = z.object({
   name: text(80, "Type the therapist's name."),
   title: text(80, "Type a job title."),
   qualifications: text(200, "Type the qualifications."),
@@ -149,24 +149,26 @@ async function locked(tx: Tx, id: string) {
 }
 
 /** New therapists start off the website, until the admin shows them. */
+export async function insertTherapist(tx: Tx, actorId: string, input: TherapistInput, isDemo: boolean, how: "added" | "approved") {
+  const { photo, topicSlugs, registration, ...data } = parse(therapistSchema, input);
+  const [{ last }] = await tx.select({ last: sql<number>`coalesce(max(${therapist.displayOrder}), 0)::int` }).from(therapist);
+  const [row] = await tx.insert(therapist).values({
+    ...data, registration: registration || null, isDemo, published: false,
+    slug: await freeSlug(tx, data.name), displayOrder: last + 1,
+  }).returning({ id: therapist.id });
+  await setTopics(tx, row.id, topicSlugs);
+  if (photo) await setPhoto(tx, row.id, photo);
+  await record(tx, row.id, actorId, how);
+  return { id: row.id };
+}
+
 export async function addTherapist(actorId: string, input: TherapistInput, isDemo: boolean) {
-  const { photo, topicSlugs, registration, ...data } = parse(schema, input);
-  return getDb().transaction(async (tx) => {
-    const [{ last }] = await tx.select({ last: sql<number>`coalesce(max(${therapist.displayOrder}), 0)::int` }).from(therapist);
-    const [row] = await tx.insert(therapist).values({
-      ...data, registration: registration || null, isDemo, published: false,
-      slug: await freeSlug(tx, data.name), displayOrder: last + 1,
-    }).returning({ id: therapist.id });
-    await setTopics(tx, row.id, topicSlugs);
-    if (photo) await setPhoto(tx, row.id, photo);
-    await record(tx, row.id, actorId, "added");
-    return { id: row.id };
-  });
+  return getDb().transaction((tx) => insertTherapist(tx, actorId, input, isDemo, "added"));
 }
 
 /** The web address of a profile never changes, also when the name does. */
 export async function changeTherapist(actorId: string, id: string, input: TherapistInput) {
-  const { photo, topicSlugs, registration, ...data } = parse(schema, input);
+  const { photo, topicSlugs, registration, ...data } = parse(therapistSchema, input);
   return getDb().transaction(async (tx) => {
     await locked(tx, id);
     await tx.update(therapist).set({ ...data, registration: registration || null }).where(eq(therapist.id, id));
@@ -178,18 +180,20 @@ export async function changeTherapist(actorId: string, id: string, input: Therap
 }
 
 /** Hiding stops new bookings. Sessions that are already booked stay as they are. */
-export async function showTherapist(actorId: string, id: string, shown: boolean) {
-  return getDb().transaction(async (tx) => {
-    const row = await locked(tx, id);
-    if (row.published !== shown) {
-      await tx.update(therapist).set({ published: shown }).where(eq(therapist.id, id));
-      await record(tx, id, actorId, shown ? "shown" : "hidden");
-    }
-    return { shown };
-  });
+export async function setShown(tx: Tx, actorId: string, id: string, shown: boolean) {
+  const row = await locked(tx, id);
+  if (row.published !== shown) {
+    await tx.update(therapist).set({ published: shown }).where(eq(therapist.id, id));
+    await record(tx, id, actorId, shown ? "shown" : "hidden");
+  }
+  return { shown };
 }
 
-const loginEmail = z.string().trim().toLowerCase().pipe(z.email("Type a full email address, like name@example.com."));
+export async function showTherapist(actorId: string, id: string, shown: boolean) {
+  return getDb().transaction((tx) => setShown(tx, actorId, id, shown));
+}
+
+export const loginEmail = z.string().trim().toLowerCase().pipe(z.email("Type a full email address, like name@example.com."));
 
 /** Whoever loses a login is logged out at once, everywhere. An admin stays one, and loses only the therapist area. */
 async function endLogin(tx: Tx, userId: string) {
@@ -199,34 +203,36 @@ async function endLogin(tx: Tx, userId: string) {
 }
 
 /** Lets this email open the therapist's schedule. An earlier email stops working. */
-export async function setTherapistLogin(actorId: string, id: string, rawEmail: string) {
+export async function linkLogin(tx: Tx, actorId: string, id: string, rawEmail: string) {
   const { email } = parse(z.object({ email: loginEmail }), { email: rawEmail });
   const refuse = (message: string) => new AppError("INVALID_INPUT", { email: message });
-  return getDb().transaction(async (tx) => {
-    const row = await locked(tx, id);
-    await tx.insert(user).values({ id: crypto.randomUUID(), email, name: "", emailVerified: true })
-      .onConflictDoNothing({ target: user.email });
-    const [person] = await tx.select().from(user).where(eq(user.email, email)).for("update");
-    if (person.id === row.userId) return { email };
-    const [other] = await tx.select({ name: therapist.name }).from(therapist)
-      .where(and(eq(therapist.userId, person.id), ne(therapist.id, id)));
-    if (other) throw refuse(`This email is already the login of ${other.name}.`);
-    if (person.role === "patient") {
-      const [own] = await tx.select({ id: booking.id }).from(booking).where(eq(booking.patientId, person.id)).limit(1);
-      if (own) throw refuse("This email has bookings as a patient. Use another email, such as a work email.");
-    }
-    if (row.userId) {
-      await tx.update(therapist).set({ userId: null }).where(eq(therapist.id, id));
-      await endLogin(tx, row.userId);
-    }
-    // An admin who is also a therapist keeps the admin login, and gets both areas.
-    if (person.role !== "coordinator") {
-      await tx.update(user).set({ role: "clinician", updatedAt: sql`now()` }).where(eq(user.id, person.id));
-    }
-    await tx.update(therapist).set({ userId: person.id }).where(eq(therapist.id, id));
-    await record(tx, id, actorId, "login_set");
-    return { email };
-  });
+  const row = await locked(tx, id);
+  await tx.insert(user).values({ id: crypto.randomUUID(), email, name: "", emailVerified: true })
+    .onConflictDoNothing({ target: user.email });
+  const [person] = await tx.select().from(user).where(eq(user.email, email)).for("update");
+  if (person.id === row.userId) return { email };
+  const [other] = await tx.select({ name: therapist.name }).from(therapist)
+    .where(and(eq(therapist.userId, person.id), ne(therapist.id, id)));
+  if (other) throw refuse(`This email is already the login of ${other.name}.`);
+  if (person.role === "patient") {
+    const [own] = await tx.select({ id: booking.id }).from(booking).where(eq(booking.patientId, person.id)).limit(1);
+    if (own) throw refuse("This email has bookings as a patient. Use another email, such as a work email.");
+  }
+  if (row.userId) {
+    await tx.update(therapist).set({ userId: null }).where(eq(therapist.id, id));
+    await endLogin(tx, row.userId);
+  }
+  // An admin who is also a therapist keeps the admin login, and gets both areas.
+  if (person.role !== "coordinator") {
+    await tx.update(user).set({ role: "clinician", updatedAt: sql`now()` }).where(eq(user.id, person.id));
+  }
+  await tx.update(therapist).set({ userId: person.id }).where(eq(therapist.id, id));
+  await record(tx, id, actorId, "login_set");
+  return { email };
+}
+
+export async function setTherapistLogin(actorId: string, id: string, rawEmail: string) {
+  return getDb().transaction((tx) => linkLogin(tx, actorId, id, rawEmail));
 }
 
 export async function removeTherapistLogin(actorId: string, id: string) {

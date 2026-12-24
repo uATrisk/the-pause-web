@@ -62,7 +62,7 @@ export default async function FeesPage() {
       <main id="main-content" className="site-page">
         <section className="sp-intro sp-intro-fees sp-scene">
           <div className="wrap">
-            <h1>Clear fees, before you book</h1>
+            <h1>The fee first, then the talking</h1>
             <p className="sp-intro-lead">See what a session costs before you choose a time.</p>
           </div>
           <Scene name="poppies" first />
@@ -148,7 +148,7 @@ export default async function FeesPage() {
 
         <section className="sp-closing">
           <div className="wrap sp-closing-inner">
-            <p>Questions about fees before you book?</p>
+            <p>Something about the fees on your mind?</p>
             <ContactButton className="solid">
               <svg aria-hidden="true">
                 <use href="#chat" />

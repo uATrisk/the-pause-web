@@ -32,6 +32,11 @@ export function formatTime(iso: string): string {
     .replace(/\b(am|pm)\b/gi, (m) => m.toLowerCase());
 }
 
+/** 19:15 as 7:15 pm. */
+export function formatClock(time: string): string {
+  return formatTime(`2026-01-01T${time}:00+05:30`);
+}
+
 export function formatDateTime(iso: string): string {
   return `${formatDate(iso)}, ${formatTime(iso)}`;
 }

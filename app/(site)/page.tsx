@@ -37,8 +37,7 @@ export default function HomePage() {
                   <FeelHeardWriting />
                 </h1>
                 <p>
-                  Personalised therapy and psychological care for whatever’s on
-                  your mind.
+                  Therapy for the loud thoughts, the quiet ones, and the ones you haven’t told anyone yet.
                 </p>
                 <div className="actions">
                   <BookButton className="solid">
@@ -116,8 +115,7 @@ export default function HomePage() {
                 <br /> your mind?
               </h2>
               <p>
-                Choose a topic to see how you might put what you’re feeling into
-                words.
+                Pick the one that sounds like you. We’ve written a first line to help you begin.
               </p>
               <img
                 className="conversation"
@@ -140,8 +138,7 @@ export default function HomePage() {
                 </summary>
                 <div className="inside">
                   <blockquote>
-                    “Even when I’m trying to rest, my mind is making a list of
-                    everything that could go wrong.”
+                    “I lie down to rest, and my mind calls a meeting.”
                   </blockquote>
                   <p>
                     You might start with the last time you felt that pressure
@@ -161,8 +158,7 @@ export default function HomePage() {
                 </summary>
                 <div className="inside">
                   <blockquote>
-                    “Even the things I look forward to have started to feel like
-                    work.”
+                    “Even the things I love have started to feel like homework.”
                   </blockquote>
                   <p>
                     You can talk about changes you’ve noticed in your energy,
@@ -182,8 +178,7 @@ export default function HomePage() {
                 </summary>
                 <div className="inside">
                   <blockquote>
-                    “We keep having the same argument and I want to understand
-                    why.”
+                    “We’ve had this argument so often, we both know our lines.”
                   </blockquote>
                   <p>
                     Think of one conversation that felt difficult. What did you
@@ -203,8 +198,7 @@ export default function HomePage() {
                 </summary>
                 <div className="inside">
                   <blockquote>
-                    “I wanted this change, but I’m finding it harder than I
-                    expected.”
+                    “I got the change I wanted. So why do I miss how things were?”
                   </blockquote>
                   <p>
                     A move, a loss or a new responsibility can change how you

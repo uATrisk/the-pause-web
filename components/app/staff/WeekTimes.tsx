@@ -1,72 +1,75 @@
 import type { CoordinatorSlotDto } from "@/lib/contracts";
-import { addDays, indiaDate, longDay, shortDay } from "@/lib/dates";
+import { addDays, dayMonth, indiaDate, longDay, weekday } from "@/lib/dates";
 import { formatTime } from "@/lib/format";
 import { PendingLink } from "../PendingLink";
 import { PLACE } from "../words";
 
-const tile = "flex min-h-14 w-full flex-col justify-center rounded-xl px-3 py-1.5 text-left leading-tight";
+const DAYS = 7;
+const chip = "relative inline-flex min-h-11 max-w-full items-center gap-x-2.5 rounded-xl px-3.5 py-1.5 text-left leading-snug";
 const PLACES = { clinic: "Clinic", online: "Online" };
 
-/** Small tiles in days: white is open, blue is booked. Seven columns on a laptop. */
-export function WeekTimes({ name, week, today, now, sessions, slots, onChange, onAdd }: {
+/** Seven days, one row each. White is free, blue is booked and says by whom. */
+export function WeekTimes({ name, from, today, now, everyDay, sessions, slots, onChange }: {
   /** Read out with each time, when more than one therapist is on the page. */
   name: string;
-  week: string;
+  from: string;
   today: string;
   now: string;
+  /** Also the days without times. */
+  everyDay: boolean;
   /** Where a booked session opens. */
   sessions: string;
   slots: CoordinatorSlotDto[];
   onChange: (slot: CoordinatorSlotDto) => void;
-  onAdd?: (day: string) => void;
 }) {
-  const days = Array.from({ length: 7 }, (_, i) => addDays(week, i))
-    .map((day) => ({ day, list: slots.filter((s) => indiaDate(s.startsAt) === day) }));
-  const canAdd = (day: string) => onAdd !== undefined && day >= today;
-  if (days.every(({ day, list }) => list.length === 0 && !canAdd(day))) {
-    return <p className="px-3 py-4 text-muted-foreground">No times this week.</p>;
-  }
+  if (slots.length === 0) return <p className="rounded-2xl border border-[#7d8fa0] bg-white px-4 py-4 text-muted-foreground sm:px-5">No times in these 7 days</p>;
+  // Said once when it is the same for all, and on each time otherwise.
+  const mixed = new Set(slots.map((s) => s.format)).size > 1;
+  const days = Array.from({ length: DAYS }, (_, i) => addDays(from, i))
+    .map((day) => ({ day, list: slots.filter((s) => indiaDate(s.startsAt) === day) }))
+    .filter(({ list }) => everyDay || list.length > 0);
   return (
-    <ul className="mt-3 grid gap-x-3 gap-y-5 lg:grid-cols-7">
-      {days.map(({ day, list }) => (
-        <li key={day} className={list.length === 0 && !canAdd(day) ? "max-lg:hidden" : ""}>
-          <h3 className={`font-sans text-sm font-bold ${day === today ? "text-accent" : ""}`}>{shortDay(day)}{day === today && ", today"}</h3>
-          <ul className="mt-1.5 grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2 lg:grid-cols-1">
-            {list.map((s) => {
-              // Read out in full, with the words on the tile inside it.
-              const before = <span className="sr-only">{longDay(day)}, </span>;
-              const after = <span className="sr-only">, {[s.session && PLACE[s.format].toLowerCase(), name].filter(Boolean).join(", ")}</span>;
-              return (
-                <li key={s.id} className="min-w-0">
-                  {s.session ? (
-                    <PendingLink href={`${sessions}${s.session.bookingId}`} className={`${tile} relative bg-[#cfe3f4] transition-colors duration-200 hover:bg-[#bcd8ef]`}>
-                      {before}<strong>{formatTime(s.startsAt)}</strong>
-                      <span className="line-clamp-2 max-w-full text-sm leading-snug break-words">{s.session.patientName}</span>{after}
-                    </PendingLink>
-                  ) : s.booked || s.startsAt <= now ? (
-                    <span className={`${tile} ${s.booked ? "bg-[#cfe3f4]" : "bg-[#e8ecf0] text-muted-foreground"}`}>
-                      <strong>{formatTime(s.startsAt)}</strong>
-                      <span className="text-sm">{s.booked ? "Paying now" : "Not booked"}</span>
-                    </span>
-                  ) : (
-                    <button type="button" onClick={() => onChange(s)} className={`${tile} cursor-pointer border border-[#7d8fa0] bg-white transition-colors duration-200 hover:bg-[#f3f8fc]`}>
-                      <span className="sr-only">Change </span>{before}<strong>{formatTime(s.startsAt)}</strong>
-                      <span className="text-sm text-muted-foreground">{PLACES[s.format]}</span>{name && after}
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-            {canAdd(day) && (
-              <li>
-                <button type="button" onClick={() => onAdd!(day)} className={`${tile} cursor-pointer items-center border border-dashed border-[#7d8fa0] font-bold transition-colors duration-200 hover:bg-secondary`}>
-                  <span><span aria-hidden="true">+ </span>Add<span className="sr-only"> a time on {longDay(day)}</span></span>
-                </button>
-              </li>
+    <>
+      <ul className="divide-y rounded-2xl border border-[#7d8fa0] bg-white">
+        {days.map(({ day, list }) => (
+          <li key={day} className="grid gap-x-6 gap-y-2 px-4 py-3 sm:grid-cols-[10rem_1fr] sm:px-5">
+            <h3 className="flex items-baseline gap-2 font-sans whitespace-nowrap text-base tracking-normal sm:min-h-11 sm:items-center">
+              <strong className={day === today ? "text-accent" : ""}>{day === today ? "Today" : weekday(day)}</strong>
+              <span className="text-muted-foreground">{dayMonth(day)}</span>
+            </h3>
+            {list.length === 0 ? <p className="flex items-center text-muted-foreground">No times</p> : (
+              <ul className="flex min-w-0 flex-wrap gap-2">
+                {list.map((s) => {
+                  // Read out in full, with the words that can be seen inside it.
+                  const before = <span className="sr-only">{longDay(day)}, </span>;
+                  const time = <strong className="shrink-0">{formatTime(s.startsAt)}</strong>;
+                  const place = <span className={mixed ? "shrink-0 text-muted-foreground" : "sr-only"}>{PLACES[s.format]}</span>;
+                  return (
+                    <li key={s.id} className="max-w-full min-w-0">
+                      {s.session ? (
+                        <PendingLink href={`${sessions}${s.session.bookingId}`} className={`${chip} bg-[#cfe3f4] transition-colors duration-200 hover:bg-[#bcd8ef]`}>
+                          {before}{time} <span className="min-w-0 break-words">{s.session.patientName}</span>
+                          <span className="sr-only">, {[PLACE[s.format].toLowerCase(), name].filter(Boolean).join(", ")}</span>
+                        </PendingLink>
+                      ) : s.booked ? (
+                        <span className={`${chip} bg-[#cfe3f4]`}>{time} Paying now</span>
+                      ) : s.startsAt <= now ? (
+                        <span className={`${chip} px-1 text-muted-foreground`}>{time} Not booked</span>
+                      ) : (
+                        <button type="button" onClick={() => onChange(s)} className={`${chip} cursor-pointer border border-[#7d8fa0] transition-colors duration-200 hover:bg-[#f3f8fc]`}>
+                          <span className="sr-only">Change </span>{before}{time} {place}
+                          {name && <span className="sr-only">, {name}</span>}
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
             )}
-          </ul>
-        </li>
-      ))}
-    </ul>
+          </li>
+        ))}
+      </ul>
+      {!mixed && <p className="mt-2.5 px-1 text-sm text-muted-foreground">All {PLACE[slots[0].format].toLowerCase()}</p>}
+    </>
   );
 }

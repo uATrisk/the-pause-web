@@ -118,7 +118,7 @@ export const siteContent: SiteContent = {
       slug: "adult-therapy",
       name: "Adult therapy",
       description:
-        "Talk about stress, low mood, relationships or a change in your life. You don’t need to have it worked out before you come.",
+        "Stress, low mood, a relationship, a change you didn’t ask for. You don’t have to untangle it before you come.",
       place: SESSION_PLACE,
       sessionMinutes: unconfirmed,
       feePaise: unconfirmed,
@@ -138,7 +138,7 @@ export const siteContent: SiteContent = {
       slug: "work-stress",
       name: "Work stress",
       description:
-        "For when work follows you home. Talk about pressure, burnout, conflict or finding it hard to switch off.",
+        "The laptop is shut, but your mind is still at work. Talk about pressure, burnout, conflict or finding it hard to switch off.",
       place: SESSION_PLACE,
       sessionMinutes: unconfirmed,
       feePaise: unconfirmed,
