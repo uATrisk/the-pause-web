@@ -4,7 +4,7 @@
  */
 import { eq } from "drizzle-orm";
 import { slot, therapist, therapistTopic, topic, user } from "../db/schema";
-import { GAP_MINUTES } from "../lib/policy";
+import { GAP_MINUTES, SLOT_WINDOW_DAYS } from "../lib/policy";
 import { connect } from "./connect";
 
 const TOPICS = [
@@ -23,7 +23,8 @@ const PEOPLE = [
     topics: ["worry", "low-mood", "sleep", "not-sure"], login: null },
 ];
 
-const DAYS = 14;
+// As far ahead as patients can book.
+const DAYS = SLOT_WINDOW_DAYS;
 const EVENING = ["18:30", "19:45", "21:00"];
 
 async function main() {
@@ -62,9 +63,10 @@ async function main() {
       isDemo: true,
       published: true,
       displayOrder: i,
-      userId: login ? await account(login, "clinician") : null,
     };
-    const [t] = await db.insert(therapist).values(values)
+    // Only for a new profile. Running this again keeps a login that was linked with staff:add.
+    const userId = login ? await account(login, "clinician") : null;
+    const [t] = await db.insert(therapist).values({ ...values, userId })
       .onConflictDoUpdate({ target: therapist.slug, set: values }).returning();
     await db.insert(therapistTopic)
       .values(topics.filter((x) => slugs.includes(x.slug)).map((x) => ({ therapistId: t.id, topicId: x.id })))

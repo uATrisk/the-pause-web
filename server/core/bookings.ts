@@ -150,6 +150,13 @@ export async function startBooking(
     throw error;
   }
 
+  return checkoutFor(held, { name: data.fullName, email: patient.email, contact: data.phone });
+}
+
+async function checkoutFor(
+  held: { booking: typeof booking.$inferSelect; payment: typeof payment.$inferSelect },
+  prefill: CheckoutDto["prefill"],
+): Promise<CheckoutDto> {
   // The order is made outside the transaction, so a slow answer never holds locks.
   const orderId = await ensureOrder(held.payment);
   const config = paymentConfig();
@@ -162,8 +169,20 @@ export async function startBooking(
     amountPaise: held.payment.amountPaise,
     currency: "INR",
     holdExpiresAt: held.booking.holdExpiresAt!.toISOString(),
-    prefill: { name: data.fullName, email: patient.email, contact: data.phone },
+    prefill,
   };
+}
+
+/** The payment for a time this patient still holds, for when they closed the booking page. */
+export async function resumePayment(patient: { id: string; email: string }, bookingId: string): Promise<CheckoutDto> {
+  const [row] = await getDb().select({ booking, payment, profile: patientProfile }).from(booking)
+    .innerJoin(payment, eq(payment.bookingId, booking.id))
+    .innerJoin(patientProfile, eq(patientProfile.userId, booking.patientId))
+    .where(and(eq(booking.id, bookingId), eq(booking.patientId, patient.id)));
+  if (!row) throw new AppError("NOT_FOUND");
+  if (row.booking.status !== "held" || row.payment.status !== "created") throw new AppError("WRONG_STATE");
+  if (row.booking.holdExpiresAt! <= new Date()) throw new AppError("SLOT_TAKEN");
+  return checkoutFor(row, { name: row.profile.fullName, email: patient.email, contact: row.profile.phone });
 }
 
 /** Who is acting. Patients are tied to their own bookings and to the cut-offs. */
@@ -195,7 +214,7 @@ export async function cancelBooking(actor: Actor, bookingId: string, staffRefund
     await tx.insert(bookingEvent)
       .values({ bookingId: b.id, kind: "cancelled", actorId: actor.id, fromSlotId: b.slotId });
     if (b.status === "confirmed") {
-      await dropUnsentEmails(tx, b.id);
+      await dropUnsentEmails(tx, b.id, ["confirmed"]);
       await queueEmail(tx, b.id, "cancelled", "once");
     }
     return { amount: refund ? p.amountPaise : 0, orderId: p.orderId };
@@ -205,9 +224,9 @@ export async function cancelBooking(actor: Actor, bookingId: string, staffRefund
 }
 
 /** Old emails that have not gone out yet would now be wrong. */
-async function dropUnsentEmails(tx: Tx, bookingId: string) {
+async function dropUnsentEmails(tx: Tx, bookingId: string, also: "confirmed"[] = []) {
   await tx.delete(emailJob).where(and(eq(emailJob.bookingId, bookingId), sql`${emailJob.sentAt} is null`,
-    inArray(emailJob.kind, ["reminder", "link_ready", "rescheduled"])));
+    inArray(emailJob.kind, ["reminder", "link_ready", "rescheduled", ...also])));
 }
 
 export async function rescheduleBooking(actor: Actor, bookingId: string, newSlotId: string) {
@@ -309,8 +328,10 @@ export async function setMeetingUrl(actorId: string, bookingId: string, url: str
       .where(and(eq(booking.meetingUrl, data.url), ne(booking.id, b.id))).limit(1);
     if (shared) throw new AppError("INVALID_INPUT", { url: "Another booking uses this link. Each session needs its own." });
     await tx.update(booking).set({ meetingUrl: data.url, updatedAt: sql`now()` }).where(eq(booking.id, b.id));
-    await tx.insert(bookingEvent).values({ bookingId: b.id, kind: "link_set", actorId });
-    await queueEmail(tx, b.id, "link_ready", s.id);
+    const [event] = await tx.insert(bookingEvent).values({ bookingId: b.id, kind: "link_set", actorId })
+      .returning({ id: bookingEvent.id });
+    // Moving clears the link, so a new time always gets its own email. Correcting a link does not send another.
+    if (!b.meetingUrl) await queueEmail(tx, b.id, "link_ready", event.id);
     return { saved: true as const };
   });
 }

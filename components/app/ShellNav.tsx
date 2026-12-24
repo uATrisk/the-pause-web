@@ -16,9 +16,9 @@ const LINKS: Record<UserRole, { href: string; label: string; under?: string }[]>
 
 export function ShellNav({ role }: { role: UserRole }) {
   const pathname = usePathname();
-  const wide = role === "coordinator";
+  const staff = role !== "patient";
   return (
-    <nav aria-label="Main" className={wide ? "order-2 -mx-2 w-full md:mx-0 md:w-auto" : "order-2"}>
+    <nav aria-label="Main" className={`order-2 -mx-2 md:mx-0 ${staff ? "w-full md:w-auto" : "max-md:-mt-1 max-md:mr-auto"}`}>
       <ul className="flex gap-1">
         {LINKS[role].map(({ href, label, under }) => {
           const current = pathname === href || (under !== undefined && pathname.startsWith(under));

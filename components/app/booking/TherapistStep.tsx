@@ -37,7 +37,7 @@ export function TherapistStep({ therapists, value, onNext, onOtherTopic }: {
           <div key={t.id}>
             <Choice name="therapist" checked={slug === t.slug} onChange={() => setSlug(t.slug)}>
               <span className="min-w-0">
-                <span className="block font-heading text-2xl">{t.name}</span>
+                <span className="block font-heading text-2xl tracking-[-0.04em]">{t.name}</span>
                 {t.isDemo && <span className="mt-1 inline-block rounded-full bg-[#fff0a5] px-3 py-0.5 text-sm font-bold">Test profile</span>}
                 <span className="mt-1 block">{t.qualifications}</span>
                 <span className="block text-muted-foreground">Speaks {t.languages.join(", ")}</span>
@@ -45,7 +45,7 @@ export function TherapistStep({ therapists, value, onNext, onOtherTopic }: {
               </span>
             </Choice>
             <details className="px-4">
-              <summary className="flex min-h-11 w-fit cursor-pointer items-center font-bold text-accent">
+              <summary className="flex min-h-11 w-fit cursor-pointer items-center font-bold underline decoration-1 underline-offset-4 hover:text-accent">
                 Read more<span className="sr-only"> about {t.name}</span>
               </summary>
               <div className="space-y-2 pb-3 leading-relaxed">
@@ -57,7 +57,7 @@ export function TherapistStep({ therapists, value, onNext, onOtherTopic }: {
           </div>
         ))}
       </fieldset>
-      <button className={`${primaryButton} mt-5 max-sm:w-full`} disabled={!slug}>Continue</button>
+      <div className="app-stay mt-3 sm:mt-5"><button className={`${primaryButton} max-sm:w-full`} disabled={!slug}>Continue</button></div>
     </form>
   );
 }

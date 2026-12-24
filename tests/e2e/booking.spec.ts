@@ -271,6 +271,95 @@ test("a patient joins an online session", async ({ page, world, context, baseURL
   expect((await world.bookingRow(b.id)).patientCity).toBe("Mumbai");
 });
 
+test("an online session on a phone, from booking to the end", async ({ page, world, context, browser, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await world.slot(at(3, "20:15"), "online");
+  await world.slot(at(4, "18:00"), "online");
+  await world.slot(at(4, "19:30"), "clinic");
+  const patient = await newPatient(world, context, baseURL!);
+  page.on("dialog", (d) => void d.accept());
+
+  // The patient books and pays.
+  await toPay(page, world, "Online", "8:15 pm");
+  await page.getByRole("button", { name: "Pay ₹101" }).click();
+  await expect(page.getByRole("heading", { name: "Your session is confirmed" })).toBeVisible();
+  const [b] = await world.db.select().from(booking).where(eq(booking.patientId, patient));
+
+  // The coordinator adds the private link from the to-do list.
+  const staff = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
+  await world.logIn(staff, world.coordinator, baseURL!);
+  const desk = await staff.newPage();
+  const link = (name: string) => `${baseURL}/fees?meeting=${world.tag}-${name}`.replace("http://", "https://");
+  const addLink = async (name: string) => {
+    await desk.goto(`/coordinator/bookings/${b.id}`);
+    await desk.getByRole("textbox", { name: "Link" }).fill(link(name));
+    await desk.getByRole("button", { name: "Save link" }).click();
+    await expect(desk.getByRole("button", { name: "Change link" })).toBeVisible();
+  };
+  await desk.goto("/coordinator");
+  await expect(desk.getByRole("region", { name: /Needs action/ }).getByRole("listitem").filter({ hasText: NAME })).toContainText("Add the session link");
+  await addLink("first");
+
+  // The patient moves it. Only online times are offered, and the old link is gone.
+  await page.goto(`/account/bookings/${b.id}`);
+  await page.getByRole("button", { name: "Change time" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("radio", { name: /^\w+, \d+ \w+$/ }).last().check({ force: true });
+  await expect(dialog.getByRole("radio", { name: "7:30 pm" })).toHaveCount(0);
+  await dialog.getByRole("radio", { name: "6:00 pm" }).check({ force: true });
+  await dialog.getByRole("button", { name: "Change time" }).click();
+  await expect(page.getByText("Your session is now on")).toBeVisible();
+  expect((await world.bookingRow(b.id)).meetingUrl).toBeNull();
+  await addLink("second");
+
+  // The session is about to start: the patient and the therapist open the same link.
+  await world.moveSlot((await world.bookingRow(b.id)).slotId, inMinutes(5));
+  await page.goto("/account");
+  await page.getByRole("link", { name: "Join session" }).click();
+  await page.getByLabel("Which city are you in today?").fill("Pune");
+  await page.getByRole("checkbox").check();
+  const opened = page.waitForRequest((r) => r.url() === link("second"));
+  await page.getByRole("button", { name: "Join session" }).click();
+  await opened;
+  const room = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
+  await world.logIn(room, world.clinician, baseURL!);
+  const doctor = await room.newPage();
+  await doctor.goto(`/clinician/sessions/${b.id}`);
+  await expect(doctor.getByRole("link", { name: "Open session link" })).toHaveAttribute("href", link("second"));
+
+  // It is over: the therapist records it, and nobody can join any more.
+  await world.moveSlot((await world.bookingRow(b.id)).slotId, inMinutes(-55));
+  await doctor.reload();
+  await doctor.getByRole("button", { name: "Completed" }).click();
+  await expect(doctor.getByText("Saved as Completed.")).toBeVisible();
+  await page.goto(`/account/bookings/${b.id}`);
+  await expect(page.getByRole("main").getByText("Completed")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Join session" })).toHaveCount(0);
+  await staff.close();
+  await room.close();
+});
+
+test("a patient who closed the booking page can still pay for the time they hold", async ({ page, world, context, baseURL }) => {
+  await world.slot(at(3, "19:00"), "clinic");
+  const patient = await newPatient(world, context, baseURL!);
+  await toPay(page, world, "At the clinic", "7:00 pm");
+  page.once("dialog", (d) => void d.dismiss());
+  await page.getByRole("button", { name: "Pay ₹111" }).click();
+  await expect(page.getByText("The payment window was closed")).toBeVisible();
+
+  await page.goto("/account");
+  await expect(page.getByText("Waiting for payment")).toBeVisible();
+  await page.getByRole("link", { name: "Finish paying" }).click();
+  await expect(page.getByText("We are keeping this time until")).toBeVisible();
+  page.once("dialog", (d) => void d.dismiss());
+  await page.getByRole("button", { name: "Pay ₹111" }).click();
+  await expect(page.getByText("The payment window was closed")).toBeVisible();
+  page.once("dialog", (d) => void d.accept());
+  await page.getByRole("button", { name: "Pay ₹111" }).click();
+  await expect(page.getByRole("heading", { name: "Your session is confirmed" })).toBeVisible();
+  expect(await world.db.select().from(booking).where(eq(booking.patientId, patient))).toMatchObject([{ status: "confirmed" }]);
+});
+
 test("login sends each person to the right place and ignores outside addresses", async ({ page, world, context }) => {
   const visit = async (address: string, name: string) => {
     await page.goto(address);

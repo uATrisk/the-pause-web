@@ -64,7 +64,7 @@ export function TimeStep({ therapist, onlineEnabled, version, value, own, onNext
           <p role="status" className="mt-6 min-h-6">
             {slot && <>You chose <strong>{formatDateTime(slot.startsAt)}</strong>, {PLACE[slot.format].toLowerCase()}.</>}
           </p>
-          <button className={`${primaryButton} mt-4 max-sm:w-full`} disabled={!slot}>Continue</button>
+          <div className="app-stay mt-2 sm:mt-4"><button className={`${primaryButton} max-sm:w-full`} disabled={!slot}>Continue</button></div>
         </>
       )}
     </form>

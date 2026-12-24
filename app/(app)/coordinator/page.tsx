@@ -3,8 +3,9 @@ import { Empty } from "@/components/app/Empty";
 import { PageHeading } from "@/components/app/PageHeading";
 import { BookingList } from "@/components/app/staff/BookingList";
 import { DayPicker } from "@/components/app/staff/DayPicker";
-import { onDay, openableDays, toDos } from "@/components/app/staff/range";
+import { nearbyDays, onDay, toDos } from "@/components/app/staff/range";
 import { ToDoList } from "@/components/app/staff/ToDoList";
+import { wide } from "@/components/app/styles";
 import { isDate, longDay } from "@/lib/dates";
 import { getCoordinatorBookings, requireRole } from "@/server/queries";
 
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: "Today — The Pause" };
 export default async function TodayPage({ searchParams }: PageProps<"/coordinator">) {
   await requireRole("coordinator");
   const { day: asked } = await searchParams;
-  const { today, from, to } = openableDays();
+  const { today, from, to } = nearbyDays();
   const day = isDate(asked) ? asked : today;
 
   const nearby = await getCoordinatorBookings({ from, to });
@@ -26,7 +27,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/coordinato
       <PageHeading wide sketch="calendar" title={day === today ? "Today" : longDay(day)}>
         {day === today ? longDay(day) : "India time"}
       </PageHeading>
-      <div className="mx-auto max-w-6xl px-5 py-6">
+      <div className={`${wide} pt-4 pb-12`}>
         <ToDoList items={toDos(nearby)} />
         <DayPicker
           path="/coordinator" param="day" value={day} step={1} today={today}
@@ -41,7 +42,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/coordinato
         </section>
         {dropped.length > 0 && (
           <details className="mt-6">
-            <summary className="flex min-h-11 w-fit cursor-pointer items-center font-bold text-accent">
+            <summary className="flex min-h-11 w-fit cursor-pointer items-center font-bold underline decoration-1 underline-offset-4 hover:text-accent">
               Cancelled or not paid ({dropped.length})
             </summary>
             <BookingList bookings={dropped} />

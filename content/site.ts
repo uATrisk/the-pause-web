@@ -66,12 +66,21 @@ export interface SiteContent {
 export const CLINIC_PHONE_DISPLAY = "+91 95603 33537";
 export const CLINIC_PHONE_HREF = "tel:+919560333537";
 export const CLINIC_WHATSAPP_NUMBER = "919560333537";
-export const CLINIC_STREET_ADDRESS =
-  "Flat no. 26, Rehayashi Apartment, Pocket 7, Sector 12 Dwarka, New Delhi, Delhi 110078";
+const street = "Flat no. 26, Rehayashi Apartment, Pocket 7, Sector 12 Dwarka";
+export const CLINIC_STREET_ADDRESS = `${street}, New Delhi, Delhi 110078`;
+export const CLINIC_ADDRESS_PARTS = {
+  street,
+  city: "New Delhi",
+  state: "Delhi",
+  postcode: "110078",
+  full: CLINIC_STREET_ADDRESS,
+};
 export const CLINIC_MAPS_HREF = "https://maps.app.goo.gl/BBUp2wv6ypBtrQiw9";
 
 // Read here directly, because scripts/check-content.mjs loads this file on its own.
-const SESSION_PLACE = process.env.NEXT_PUBLIC_ONLINE_OPEN === "true"
+export const ONLINE_OPEN = process.env.NEXT_PUBLIC_ONLINE_OPEN === "true";
+
+const SESSION_PLACE = ONLINE_OPEN
   ? "At our clinic in Dwarka or online"
   : "At our clinic in Dwarka, Delhi";
 
@@ -101,7 +110,7 @@ export const siteContent: SiteContent = {
         src: "/home/mind.webp",
         srcSet:
           "/home/mind-480.webp 480w, /home/mind-640.webp 640w, /home/mind.webp 790w",
-        sizes: "(max-width: 760px) 78vw, 340px",
+        sizes: "(max-width: 760px) 52vw, 340px",
         width: 790,
         height: 987,
         alt: "Orange flowers growing from a cobalt blue silhouette",

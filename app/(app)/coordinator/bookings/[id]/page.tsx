@@ -5,27 +5,27 @@ import { PageHeading } from "@/components/app/PageHeading";
 import { PendingLink } from "@/components/app/PendingLink";
 import { BookingActions } from "@/components/app/staff/BookingActions";
 import { paymentText } from "@/components/app/staff/BookingList";
-import { openableDays } from "@/components/app/staff/range";
+import { MAX_DAYS } from "@/components/app/staff/range";
 import { StatusTag } from "@/components/app/StatusTag";
-import { textLink } from "@/components/app/styles";
+import { tapLink, textLink, wide } from "@/components/app/styles";
 import { PLACE } from "@/components/app/words";
-import { indiaDate } from "@/lib/dates";
+import { addDays, indiaDate, indiaToday } from "@/lib/dates";
 import { formatDate, formatTime } from "@/lib/format";
-import { getCoordinatorBookings, getCoordinatorSlots, requireRole } from "@/server/queries";
+import { getCoordinatorBooking, getCoordinatorSlots, requireRole } from "@/server/queries";
 
 export const metadata: Metadata = { title: "Booking details — The Pause" };
 
 export default async function BookingPage({ params }: PageProps<"/coordinator/bookings/[id]">) {
   await requireRole("coordinator");
   const { id } = await params;
-  const { today, from, to } = openableDays();
-  const booking = (await getCoordinatorBookings({ from, to })).find((b) => b.id === id);
+  const booking = await getCoordinatorBooking(id);
   if (!booking) notFound();
 
   const now = new Date().toISOString();
+  const today = indiaToday();
   const openSlots =
     booking.status === "confirmed"
-      ? (await getCoordinatorSlots({ from: today, to })).filter(
+      ? (await getCoordinatorSlots({ from: today, to: addDays(today, MAX_DAYS - 1) })).filter(
           (s) => !s.booked && s.startsAt > now && s.therapistId === booking.therapistId && s.format === booking.format
         )
       : [];
@@ -37,11 +37,11 @@ export default async function BookingPage({ params }: PageProps<"/coordinator/bo
           {booking.reference} <StatusTag status={booking.status} short />
         </span>
       </PageHeading>
-      <div className="mx-auto max-w-6xl px-5 py-6">
-        <PendingLink href={`/coordinator?day=${indiaDate(booking.startsAt)}`} className={`${textLink} relative inline-flex min-h-11 items-center`}>
+      <div className={`${wide} pt-1 pb-12`}>
+        <PendingLink href={`/coordinator?day=${indiaDate(booking.startsAt)}`} className={tapLink}>
           See this day
         </PendingLink>
-        <div className="mt-3 grid gap-10 lg:grid-cols-2 lg:gap-16">
+        <div className="mt-2 grid gap-10 lg:grid-cols-2 lg:gap-16">
           <div className="space-y-8">
             <section>
               <h2 className="mb-3 text-2xl">Session</h2>
@@ -50,7 +50,7 @@ export default async function BookingPage({ params }: PageProps<"/coordinator/bo
                   ["Date", formatDate(booking.startsAt)],
                   ["Time", `${formatTime(booking.startsAt)} to ${formatTime(booking.endsAt)}`],
                   ["Therapist", booking.therapistName],
-                  ["Place", PLACE[booking.format]],
+                  ["Where", PLACE[booking.format]],
                   ["Payment", paymentText(booking)],
                   ["Private questions", booking.intakeSubmitted ? "Answered" : "Not answered"],
                 ]}

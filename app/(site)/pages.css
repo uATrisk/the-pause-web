@@ -16,6 +16,12 @@
 .sp-tbc{display:inline-flex;align-items:center;padding:.24em .7em;border-radius:99px;border:1px dashed #10294980;background:#e1ebf2;color:#102949;font-size:.9rem;font-weight:700;line-height:1.3;letter-spacing:0;white-space:nowrap}
 .sp-band-yellow .sp-tbc{background:#fffaf0;border-color:#10294999}
 
+/* Page not found */
+.sp-intro.sp-lost{padding-bottom:clamp(72px,9vw,140px)}
+.sp-lost .stamp{--colour:#87dbaf;--tilt:-4deg;width:4.25em;margin-bottom:1.75rem}
+.sp-lost-actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:2rem}
+@media(max-width:760px){.sp-lost-actions>*{width:100%;min-height:52px}}
+
 /* /services */
 .sp-services-list{padding-block:clamp(24px,3vw,48px) clamp(56px,6.5vw,112px)}
 .sp-service-row{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(36px,6vw,96px);align-items:center;padding-block:clamp(44px,5.5vw,88px)}
@@ -176,7 +182,7 @@
   .sp-team-summary{grid-area:summary;margin:4px 0 0;grid-template-columns:1fr;gap:0;border-top:1px solid var(--line)}
   .sp-team-summary > div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
   .sp-team-summary > div:last-child{border-bottom:0}
-  .sp-team-summary dt{margin-bottom:0;font-size:1rem}
+  .sp-team-summary dt{margin-bottom:0;font-size:1rem;color:var(--ink)}
   .sp-team-summary dd{text-align:right}
   .sp-team-details{grid-area:details;margin-top:0;border-top:1px solid var(--line);padding-top:4px}
   .sp-team-details summary{width:100%;justify-content:space-between;padding:10px 0}

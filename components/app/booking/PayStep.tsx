@@ -21,7 +21,7 @@ export function PayStep({ therapist, slot, topic, holdExpiresAt, pending, paymen
           ["Therapist", therapist.name],
           ["Date", formatDate(slot.startsAt)],
           ["Time", `${formatTime(slot.startsAt)} to ${formatTime(slot.endsAt)}, India time`],
-          ["Place", PLACE[slot.format]],
+          ["Where", PLACE[slot.format]],
           ["You chose", topic],
           ["Fee", formatFee(slot.feePaise)],
         ]}

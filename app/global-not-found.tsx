@@ -1,21 +1,59 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { defaultRobots } from "@/lib/env";
+import { ContactButton } from "@/components/site/ContactButton";
+import { SiteFooter } from "@/components/site/SiteFooter";
+import { SiteHeader } from "@/components/site/SiteHeader";
+import { SiteModalProvider } from "@/components/site/SiteModalProvider";
+import { SiteSymbols } from "@/components/site/SiteSymbols";
+import "./(site)/site.css";
+import "./(site)/pages.css";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#c5d9e8",
+};
 
 export const metadata: Metadata = {
   title: "Page not found — The Pause",
-  robots: defaultRobots,
+  robots: { index: false, follow: false },
 };
 
 export default function GlobalNotFound() {
   return (
     <html lang="en">
       <body>
-        <main>
-          <h1>Page not found</h1>
-          <p>The page you are looking for does not exist.</p>
-          <Link href="/">Return to The Pause</Link>
-        </main>
+        <SiteModalProvider>
+          <SiteSymbols />
+          <a className="skip" href="#main-content">
+            Skip to main content
+          </a>
+          <SiteHeader className="site-page-header" />
+          <main id="main-content" className="site-page">
+            <section className="sp-intro sp-lost">
+              <div className="wrap">
+                <span className="stamp">
+                  <svg aria-hidden="true" viewBox="0 0 100 100">
+                    <use href="#boat" />
+                  </svg>
+                </span>
+                <h1>Page not found</h1>
+                <p className="sp-intro-lead">
+                  This page has moved or never existed. You can start again from
+                  the homepage, or ask the clinic.
+                </p>
+                <div className="sp-lost-actions">
+                  <Link className="solid" href="/">
+                    Go to the homepage
+                  </Link>
+                  <ContactButton className="outline">Get in touch</ContactButton>
+                </div>
+              </div>
+            </section>
+          </main>
+          <SiteFooter />
+        </SiteModalProvider>
       </body>
     </html>
   );

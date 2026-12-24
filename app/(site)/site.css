@@ -40,7 +40,7 @@ nav a:hover:after,nav a:focus-visible:after{transform:scaleX(1)}
 .contact,.solid,.minute,.outline,.rest button{justify-content:center;gap:.65em;min-height:48px;padding:.75em 1.45em;border-radius:99px;white-space:nowrap;font-size:1rem;line-height:1.25;font-weight:700;letter-spacing:-.012em}
 .contact,.outline,.rest button{border:1px solid currentColor}
 .contact{min-height:46px;font-size:.96rem}
-.contact:hover,.outline:hover,.rest button:hover{background:var(--ink);color:white;border-color:var(--ink);transform:translateY(-2px)}
+@media(hover:hover){.contact:hover,.outline:hover,.rest button:hover{background:var(--ink);color:white;border-color:var(--ink);transform:translateY(-2px)}}
 #menu{display:none}
 @keyframes arrive{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:none}}
 .foot-controls{position:absolute;bottom:clamp(26px,5.1vh,65px);left:0;right:0;color:white;z-index:2}
@@ -120,7 +120,7 @@ footer{padding-block:clamp(48px,5.4vw,102px);background:var(--ink);color:var(--p
 footer .wrap{gap:3rem}
 footer .wrap>div{margin-right:auto}
 footer p{margin-top:12px;opacity:.8}
-footer .contact:hover{background:var(--paper);color:var(--ink)}
+@media(hover:hover){footer .contact:hover{background:var(--paper);color:var(--ink)}}
 @keyframes modal-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes modal-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(4px)}}
 @keyframes backdrop-in{from{opacity:0}to{opacity:1}}
@@ -165,8 +165,8 @@ dialog small{display:block;font-size:.88rem;color:#56625b;margin-top:22px;letter
   footer .wrap>div{width:100%}
 }
 @media(max-width:760px){
-  :root{--side:6%}
-  .wrap{width:88%}
+  :root{--side:20px}
+  .wrap{width:calc(100% - 40px)}
   header{padding-top:max(18px,env(safe-area-inset-top))}
   header .contact{margin-left:auto;min-height:44px;padding-inline:1.12em;font-size:.94rem}
   header .contact svg{display:none}
@@ -268,7 +268,7 @@ body:not(.still) .hero{height:auto;min-height:0;background:var(--paper)}
 body:not(.still) :is(.land,.foot-controls),.still .wall{display:none}
 body:not(.still) header{padding-block:clamp(16px,1.5vw,30px)}
 header .contact,.solid{background:var(--ink);color:#fffefa;border:0}
-header .contact:hover,.solid:hover{background:#234d79;box-shadow:0 6px 18px #142b4d24;transform:translateY(-2px)}
+@media(hover:hover){header .contact:hover,.solid:hover{background:#234d79;box-shadow:0 6px 18px #142b4d24;transform:translateY(-2px)}}
 nav a[aria-current=page]:after{height:2px;transform:scaleX(1);background:#2256ac;bottom:-2px}
 nav a[aria-current=page]{color:#2256ac}
 .wall{background:#c5e0f6 url(/home/wall.webp) center center/cover;position:relative}
@@ -336,7 +336,6 @@ h1{font:400 clamp(3rem,6.98vw,116px)/.99 Fraunces,Georgia,serif;letter-spacing:-
 .minute{padding:0}
 .minute span{display:grid;place-items:center;width:2.15em;height:2.15em;border:1.35px solid;border-radius:100%;transition:background .18s ease,color .18s ease}
 .minute .mark{font-size:.84em}
-.minute:hover span{color:#fff;background:var(--ink);border-color:var(--ink)}
 .gallery{width:100%;aspect-ratio:1.28;position:relative;isolation:isolate;container-type:inline-size}
 .print{position:absolute;display:block;cursor:zoom-in;transform:rotate(var(--a));background:#fffaf0;box-shadow:0 1px 2px #3124153d,1px 5px 7px #2f424a2a,4px 16px 21px -7px #25456347;transition:transform .18s var(--ease),box-shadow .18s ease}
 .print img{display:block;width:100%;height:100%;object-fit:cover}
@@ -369,7 +368,8 @@ dialog:has(.art-view) .close{top:-16px;right:-10px;background:var(--paper);box-s
 }
 @media(max-width:760px){
  body:not(.still) header{padding-block:12px}
- .wall{background-position:64% 50%}
+ /* The part of the wall that phones show, at less than half the download. */
+ .wall{background-image:url(/home/wall-phone.webp);background-position:57% 50%}
  .wall-grid{display:flex;flex-direction:column;gap:44px;min-height:0;padding:46px 0 45px}
  .intro{text-align:center}
  h1{font-size:clamp(3.4rem,14.45vw,5.05rem)}
@@ -409,7 +409,7 @@ dialog:has(.art-view) .close,.close:hover,.skip:focus{
 footer,.solid,header .contact{background-color:var(--ink);background-image:var(--paper-dark);background-size:512px 512px}
 footer{color:#fffaf0}
 .minute span{position:relative}
-.minute:hover span{background:var(--ink);color:#fffefa;border-color:var(--ink)}
+@media(hover:hover){.minute:hover span{background:var(--ink);color:#fffefa;border-color:var(--ink)}}
 #support{background-color:#fff0a5;background-image:var(--paper-yellow);background-size:512px 512px;--line:#152c5061;position:relative}
 #support:before,#support:after{content:"";position:absolute;left:0;right:0;height:24px;pointer-events:none}
 #support:before{top:0;background:linear-gradient(180deg,#ffffff38,transparent)}
@@ -460,7 +460,7 @@ dialog .modal-location a.maps-link{width:auto;min-height:44px!important;margin-t
   .windows{width:96%;margin:auto;aspect-ratio:1.15}
   .windows figure:first-child{top:-1%}
   .windows figure+figure{top:5%}
-  #clinic{background-position:77% center}
+  #clinic{background-image:url(/home/wall-phone.webp);background-position:85% center}
   #clinic .wrap{gap:42px;padding-bottom:5.2rem}
   .topics summary{font-size:clamp(1.18rem,5.3vw,1.45rem)}
 }
@@ -480,3 +480,4 @@ footer nav.footer-links a:after{display:none}
 footer nav.footer-links a:hover,footer nav.footer-links a:focus-visible{text-decoration-color:#fffaf0}
 footer .footer-safety{margin-top:0;opacity:1;color:#fffaf0;font-size:.95rem;line-height:1.6;max-width:52em}
 footer .footer-safety a{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:760px){footer .footer-safety a[href^=tel]{display:inline;padding:.75em .25em;margin-inline:-.25em}}

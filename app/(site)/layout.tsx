@@ -4,6 +4,7 @@ import { SectionReveals } from "@/components/site/SectionReveals";
 import { SiteModalProvider } from "@/components/site/SiteModalProvider";
 import { SiteSymbols } from "@/components/site/SiteSymbols";
 import { defaultRobots } from "@/lib/env";
+import { SITE_URL } from "@/lib/seo";
 import "./site.css";
 import "./pages.css";
 
@@ -15,9 +16,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "The Pause — Mental Health & Psychological Care",
-  description:
-    "Find a place to talk at The Pause. Explore what’s on your mind, see the clinic, or get in touch to arrange a first session.",
+  metadataBase: new URL(SITE_URL),
   robots: defaultRobots,
 };
 

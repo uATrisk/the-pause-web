@@ -4,7 +4,7 @@ import { Details } from "@/components/app/Details";
 import { PageHeading } from "@/components/app/PageHeading";
 import { PendingLink } from "@/components/app/PendingLink";
 import { ClinicianOutcome } from "@/components/app/staff/ClinicianOutcome";
-import { primaryButton, textLink } from "@/components/app/styles";
+import { primaryButton, tapLink, textLink, wide } from "@/components/app/styles";
 import { PLACE } from "@/components/app/words";
 import { formatDate, formatDateTime, formatTime } from "@/lib/format";
 import { getClinicianSession, requireRole } from "@/server/queries";
@@ -28,9 +28,9 @@ export default async function SessionPage({ params }: PageProps<"/clinician/sess
   return (
     <>
       <PageHeading wide title={session.patientName}>{session.reference}</PageHeading>
-      <div className="mx-auto max-w-6xl px-5 py-6">
-        <PendingLink href="/clinician" className={`${textLink} relative inline-flex min-h-11 items-center`}>Back to my schedule</PendingLink>
-        <div className="mt-3 grid gap-10 lg:grid-cols-[2fr_3fr] lg:gap-16">
+      <div className={`${wide} pt-1 pb-12`}>
+        <PendingLink href="/clinician" className={tapLink}>Back to my schedule</PendingLink>
+        <div className="mt-2 grid gap-10 lg:grid-cols-[2fr_3fr] lg:gap-16">
           <div className="space-y-8">
             <section aria-labelledby="session">
               <h2 id="session" className="mb-3 text-2xl">Session</h2>
@@ -38,12 +38,12 @@ export default async function SessionPage({ params }: PageProps<"/clinician/sess
                 items={[
                   ["Date", formatDate(session.startsAt)],
                   ["Time", `${formatTime(session.startsAt)} to ${formatTime(session.endsAt)}`],
-                  ["Place", PLACE[session.format]],
+                  ["Where", PLACE[session.format]],
                   ["Topic", session.topicLabel],
                   ["Patient's city", session.patientCity],
                 ]}
               />
-              {session.format === "online" &&
+              {session.format === "online" && session.status === "confirmed" &&
                 (session.meetingUrl ? (
                   <a href={session.meetingUrl} target="_blank" rel="noopener noreferrer" className={`${primaryButton} mt-5`}>Open session link</a>
                 ) : (

@@ -20,7 +20,7 @@ export function LogoutButton() {
       type="button"
       onClick={logOut}
       disabled={state === "busy"}
-      className="min-h-11 cursor-pointer font-bold underline-offset-4 hover:underline disabled:opacity-60"
+      className="min-h-11 cursor-pointer font-bold hover:text-accent disabled:opacity-60"
     >
       {state === "failed" ? "Try logging out again" : state === "busy" ? "Logging out…" : "Log out"}
     </button>

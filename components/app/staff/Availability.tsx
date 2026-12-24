@@ -10,7 +10,7 @@ import { ActionError, type Failure } from "../ActionError";
 import { Dialog } from "../Dialog";
 import { Empty } from "../Empty";
 import { Notice } from "../Notice";
-import { dangerButton, field, label, outlineButton, primaryButton } from "../styles";
+import { bar, dangerButton, field, label, outlineButton, primaryButton } from "../styles";
 import { useAction } from "../useAction";
 import { AddTimes, type SlotTherapist } from "./AddTimes";
 
@@ -66,13 +66,13 @@ export function Availability({ week, today, now, therapists, onlineEnabled, slot
       </div>
       {message && <div className="mt-4"><Notice tone="success">{message}</Notice></div>}
 
-      <p className="mt-6 font-heading text-xl">{shortDay(week)} to {shortDay(days[6])}</p>
+      <p className="mt-6 font-heading text-xl tracking-[-0.04em]">{shortDay(week)} to {shortDay(days[6])}</p>
       {people.size === 0 && <Empty sketch="chair" title="No therapists yet">Therapists have to be added and published first.</Empty>}
       {[...people].filter(([id]) => !who || id === who).map(([id, name]) => {
         const own = slots.filter((s) => s.therapistId === id);
         return (
           <section key={id} aria-label={name} className="mt-6">
-            <h2 className="rounded-lg bg-secondary px-3 py-2 text-lg">{name}</h2>
+            <h2 className={bar}>{name}</h2>
             {own.length === 0 ? (
               <p className="px-3 py-4 text-muted-foreground">No times this week.</p>
             ) : (
@@ -86,7 +86,7 @@ export function Availability({ week, today, now, therapists, onlineEnabled, slot
                       </h3>
                       <ul className="mt-2 space-y-2">
                         {list.map((s) => (
-                          <li key={s.id} className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2 lg:flex-col lg:items-start lg:gap-0 ${s.booked ? "bg-[#d5e8f7]" : "border bg-white"}`}>
+                          <li key={s.id} className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2 lg:flex-col lg:items-start lg:gap-0 ${s.booked ? "bg-[#cfe3f4]" : "border bg-white"}`}>
                             <span>
                               <strong className="block">{formatTime(s.startsAt)}</strong>
                               <span className="text-sm">{s.booked ? "Booked" : "Open"}, {s.format === "clinic" ? "clinic" : "online"}</span>
@@ -95,7 +95,7 @@ export function Availability({ week, today, now, therapists, onlineEnabled, slot
                               <button
                                 type="button"
                                 aria-label={`Remove ${longDay(day)}, ${formatTime(s.startsAt)}, ${name}`}
-                                className="min-h-11 cursor-pointer text-sm font-bold text-accent underline underline-offset-4 hover:no-underline"
+                                className="min-h-11 cursor-pointer text-sm font-bold underline decoration-1 underline-offset-4 hover:text-accent"
                                 onClick={() => { setError(null); setMessage(""); setRemoving(s); }}
                               >
                                 Remove

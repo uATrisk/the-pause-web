@@ -8,7 +8,7 @@ import { ActionError, type Failure } from "../ActionError";
 import { Check } from "../booking/Check";
 import { CallClinic } from "../CallClinic";
 import { FieldError } from "../Notice";
-import { field, label, primaryButton, textLink } from "../styles";
+import { field, label, panel, primaryButton, textLink } from "../styles";
 import { useAction } from "../useAction";
 import { useNow } from "../useNow";
 
@@ -31,7 +31,6 @@ export function JoinSession({ bookingId, startsAt, endsAt, now }: { bookingId: s
     window.location.assign(result.data.url);
   }
 
-  const panel = "rounded-2xl bg-[#e8f1f9] p-6";
   if (time >= Date.parse(endsAt)) return null;
   if (time < opensAt) {
     return (
@@ -60,7 +59,7 @@ export function JoinSession({ bookingId, startsAt, endsAt, now }: { bookingId: s
               <ActionError error={error} wording={{ LINK_NOT_READY: "Your therapist’s link is not ready yet. Please wait a minute and try again, or call the clinic." }} />
             )}
           </div>
-          <button className={primaryButton} disabled={pending}>{pending ? "Opening…" : "Join session"}</button>
+          <button className={`${primaryButton} max-sm:w-full`} disabled={pending}>{pending ? "Opening…" : "Join session"}</button>
           <p className="mt-4 text-sm"><CallClinic before="Trouble joining? Call us on" /></p>
         </form>
       )}

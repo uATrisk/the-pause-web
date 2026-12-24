@@ -66,7 +66,7 @@ export function AddTimes({ therapists, onlineEnabled, first, today, setBusy, onD
       </div>
       {formats.length > 1 && (
         <fieldset>
-          <legend className={label}>Place</legend>
+          <legend className={label}>Where</legend>
           <div className="flex flex-wrap gap-x-6">
             {formats.map((f) => (
               <label key={f} className="flex min-h-11 cursor-pointer items-center gap-2.5">

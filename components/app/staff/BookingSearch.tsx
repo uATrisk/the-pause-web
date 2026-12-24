@@ -6,7 +6,7 @@ import type { BookingStatus, CoordinatorBookingDto } from "@/lib/contracts";
 import { daysBetween, groupByDay, isDate, longDay } from "@/lib/dates";
 import { Empty } from "../Empty";
 import { FieldError } from "../Notice";
-import { field, label, outlineButton } from "../styles";
+import { bar, field, label, outlineButton, wide } from "../styles";
 import { STATUS } from "../words";
 import { BookingList } from "./BookingList";
 import { MAX_DAYS } from "./range";
@@ -44,24 +44,24 @@ export function BookingSearch({ bookings, from, to }: { bookings: CoordinatorBoo
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-5 py-6">
-      <form onSubmit={showDates} noValidate className="flex flex-wrap items-end gap-3">
-        <div className="max-sm:flex-1">
+    <div className={`${wide} pt-4 pb-12`}>
+      <form onSubmit={showDates} noValidate className="grid grid-cols-2 items-end gap-3 sm:flex">
+        <div className="min-w-0">
           <label className={label} htmlFor="from">First day</label>
           <input key={from} id="from" name="from" type="date" defaultValue={from} className={field}
             aria-invalid={Boolean(rangeError)} aria-describedby="range-error" />
         </div>
-        <div className="max-sm:flex-1">
+        <div className="min-w-0">
           <label className={label} htmlFor="to">Last day</label>
           <input key={to} id="to" name="to" type="date" defaultValue={to} className={field}
             aria-invalid={Boolean(rangeError)} aria-describedby="range-error" />
         </div>
-        <button className={outlineButton} disabled={loading}>{loading ? "Loading…" : "Show these days"}</button>
+        <button className={`${outlineButton} max-sm:col-span-2`} disabled={loading}>{loading ? "Loading…" : "Show these days"}</button>
       </form>
       <div aria-live="polite"><FieldError id="range-error">{rangeError}</FieldError></div>
 
-      <div className="mt-5 grid gap-3 md:grid-cols-[2fr_1fr_1fr]">
-        <div>
+      <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-[2fr_1fr_1fr]">
+        <div className="max-md:col-span-2">
           <label className={label} htmlFor="search">Patient name or reference</label>
           <input id="search" type="search" autoComplete="off" value={search} onChange={(e) => setSearch(e.target.value)} className={field} />
         </div>
@@ -98,7 +98,7 @@ export function BookingSearch({ bookings, from, to }: { bookings: CoordinatorBoo
       ) : (
         groupByDay(found).map(([day, items]) => (
           <section key={day} aria-label={longDay(day)} className="mt-6">
-            <h2 className="rounded-lg bg-secondary px-3 py-2 text-lg">{longDay(day)}</h2>
+            <h2 className={bar}>{longDay(day)}</h2>
             <BookingList bookings={items} />
           </section>
         ))

@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BookingChanges } from "@/components/app/account/BookingChanges";
+import { HeldPayment } from "@/components/app/account/HeldPayment";
 import { JoinSession } from "@/components/app/account/JoinSession";
 import { CallClinic } from "@/components/app/CallClinic";
 import { Details } from "@/components/app/Details";
 import { PageHeading } from "@/components/app/PageHeading";
 import { PendingLink } from "@/components/app/PendingLink";
 import { StatusTag } from "@/components/app/StatusTag";
-import { outlineButton, textLink } from "@/components/app/styles";
+import { narrow, outlineButton, tapLink, textLink } from "@/components/app/styles";
 import { PAYMENT, PLACE } from "@/components/app/words";
 import { CLINIC_MAPS_HREF, CLINIC_STREET_ADDRESS } from "@/content/site";
 import type { PatientBookingDto } from "@/lib/contracts";
@@ -43,10 +44,10 @@ export default async function MyBookingPage({ params }: PageProps<"/account/book
       <PageHeading title={formatDate(b.startsAt)}>
         <span className="flex flex-wrap items-center gap-3">{formatTime(b.startsAt)} <StatusTag status={b.status} /></span>
       </PageHeading>
-      <div className="mx-auto max-w-[42.5rem] space-y-8 px-5 py-6">
-        <PendingLink href="/account" className={`${textLink} relative inline-flex min-h-11 items-center`}>All my sessions</PendingLink>
-        {b.status === "held" && b.holdExpiresAt && (
-          <p>We are keeping this time until {formatTime(b.holdExpiresAt)}. If you have paid, please don’t pay again. This page changes once the payment is checked.</p>
+      <div className={`${narrow} space-y-7 pt-1 pb-14`}>
+        <PendingLink href="/account" className={tapLink}>All my sessions</PendingLink>
+        {b.status === "held" && b.holdExpiresAt && b.payment && (
+          <HeldPayment bookingId={b.id} holdExpiresAt={b.holdExpiresAt} amountPaise={b.payment.amountPaise} now={now} />
         )}
         {live && b.format === "online" && <JoinSession bookingId={b.id} startsAt={b.startsAt} endsAt={b.endsAt} now={now} />}
         <Details
@@ -54,8 +55,8 @@ export default async function MyBookingPage({ params }: PageProps<"/account/book
             ["Reference", b.reference],
             ["Therapist", b.therapist.name],
             ["Time", `${formatTime(b.startsAt)} to ${formatTime(b.endsAt)}, India time`],
-            ["Place", b.format === "clinic"
-              ? <a key="map" className="underline underline-offset-4" href={CLINIC_MAPS_HREF} target="_blank" rel="noopener noreferrer">{CLINIC_STREET_ADDRESS}</a>
+            ["Where", b.format === "clinic"
+              ? <a key="map" className={textLink} href={CLINIC_MAPS_HREF} target="_blank" rel="noopener noreferrer">{CLINIC_STREET_ADDRESS}</a>
               : PLACE.online],
             ...(b.payment ? [["Payment", `${PAYMENT[b.payment.status]}, ${formatFee(b.payment.amountPaise)}`] as [string, string]] : []),
           ]}

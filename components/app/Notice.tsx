@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 
 const TONES = {
-  error: "border-destructive bg-[#fdf3f2]",
-  success: "border-[#2f7a55] bg-[#f0f8f3]",
-  info: "border-[#5584a8] bg-[#f1f6fa]",
+  error: "border-destructive bg-[#fdeeec]",
+  success: "border-[#2f7a55] bg-[#e4f3ea]",
+  info: "border-[#5584a8] bg-secondary",
 };
 
 /** A message the person needs to read now. Screen readers announce it. */

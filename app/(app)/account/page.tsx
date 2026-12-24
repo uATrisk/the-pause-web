@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SessionRows } from "@/components/app/account/SessionRows";
 import { Empty } from "@/components/app/Empty";
 import { PageHeading } from "@/components/app/PageHeading";
-import { primaryButton } from "@/components/app/styles";
+import { narrow, primaryButton } from "@/components/app/styles";
 import type { PatientBookingDto } from "@/lib/contracts";
 import { getMyBookings, requireRole } from "@/server/queries";
 
@@ -18,11 +18,11 @@ function split(bookings: PatientBookingDto[], now = Date.now()) {
 export default async function AccountPage() {
   await requireRole("patient");
   const { upcoming, past } = split(await getMyBookings());
-  const bookButton = <Link href="/book" prefetch={false} className={primaryButton}>Book a session</Link>;
+  const bookButton = <Link href="/book" prefetch={false} className={`${primaryButton} max-sm:w-full`}>Book a session</Link>;
   return (
     <>
       <PageHeading title="My sessions" sketch="calendar" />
-      <div className="mx-auto max-w-[42.5rem] px-5 py-8">
+      <div className={`${narrow} pt-5 pb-14`}>
         {upcoming.length === 0 && past.length === 0 ? (
           <Empty sketch="cup" title="No sessions yet">
             <p className="mb-5">When you book, your sessions show here.</p>

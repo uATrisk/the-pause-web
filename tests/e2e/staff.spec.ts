@@ -66,6 +66,8 @@ test("the coordinator adds a session link, and each link is used once", async ({
   await page.getByRole("textbox", { name: "Link" }).fill(link);
   await page.getByRole("button", { name: "Save link" }).click();
   await expect(page.getByText("The link is saved.")).toBeVisible();
+  // The page refreshes itself after saving. Safari stops the next page load if that is still running.
+  await expect(page.getByRole("button", { name: "Change link" })).toBeVisible();
   await page.goto(`/coordinator/bookings/${second.id}`);
   await page.getByRole("textbox", { name: "Link" }).fill(link);
   await page.getByRole("button", { name: "Save link" }).click();
@@ -111,6 +113,16 @@ test("the coordinator records an outcome, but not too early", async ({ page, wor
   await page.getByRole("button", { name: "Did not attend" }).click();
   await expect(page.getByText(/Recorded as/)).toBeVisible();
   expect((await world.bookingRow(b.id)).status).toBe("no_show");
+});
+
+test("the coordinator can open an old booking from the list", async ({ page, world, context, baseURL }) => {
+  const day = addDays(indiaToday(), -100);
+  const b = await world.booking({ startsAt: at(-100, "19:00"), name: "Dina Old" });
+  await world.logIn(context, world.coordinator, baseURL!);
+  await page.goto(`/coordinator/bookings?from=${day}&to=${day}`);
+  await page.getByRole("link", { name: "Dina Old" }).click();
+  await expect(page.getByRole("heading", { name: "Dina Old" })).toBeVisible();
+  await expect(page.getByRole("main").getByText(b.reference)).toBeVisible();
 });
 
 test("the coordinator adds times, hears about an overlap and removes a time", async ({ page, world, context, baseURL }) => {
@@ -159,6 +171,30 @@ test("the coordinator never receives the topic or the private answers", async ({
   for (const secret of [SECRET, "Secret Contact", "9800000099", `"${TOPIC}"`, "burnout", "Pune"]) expect(bodies).not.toContain(secret);
   await expect(page.locator("body")).not.toContainText(TOPIC);
   expect(seen.console).toEqual([]);
+});
+
+test("staff screens download no picture early that they never show", async ({ page, world, context, browser, baseURL }) => {
+  const b = await world.booking({ startsAt: at(0, "23:00") });
+  await world.logIn(context, world.coordinator, baseURL!);
+  const other = await browser.newContext();
+  await world.logIn(other, world.clinician, baseURL!);
+  const pages = [
+    [page, ["/coordinator", "/coordinator/bookings", "/coordinator/availability", `/coordinator/bookings/${b.id}`]],
+    [await other.newPage(), ["/clinician", `/clinician/sessions/${b.id}`]],
+  ] as const;
+  for (const [tab, paths] of pages) {
+    for (const path of paths) {
+      await tab.goto(`${baseURL}${path}`);
+      await tab.waitForLoadState("networkidle");
+      const unused = await tab.evaluate(() => {
+        const shown = new Set([...document.images].map((image) => image.src));
+        return [...document.querySelectorAll<HTMLLinkElement>('link[rel="preload"][as="image"]')]
+          .map((link) => link.href).filter((href) => !shown.has(href));
+      });
+      expect(unused, path).toEqual([]);
+    }
+  }
+  await other.close();
 });
 
 test("a therapist sees the schedule without a recorded view, and one view per opening", async ({ page, world, context, baseURL }) => {

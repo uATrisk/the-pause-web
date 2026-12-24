@@ -3,8 +3,8 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import type { CurrentUserDto, UserRole } from "@/lib/contracts";
 import {
-  bookingOptions, clinicianSchedule, clinicianSession, coordinatorBookings, coordinatorSlots,
-  patientBookings, type DateRange,
+  bookingOptions, clinicianSchedule, clinicianSession, coordinatorBooking, coordinatorBookings,
+  coordinatorSlots, patientBookings, type DateRange,
 } from "./core/reads";
 import { viewer } from "./viewer";
 
@@ -47,6 +47,10 @@ export async function getMyBooking(id: string) {
 
 export async function getCoordinatorBookings(dates: DateRange) {
   return coordinatorBookings((await requireRole("coordinator")).id, dates);
+}
+
+export async function getCoordinatorBooking(id: string) {
+  return coordinatorBooking((await requireRole("coordinator")).id, id);
 }
 
 export async function getCoordinatorSlots(dates: DateRange) {

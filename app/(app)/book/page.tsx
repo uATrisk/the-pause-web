@@ -4,7 +4,7 @@ import { BookingFlow } from "@/components/app/booking/BookingFlow";
 import { CallClinic } from "@/components/app/CallClinic";
 import { PageHeading } from "@/components/app/PageHeading";
 import { PendingLink } from "@/components/app/PendingLink";
-import { primaryButton } from "@/components/app/styles";
+import { narrow, primaryButton } from "@/components/app/styles";
 import { HOME } from "@/components/app/words";
 import { BOOKING_OPEN } from "@/lib/flags";
 import { getBookingOptions, getCurrentUser } from "@/server/queries";
@@ -16,7 +16,7 @@ export default async function BookPage() {
     return (
       <AppShell role={null}>
         <PageHeading title="Online booking is not open yet" sketch="calendar" />
-        <p className="mx-auto max-w-[42.5rem] px-5 py-10 text-lg"><CallClinic before="To arrange a session, call us on" />.</p>
+        <p className={`${narrow} pt-5 pb-14 text-lg`}><CallClinic before="To arrange a session, call us on" />.</p>
       </AppShell>
     );
   }
@@ -25,7 +25,7 @@ export default async function BookPage() {
     return (
       <AppShell role={user.role}>
         <PageHeading title="Booking needs a patient login" sketch="door">You are logged in as clinic staff.</PageHeading>
-        <div className="mx-auto max-w-[42.5rem] px-5 py-10">
+        <div className={`${narrow} pt-5 pb-14`}>
           <p className="mb-5 text-lg">To book for yourself, log out first, then use a different email.</p>
           <PendingLink className={`${primaryButton} relative`} href={HOME[user.role]}>Back to my work</PendingLink>
         </div>

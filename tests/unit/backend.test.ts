@@ -6,6 +6,7 @@ import {
   accessLog, booking, consent, emailJob, intake, payment, slot, therapist, therapistTopic, topic, user,
 } from "@/db/schema";
 import type { StartBookingInput } from "@/lib/contracts";
+import { secureAddress } from "@/db/connection";
 import { createTestDb } from "./setup-db";
 
 const holder = vi.hoisted(() => ({ db: undefined as unknown }));
@@ -216,6 +217,19 @@ describe("booking", () => {
   });
 });
 
+describe("paying later for a held time", () => {
+  it("continues the same payment, for the owner and only while the time is held", async () => {
+    const c = await bookings.startBooking(ann, details(await addSlot(48)));
+    const again = await bookings.resumePayment(ann, c.bookingId);
+    expect(again).toEqual(c);
+    await expect(bookings.resumePayment(ben, c.bookingId)).rejects.toEqual(code("NOT_FOUND"));
+    await runOut(c.bookingId);
+    await expect(bookings.resumePayment(ann, c.bookingId)).rejects.toEqual(code("SLOT_TAKEN"));
+    await payFor(c);
+    await expect(bookings.resumePayment(ann, c.bookingId)).rejects.toEqual(code("WRONG_STATE"));
+  });
+});
+
 describe("cancelling and moving", () => {
   it("refunds a patient who cancels in time and frees the slot", async () => {
     const slotId = await addSlot(48);
@@ -281,6 +295,19 @@ describe("who can see what", () => {
     expect(JSON.stringify(list)).not.toMatch(/PRIVATE-TEXT|worry/i);
     await bookings.cancelBooking(desk, c.bookingId);
     expect(await reads.clinicianSession("doc", c.bookingId)).toBeNull();
+  });
+
+  it("the coordinator opens one booking of any date, and the view is logged", async () => {
+    const c = await booked(await addSlot(48));
+    await bookings.submitIntake(ann.id, c.bookingId, answers);
+    const { slotId } = await bookingRow(c.bookingId);
+    await db.update(slot).set({ startsAt: new Date(Date.now() - 200 * 24 * HOUR) }).where(eq(slot.id, slotId));
+    const found = await reads.coordinatorBooking("desk", c.bookingId);
+    expect(found).toMatchObject({ id: c.bookingId, patientName: "Test Person" });
+    expect(JSON.stringify(found)).not.toMatch(/PRIVATE-TEXT|worry/i);
+    expect(await db.select().from(accessLog)).toMatchObject([{ actorId: "desk", bookingId: c.bookingId }]);
+    expect(await reads.coordinatorBooking("desk", "not-an-id")).toBeNull();
+    expect(await reads.coordinatorBooking("desk", crypto.randomUUID())).toBeNull();
   });
 
   it("patients see only their own bookings", async () => {
@@ -482,6 +509,54 @@ describe("emails, reminders and limits", () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
+  it("keeps trying for days, waiting longer each time", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await booked(await addSlot(24 * 20));
+    vi.stubEnv("RESEND_API_KEY", "key");
+    const fetch = vi.fn(async () => new Response("{}", { status: 403 }));
+    vi.stubGlobal("fetch", fetch);
+    const later = (minutes: number) => db.update(emailJob).set({ lastTriedAt: new Date(Date.now() - minutes * 60_000) });
+    await sendQueuedEmails();
+    for (const [tooSoon, enough] of [[1, 3], [9, 11], [49, 51], [249, 251], [1249, 1251], [1439, 1441], [1439, 1441]]) {
+      const tries = fetch.mock.calls.length;
+      await later(tooSoon);
+      await sendQueuedEmails();
+      expect(fetch).toHaveBeenCalledTimes(tries);
+      await later(enough);
+      await sendQueuedEmails();
+      expect(fetch).toHaveBeenCalledTimes(tries + 1);
+    }
+    await later(100_000);
+    await sendQueuedEmails();
+    expect(fetch).toHaveBeenCalledTimes(8);
+  });
+
+  it("never sends old news: nothing about a cancelled booking or a past session, except the cancellation", async () => {
+    const kinds = async () => (await db.select().from(emailJob)).filter((j) => j.sentAt).map((j) => j.kind);
+    const c = await booked(await addSlot(48));
+    await bookings.cancelBooking(desk, c.bookingId);
+    await sendQueuedEmails();
+    expect(await kinds()).toEqual(["cancelled"]);
+    const past = await booked(await addSlot(24), ben);
+    await db.update(slot).set({ startsAt: new Date(Date.now() - HOUR) }).where(eq(slot.id, (await bookingRow(past.bookingId)).slotId));
+    expect(await sendQueuedEmails()).toBe(0);
+    expect(await kinds()).toEqual(["cancelled"]);
+  });
+
+  it("tells the patient about every new session link, also after moving back to the first time", async () => {
+    const first = await addSlot(48, "online");
+    const c = await booked(first);
+    const ready = async () => (await db.select().from(emailJob).where(eq(emailJob.kind, "link_ready"))).length;
+    await bookings.setMeetingUrl("desk", c.bookingId, "https://video.example.com/a");
+    await bookings.setMeetingUrl("desk", c.bookingId, "https://video.example.com/a-corrected");
+    expect(await ready()).toBe(1);
+    await sendQueuedEmails();
+    await bookings.rescheduleBooking(desk, c.bookingId, await addSlot(72, "online"));
+    await bookings.rescheduleBooking(desk, c.bookingId, first);
+    await bookings.setMeetingUrl("desk", c.bookingId, "https://video.example.com/b");
+    expect(await ready()).toBe(2);
+  });
+
   it("emails carry no topic, therapist or link", async () => {
     const c = await booked(await addSlot(48, "online"));
     await bookings.setMeetingUrl("desk", c.bookingId, "https://video.example.com/three");
@@ -538,6 +613,35 @@ it("login codes: works on this project's Vercel addresses, and says so when the 
   vi.stubEnv("RESEND_API_KEY", "key");
   vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 403 })));
   expect(await ask()).toBe(503);
+});
+
+it("login answers only on the addresses this site uses", async () => {
+  vi.stubEnv("BETTER_AUTH_SECRET", "a-test-secret-of-at-least-32-characters");
+  const { getAuth } = await import("@/server/auth");
+  const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+  info.mockClear();
+  const post = async (path: string, body: object) => (await getAuth().handler(new Request(
+    `${getAuth().options.baseURL}/api/auth${path}`,
+    { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) },
+  ))).status;
+  const email = ann.email;
+  for (const path of [
+    "/email-otp/request-password-reset", "/forget-password/email-otp", "/email-otp/verify-email", "/email-otp/check-verification-otp",
+    "/sign-up/email", "/sign-in/email", "/change-email", "/update-user", "/delete-user",
+  ]) {
+    expect([400, 401, 404], path).toContain(await post(path, { email, name: "x", password: "long-password-1", otp: "000000", type: "sign-in", newEmail: "b@example.com", role: "coordinator" }));
+  }
+  expect(info).not.toHaveBeenCalled();
+  expect(await post("/email-otp/send-verification-otp", { email, type: "sign-in" })).toBe(200);
+  expect(info).toHaveBeenCalledTimes(1);
+});
+
+it("asks the database for the full certificate check, which is what it already does", () => {
+  expect(secureAddress("postgresql://u:p@h/db?sslmode=require&channel_binding=require"))
+    .toBe("postgresql://u:p@h/db?sslmode=verify-full&channel_binding=require");
+  for (const same of ["postgresql://u:p@localhost/db", "postgresql://u:p@h/db?sslmode=disable", "postgresql://u:p@h/db?uselibpqcompat=true&sslmode=require"]) {
+    expect(secureAddress(same)).toBe(same);
+  }
 });
 
 it("settling an unknown order is refused", async () => {

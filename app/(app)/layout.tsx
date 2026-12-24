@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { defaultRobots } from "@/lib/env";
 import "./app.css";
 
 const manrope = localFont({
@@ -35,7 +34,8 @@ const fraunces = localFont({
 export const metadata: Metadata = {
   title: "The Pause — Booking",
   description: "Booking and staff screens for The Pause.",
-  robots: defaultRobots,
+  // Booking, login, account and staff screens never appear in search, not even after launch.
+  robots: { index: false, follow: false },
 };
 
 export default function AppLayout({

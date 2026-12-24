@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { getDb, type Tx } from "@/db";
 import { booking, emailJob, slot, user } from "@/db/schema";
 import { formatDateTime } from "@/lib/format";
@@ -9,7 +9,9 @@ import { logError } from "./errors";
 type Kind = (typeof emailJob.$inferInsert)["kind"];
 interface Message { to: string; subject: string; text: string; idempotencyKey: string }
 
-const MAX_ATTEMPTS = 5;
+/** Waits 2, 10 and 50 minutes, then hours, up to a day. Together the tries cover about three days. */
+const MAX_ATTEMPTS = 8;
+const retryAfter = sql`least(interval '2 minutes' * power(5, ${emailJob.attempts} - 1), interval '1 day')`;
 
 async function deliver(message: Message) {
   const config = emailConfig();
@@ -82,7 +84,12 @@ export async function sendQueuedEmails(limit = 20) {
   const waiting = and(
     isNull(emailJob.sentAt),
     lt(emailJob.attempts, MAX_ATTEMPTS),
-    or(isNull(emailJob.lastTriedAt), lt(emailJob.lastTriedAt, sql`now() - interval '2 minutes'`)),
+    or(isNull(emailJob.lastTriedAt), lt(emailJob.lastTriedAt, sql`now() - ${retryAfter}`)),
+  );
+  // News about a session is no use once it has started or is cancelled. News about money always is.
+  const stillTrue = or(
+    inArray(emailJob.kind, ["cancelled", "paid_too_late"]),
+    and(eq(booking.status, "confirmed"), gt(slot.startsAt, sql`now()`)),
   );
   const jobs = await db
     .select({
@@ -93,7 +100,7 @@ export async function sendQueuedEmails(limit = 20) {
     .innerJoin(booking, eq(booking.id, emailJob.bookingId))
     .innerJoin(user, eq(user.id, booking.patientId))
     .innerJoin(slot, eq(slot.id, booking.slotId))
-    .where(waiting)
+    .where(and(waiting, stillTrue))
     .orderBy(asc(emailJob.createdAt))
     .limit(limit);
 

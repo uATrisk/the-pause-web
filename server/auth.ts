@@ -14,6 +14,9 @@ import { withinLimit } from "@/server/core/limits";
 /** Requests whose code could not be emailed. Better Auth hides that failure and answers "sent". */
 const unsent = new WeakSet<Request>();
 
+/** Better Auth also answers on password, sign-up and email-change addresses. This site uses only these. */
+const USED = new Set(["/email-otp/send-verification-otp", "/sign-in/email-otp", "/get-session", "/sign-out", "/error", "/ok"]);
+
 function createAuth() {
   if (!process.env.BETTER_AUTH_SECRET) throw new Error("BETTER_AUTH_SECRET is missing.");
   return betterAuth({
@@ -31,6 +34,7 @@ function createAuth() {
     rateLimit: { enabled: true, storage: "database", window: 60, max: 60 },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        if (!USED.has(ctx.path)) throw new APIError("NOT_FOUND");
         if (ctx.path !== "/email-otp/send-verification-otp") return;
         if (ctx.body?.type !== "sign-in") throw new APIError("BAD_REQUEST");
         const email = String(ctx.body?.email ?? "").trim().toLowerCase();

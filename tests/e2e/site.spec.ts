@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import { loadEnvConfig } from "@next/env";
 import { expect, test, type Page } from "@playwright/test";
 
 const PUBLIC_ROUTES = ["/", "/services", "/team", "/fees"] as const;
@@ -76,13 +77,17 @@ for (const route of PUBLIC_ROUTES) {
 }
 
 test("new pages do not mention out-of-scope services", async ({ page }) => {
+  // The site is built with the same settings as this file reads.
+  const { combinedEnv } = loadEnvConfig(process.cwd());
+  const onlineOpen = combinedEnv.NEXT_PUBLIC_ONLINE_OPEN === "true";
   const forbidden =
-    /\b(child|children|couple|couples|family|assessment|assessments|psychiatry|corporate|online)\b/i;
+    /\b(child|children|couple|couples|family|assessment|assessments|psychiatry|corporate)\b/i;
 
   for (const route of ["/services", "/team", "/fees"] as const) {
     await page.goto(route);
     const mainText = (await page.locator("main").textContent()) ?? "";
     expect(mainText, `${route} main content`).not.toMatch(forbidden);
+    if (!onlineOpen) expect(mainText, `${route} main content`).not.toMatch(/\bonline\b/i);
   }
 });
 
@@ -151,10 +156,12 @@ test("header navigation marks current page and mobile menu works with Escape", a
   await expect(menuButton).toHaveAttribute("aria-expanded", "false");
   await expect(menuButton).toBeFocused();
 
-  // Outside click closes menu
+  // Outside click closes menu. The open menu starts 20px from the edge, so click beside it.
   await menuButton.click();
   await expect(menuButton).toHaveAttribute("aria-expanded", "true");
-  await page.locator("main").click({ position: { x: 20, y: 200 } });
+  const menuEdge = await nav.evaluate((el) => el.getBoundingClientRect().left);
+  expect(menuEdge).toBeGreaterThan(8);
+  await page.locator("main").click({ position: { x: 8, y: 200 } });
   await expect(menuButton).toHaveAttribute("aria-expanded", "false");
 });
 

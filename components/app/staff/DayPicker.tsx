@@ -4,7 +4,17 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { addDays, isDate } from "@/lib/dates";
 import { PendingLink } from "../PendingLink";
-import { field, outlineButton } from "../styles";
+import { field, outlineButton, tapLink } from "../styles";
+
+const arrow = `${outlineButton} relative max-sm:size-12 max-sm:px-0`;
+
+function Arrow({ back = false }: { back?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d={back ? "m14.5 5.5-6 6.5 6 6.5" : "m9.5 5.5 6 6.5-6 6.5"} />
+    </svg>
+  );
+}
 
 /** Moves a page one step back or forward, or straight to a date. */
 export function DayPicker({ path, param, value, step, today, names }: {
@@ -19,16 +29,16 @@ export function DayPicker({ path, param, value, step, today, names }: {
   const [pending, start] = useTransition();
   const to = (date: string) => `${path}?${param}=${date}`;
   return (
-    <div className="flex flex-wrap items-center gap-2" aria-busy={pending}>
-      <PendingLink href={to(addDays(value, -step))} className={`${outlineButton} relative`}>{names.previous}</PendingLink>
-      <PendingLink href={to(addDays(value, step))} className={`${outlineButton} relative`}>{names.next}</PendingLink>
-      <label className="flex items-center gap-2">
+    <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2 sm:flex sm:flex-wrap" aria-busy={pending}>
+      <PendingLink href={to(addDays(value, -step))} className={arrow}><Arrow back /><span className="max-sm:sr-only">{names.previous}</span></PendingLink>
+      <PendingLink href={to(addDays(value, step))} className={`${arrow} max-sm:order-1`}><span className="max-sm:sr-only">{names.next}</span><Arrow /></PendingLink>
+      <label className="min-w-0">
         <span className="sr-only">{names.pick}</span>
         <input
           key={value}
           type="date"
           defaultValue={value}
-          className={`${field} w-auto min-w-40`}
+          className={`${field} sm:w-auto sm:min-w-44`}
           onChange={(event) => {
             const date = event.target.value;
             if (isDate(date) && date !== value) start(() => router.push(to(date)));
@@ -36,7 +46,7 @@ export function DayPicker({ path, param, value, step, today, names }: {
         />
       </label>
       {value !== today && (
-        <PendingLink href={path} className="relative inline-flex min-h-11 items-center px-2 font-bold text-accent underline underline-offset-4">
+        <PendingLink href={path} className={`${tapLink} px-2 max-sm:order-2 max-sm:col-span-3 max-sm:justify-self-center`}>
           {names.now}
         </PendingLink>
       )}

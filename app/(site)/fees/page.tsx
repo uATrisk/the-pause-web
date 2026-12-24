@@ -4,16 +4,15 @@ import { ContactButton } from "@/components/site/ContactButton";
 import { LabelIcon } from "@/components/site/LabelIcon";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
+import { StructuredData } from "@/components/site/StructuredData";
 import {
   formatPaiseAsINR,
   formatSessionMinutes,
   siteContent,
 } from "@/content/site";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Fees — The Pause",
-  description: "See what a session costs before you choose a time.",
-};
+export const metadata: Metadata = pageMetadata("fees");
 
 function ToBeConfirmed() {
   return <span className="sp-tbc">To be confirmed</span>;
@@ -22,6 +21,7 @@ function ToBeConfirmed() {
 export default function FeesPage() {
   return (
     <>
+      <StructuredData page="fees" />
       <a className="skip" href="#main-content">
         Skip to main content
       </a>
@@ -60,7 +60,7 @@ export default function FeesPage() {
                 <tr>
                   <th scope="col">Service</th>
                   <th scope="col">Session length</th>
-                  <th scope="col">Place</th>
+                  <th scope="col">Where</th>
                   <th scope="col">Fee</th>
                 </tr>
               </thead>
@@ -75,7 +75,7 @@ export default function FeesPage() {
                         <ToBeConfirmed />
                       )}
                     </td>
-                    <td data-label="Place">{service.place}</td>
+                    <td data-label="Where">{service.place}</td>
                     <td data-label="Fee">
                       {service.feeClinicPaise.status === "confirmed" ? (
                         formatPaiseAsINR(service.feeClinicPaise.value)

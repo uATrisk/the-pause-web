@@ -95,7 +95,7 @@ export function IntakeForm({ bookingId, answered }: { bookingId: string; answere
       {input("goals", "What do you hope will change? (optional)", "area")}
       {input("previousSupport", "Have you had support before? (optional)", "area", "For example therapy, a doctor or medicine.")}
       <fieldset className="space-y-4">
-        <legend className="mb-2 font-heading text-2xl">Emergency contact</legend>
+        <legend className="mb-2 font-heading text-2xl tracking-[-0.04em]">Emergency contact</legend>
         <p>Someone we can call if we are worried about your safety.</p>
         {input("emergencyContactName", "Their name", "text")}
         {input("emergencyContactPhone", "Their mobile number", "tel")}

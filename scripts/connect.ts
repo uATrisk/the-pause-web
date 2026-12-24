@@ -1,6 +1,7 @@
 import { loadEnvConfig } from "@next/env";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
+import { secureAddress } from "../db/connection";
 import * as schema from "../db/schema";
 
 export function connect() {
@@ -10,6 +11,6 @@ export function connect() {
     console.error("DATABASE_URL_DIRECT is missing. Add it to .env.local.");
     process.exit(1);
   }
-  const pool = new Pool({ connectionString, max: 1 });
+  const pool = new Pool({ connectionString: secureAddress(connectionString), max: 1 });
   return { db: drizzle(pool, { schema }), close: () => pool.end() };
 }

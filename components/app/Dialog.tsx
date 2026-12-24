@@ -32,7 +32,7 @@ export function Dialog({ open, onClose, title, busy = false, children }: DialogP
     <dialog
       ref={dialog}
       aria-labelledby={titleId}
-      className="app-dialog m-auto max-h-[92dvh] w-[min(94vw,34rem)] overflow-y-auto rounded-3xl bg-white p-6 text-foreground sm:p-8"
+      className="app-dialog m-auto max-h-[92dvh] w-[min(94vw,34rem)] overflow-y-auto app-paper rounded-3xl p-6 text-foreground shadow-[0_24px_96px_#16241f33] sm:p-8"
       onCancel={(event) => {
         if (busy) event.preventDefault();
       }}
@@ -41,7 +41,7 @@ export function Dialog({ open, onClose, title, busy = false, children }: DialogP
       {open && (
         <>
           <div className="mb-5 flex items-start justify-between gap-4">
-            <h2 id={titleId} ref={heading} tabIndex={-1} className="pt-1.5 text-2xl leading-tight">
+            <h2 id={titleId} ref={heading} tabIndex={-1} className="pt-1 text-[1.75rem] leading-tight">
               {title}
             </h2>
             <button

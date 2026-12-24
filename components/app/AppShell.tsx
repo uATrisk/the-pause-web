@@ -1,11 +1,14 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/site/Logo";
-import { CLINIC_PHONE_DISPLAY, CLINIC_PHONE_HREF } from "@/content/site";
+import {
+  CLINIC_MAPS_HREF, CLINIC_PHONE_DISPLAY, CLINIC_PHONE_HREF, CLINIC_STREET_ADDRESS,
+} from "@/content/site";
 import type { UserRole } from "@/lib/contracts";
 import { demoPayments } from "@/server/core/env";
 import { LogoutButton } from "./LogoutButton";
 import { ShellNav } from "./ShellNav";
+import { Sketch } from "./Sketch";
 
 /** Header and footer for every booking, account and staff screen. */
 export function AppShell({ role, children }: { role: UserRole | null; children: ReactNode }) {
@@ -20,34 +23,61 @@ export function AppShell({ role, children }: { role: UserRole | null; children: 
           Test site: no real money and no real appointments. Please don&rsquo;t enter real health details.
         </p>
       )}
-      <header className="border-b bg-white">
-        <div className={`mx-auto flex w-full flex-wrap items-center gap-x-6 px-5 ${staff ? "max-w-6xl" : "max-w-3xl"}`}>
-          <Link href="/" prefetch={false} className="mr-auto flex min-h-16 items-center">
-            <Logo className="-ml-[3px] h-6 w-auto min-[360px]:h-7" />
-          </Link>
-          {!staff && (
-            <a href={CLINIC_PHONE_HREF} className="flex min-h-11 flex-col justify-center text-right text-sm leading-snug hover:underline">
-              <span>Need help? Call us</span> <strong>{CLINIC_PHONE_DISPLAY}</strong>
-            </a>
-          )}
-          {role && <ShellNav role={role} />}
-          {role && (
-            <div className={staff ? "order-1 md:order-3" : "order-3"}>
-              <LogoutButton />
-            </div>
-          )}
-        </div>
+      <header className="flex w-full flex-wrap items-center gap-x-6 px-5 pt-[env(safe-area-inset-top)] md:min-h-22 md:px-[5.25vw]">
+        <Link href="/" prefetch={false} className="mr-auto flex min-h-16 items-center">
+          <Logo className="-ml-[3px] h-6 w-auto min-[360px]:h-7 md:h-[clamp(1.89rem,2.34vw,2.96rem)]" />
+        </Link>
+        {!staff && (
+          <a href={CLINIC_PHONE_HREF} className="flex min-h-11 flex-col justify-center text-right text-sm leading-snug hover:text-accent">
+            <span>Need help? Call us</span> <strong>{CLINIC_PHONE_DISPLAY}</strong>
+          </a>
+        )}
+        {role && <ShellNav role={role} />}
+        {role && (
+          <div className={staff ? "order-1 md:order-3" : "order-3 max-md:-mt-1"}>
+            <LogoutButton />
+          </div>
+        )}
       </header>
       <main id="main" tabIndex={-1} className="flex-1">
         {children}
       </main>
-      <footer className="bg-primary text-primary-foreground">
-        <p className={`mx-auto px-5 py-8 text-sm leading-relaxed ${staff ? "max-w-6xl" : "max-w-3xl"}`}>
-          The Pause is not an emergency service. If you or someone else is in danger, call{" "}
-          <a className="font-bold underline" href="tel:112">112</a>. For free mental health support at any hour, call
-          Tele MANAS on <a className="font-bold underline" href="tel:14416">14416</a>.
-        </p>
-      </footer>
+      <Footer staff={staff} />
     </div>
+  );
+}
+
+const footerLink = "inline-flex min-h-11 items-center underline decoration-[#fffaf066] decoration-1 underline-offset-4 hover:decoration-[#fffaf0]";
+
+/** The public footer. Staff get the short version, so their lists stay near the end of the page. */
+function Footer({ staff }: { staff: boolean }) {
+  return (
+    <footer className="app-navy text-[#fffaf0]">
+      <div className={`mx-auto max-w-[88.125rem] px-5 md:w-[85%] md:px-0 ${staff ? "py-8" : "py-12 md:py-16"}`}>
+        {!staff && (
+          <div className="mb-7 grid gap-x-12 gap-y-5 border-b border-[#fffaf033] pb-6 md:grid-cols-[1fr_auto]">
+            <div>
+              <Link href="/" prefetch={false} className="inline-flex min-h-11 items-center">
+                <Logo tone="on-navy" className="-ml-[3px] h-7 w-auto md:h-[clamp(1.89rem,2.34vw,2.96rem)]" />
+              </Link>
+              <p className="mt-1 opacity-80">Center for Mental Health &amp; Psychological Care</p>
+              <div className="mt-3 flex max-w-[26em] items-start gap-2 text-[0.95rem]">
+                <Sketch name="pin" className="mt-0.5 size-5 text-[#a2cdec]" />
+                <div>
+                  <p className="leading-normal opacity-90">{CLINIC_STREET_ADDRESS}</p>
+                  <a className={`${footerLink} font-bold`} href={CLINIC_MAPS_HREF} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
+                </div>
+              </div>
+            </div>
+            <a className={`${footerLink} justify-self-start font-bold`} href={CLINIC_PHONE_HREF}>{CLINIC_PHONE_DISPLAY}</a>
+          </div>
+        )}
+        <p className="max-w-[52em] text-[0.95rem] leading-relaxed">
+          The Pause is not an emergency service. If you or someone else is in danger, call{" "}
+          <a className="font-bold underline underline-offset-4" href="tel:112">112</a>. For free mental health support at any hour, call
+          Tele MANAS on <a className="font-bold underline underline-offset-4" href="tel:14416">14416</a>.
+        </p>
+      </div>
+    </footer>
   );
 }

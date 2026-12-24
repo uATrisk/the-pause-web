@@ -25,7 +25,7 @@ const HEADINGS: Record<Step, [string, string, SketchName]> = {
   topic: ["What do you need help with?", "Pick the closest one. You can say more in your session.", "tangle"],
   therapist: ["Choose a therapist", "Everyone here helps with what you chose.", "chair"],
   time: ["Choose a time", "Times are in India time.", "clock"],
-  privacy: ["Your privacy", "Please read this before you share anything.", "door"],
+  privacy: ["Your privacy", "Please read this before you share anything.", "lock"],
   details: ["Your details", "We need these to arrange your session.", "notebook"],
   pay: ["Check and pay", "Have a last look before you pay.", "calendar"],
 };
@@ -81,11 +81,17 @@ export function BookingFlow({ options, user }: { options: BookingOptionsDto; use
       <PageHeading title={title} sketch={sketch}>
         <p>{line}</p>
         <p className="mt-3 text-base">Step {stepNumber(state.step)} of {STEPS.length}</p>
+        <div aria-hidden="true" className="mt-2 flex max-w-60 gap-1.5">
+          {STEPS.map((step, i) => (
+            <span key={step} className={`h-1 flex-1 rounded-full transition-colors duration-200 ${i < stepNumber(state.step) ? "bg-primary" : "bg-border"}`} />
+          ))}
+        </div>
       </PageHeading>
-      <div key={state.step} className="app-step mx-auto max-w-[42.5rem] px-5 pt-4 pb-14">
+      <div key={state.step} className="app-step mx-auto max-w-[42.5rem] px-5 pt-3 pb-14">
         {state.step !== "topic" && state.payment === "ready" ? (
           <button type="button" className={quietButton} disabled={locked} onClick={() => send({ type: "back" })}>
-            <span aria-hidden="true">←</span> Back
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5m6-6.5L5 12l6 6.5" /></svg>
+            Back
           </button>
         ) : (
           <div className="h-2" />

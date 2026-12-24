@@ -4,8 +4,8 @@ import type { CoordinatorBookingDto } from "@/lib/contracts";
 /** The backend reads at most this many days at once. */
 export const MAX_DAYS = 62;
 
-/** The days one booking can be opened in: 20 days back, the rest ahead. */
-export function openableDays() {
+/** The days checked for things that still need action: 20 days back, the rest ahead. */
+export function nearbyDays() {
   const today = indiaToday();
   return { today, from: addDays(today, -20), to: addDays(today, MAX_DAYS - 21) };
 }

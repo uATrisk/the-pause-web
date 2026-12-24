@@ -43,7 +43,7 @@ function CancelForm({ booking, onClose, onDone, setBusy }: Props & { setBusy: (b
     onDone(refundPaise > 0 ? `Cancelled. The refund of ${formatFee(refundPaise)} has started.` : "Cancelled. No money was returned.");
   }
 
-  const choice = "flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-[#7d8fa0] px-4 py-2 font-bold transition-colors duration-200 hover:bg-secondary has-checked:border-primary has-checked:bg-secondary";
+  const choice = "flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-[#7d8fa0] bg-white px-4 py-2 font-bold transition-colors duration-200 hover:bg-[#f3f8fc] has-checked:border-primary has-checked:bg-[#e6f1fa]";
   return (
     <>
       {paid ? (

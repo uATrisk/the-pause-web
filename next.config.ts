@@ -10,10 +10,11 @@ const securityHeaders = [
     key: "Permissions-Policy",
     value: "camera=(), microphone=(), geolocation=()",
   },
-  ...(isIndexable
-    ? []
-    : [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]),
 ];
+
+const noindex = { key: "X-Robots-Tag", value: "noindex, nofollow" };
+// Never in search, not even after launch.
+const PRIVATE = "/:area(book|login|account|coordinator|clinician|dev|api)/:path*";
 
 const nextConfig: NextConfig = {
   experimental: {
@@ -25,6 +26,7 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: securityHeaders,
       },
+      { source: isIndexable ? PRIVATE : "/:path*", headers: [noindex] },
     ];
   },
   turbopack: {

@@ -28,7 +28,9 @@ Everyone logs in at `/login` with an email code. Without a Resend key, codes pri
 
 ## Environment
 
-Copy `.env.example` to `.env.local` if you need to override defaults. Search engine indexing is disabled unless `SITE_INDEXABLE` is set to exactly `true`.
+Copy `.env.example` to `.env.local` if you need to override defaults. Search engine indexing is disabled unless `SITE_INDEXABLE` is set to exactly `true`. The build refuses that value while `content/site.ts` still has unconfirmed facts.
+
+What search engines and AI tools read is in `lib/seo.ts`: page titles, descriptions, the shared picture, clinic facts, `/sitemap.xml`, `/robots.txt` and `/llms.txt`. It uses only confirmed facts, and full addresses come from `BETTER_AUTH_URL`. Booking, login, account and staff pages stay out of search even after launch.
 
 Two values are fixed when the site is built, so rebuild after changing them:
 

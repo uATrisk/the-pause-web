@@ -3,13 +3,11 @@ import { ContactButton } from "@/components/site/ContactButton";
 import { LabelIcon } from "@/components/site/LabelIcon";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
+import { StructuredData } from "@/components/site/StructuredData";
 import { formatPaiseAsINR, siteContent } from "@/content/site";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Our team — The Pause",
-  description:
-    "Read about each therapist and choose the person you'd like to see.",
-};
+export const metadata: Metadata = pageMetadata("team");
 
 function ToBeConfirmed() {
   return <span className="sp-tbc">To be confirmed</span>;
@@ -18,6 +16,7 @@ function ToBeConfirmed() {
 export default function TeamPage() {
   return (
     <>
+      <StructuredData page="team" />
       <a className="skip" href="#main-content">
         Skip to main content
       </a>

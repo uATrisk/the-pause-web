@@ -17,6 +17,13 @@ export async function startBooking(input: StartBookingInput) {
   });
 }
 
+export async function resumePayment(input: { bookingId: string }) {
+  return run("patient", "resumePayment", async (me) => {
+    const { bookingId } = parse(z.object({ bookingId: id }), input);
+    return bookings.resumePayment(me, bookingId);
+  });
+}
+
 export async function confirmPayment(input: ConfirmPaymentInput) {
   return run("patient", "confirmPayment", async (me) =>
     payments.confirmPayment(me.id, parse(

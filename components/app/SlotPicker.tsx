@@ -29,7 +29,7 @@ export function SlotPicker<T extends PickableSlot>({ slots, value, onChange }: {
     ["Evening", times.filter((s) => isEvening(s.startsAt))],
   ];
   const choice =
-    "flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-[#7d8fa0] bg-white px-4 text-center font-bold transition-colors duration-200 hover:bg-secondary has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ring";
+    "flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-[#7d8fa0] bg-white px-4 text-center font-bold transition-colors duration-200 hover:bg-[#f3f8fc] has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-ring";
 
   return (
     <div>

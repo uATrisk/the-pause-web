@@ -1,0 +1,235 @@
+import type { Metadata } from "next";
+import { faqs } from "@/content/faq";
+import {
+  CLINIC_ADDRESS_PARTS,
+  CLINIC_MAPS_HREF,
+  CLINIC_PHONE_HREF,
+  ONLINE_OPEN,
+  siteContent,
+  type SiteContent,
+} from "@/content/site";
+
+export const SITE_NAME = "The Pause";
+export const CLINIC_TAGLINE = "Center for Mental Health & Psychological Care";
+
+/** Where the site runs, for full addresses in links, shares and the sitemap. */
+export const SITE_URL = (
+  process.env.BETTER_AUTH_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "http://localhost:3000")
+).replace(/\/+$/, "");
+
+const WHERE = ONLINE_OPEN
+  ? "in Sector 12 Dwarka, New Delhi, or online"
+  : "in Sector 12 Dwarka, New Delhi";
+
+/** Every page that search engines may show, once SITE_INDEXABLE is "true". */
+export const PUBLIC_PAGES = {
+  home: {
+    path: "/",
+    name: "Home",
+    title: "The Pause — Therapy in Dwarka, Delhi",
+    description: `One-to-one therapy for adults ${WHERE}. Talk about stress, anxiety, low mood or relationships. Book a session, call or message us.`,
+  },
+  services: {
+    path: "/services",
+    name: "Services",
+    title: "Adult therapy and work stress — The Pause, Dwarka",
+    description: `Adult therapy and help with work stress, one to one with a therapist ${WHERE}. See what each session is for and how to book.`,
+  },
+  team: {
+    path: "/team",
+    name: "Our team",
+    title: "Our therapists — The Pause, Dwarka",
+    description:
+      "Read about each therapist at The Pause in Dwarka, New Delhi, and choose the person you’d like to see.",
+  },
+  fees: {
+    path: "/fees",
+    name: "Fees",
+    title: "Therapy fees — The Pause, Dwarka",
+    description:
+      "See what a therapy session costs at The Pause in Dwarka, New Delhi, before you choose a time.",
+  },
+} as const;
+
+export type PublicPage = keyof typeof PUBLIC_PAGES;
+
+const SHARE_IMAGE = {
+  url: "/brand/share.jpg",
+  width: 1200,
+  height: 630,
+  alt: "The Pause. A space to feel heard. Therapy in Dwarka, Delhi.",
+};
+
+export function pageMetadata(page: PublicPage): Metadata {
+  const { path, title, description } = PUBLIC_PAGES[page];
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      type: "website",
+      siteName: SITE_NAME,
+      locale: "en_IN",
+      url: path,
+      title,
+      description,
+      images: [SHARE_IMAGE],
+    },
+    twitter: { card: "summary_large_image", title, description, images: [SHARE_IMAGE] },
+  };
+}
+
+type Json = Record<string, unknown>;
+
+const absolute = (path: string) => `${SITE_URL}${path}`;
+const CLINIC_ID = absolute("/#clinic");
+
+/**
+ * What search engines and AI tools read about the clinic.
+ * Only confirmed facts from content/site.ts go in. An unconfirmed one is left out, never guessed.
+ */
+export function clinicData(content: SiteContent = siteContent): Json {
+  const fees = content.services.flatMap((s) =>
+    s.feeClinicPaise.status === "confirmed" ? [s.feeClinicPaise.value / 100] : []
+  );
+  const low = Math.min(...fees);
+  const high = Math.max(...fees);
+  return {
+    "@type": "MedicalBusiness",
+    "@id": CLINIC_ID,
+    name: SITE_NAME,
+    description: `${CLINIC_TAGLINE}. One-to-one therapy for adults ${WHERE}.`,
+    url: absolute("/"),
+    logo: absolute("/apple-icon.png"),
+    image: [absolute("/home/room.webp"), absolute("/home/sign.webp")],
+    telephone: CLINIC_PHONE_HREF.replace("tel:", ""),
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: CLINIC_ADDRESS_PARTS.street,
+      addressLocality: CLINIC_ADDRESS_PARTS.city,
+      addressRegion: CLINIC_ADDRESS_PARTS.state,
+      postalCode: CLINIC_ADDRESS_PARTS.postcode,
+      addressCountry: "IN",
+    },
+    hasMap: CLINIC_MAPS_HREF,
+    ...(fees.length > 0 && {
+      priceRange: low === high ? `₹${low}` : `₹${low}-₹${high}`,
+    }),
+  };
+}
+
+function servicesData(content: SiteContent): Json[] {
+  return content.services.map((service) => ({
+    "@type": "Service",
+    "@id": absolute(`/services#${service.slug}`),
+    name: service.name,
+    description: service.description,
+    provider: { "@id": CLINIC_ID },
+    ...(service.feeClinicPaise.status === "confirmed" && {
+      offers: {
+        "@type": "Offer",
+        price: service.feeClinicPaise.value / 100,
+        priceCurrency: "INR",
+      },
+    }),
+  }));
+}
+
+/** A therapist appears only once their job title and qualifications are confirmed. */
+function teamData(content: SiteContent): Json[] {
+  return content.team.flatMap((member) =>
+    member.title.status === "confirmed" && member.qualifications.status === "confirmed"
+      ? [
+          {
+            "@type": "Person",
+            name: member.name,
+            jobTitle: member.title.value,
+            hasCredential: member.qualifications.value,
+            worksFor: { "@id": CLINIC_ID },
+            ...(member.languages.status === "confirmed" && {
+              knowsLanguage: member.languages.value,
+            }),
+          },
+        ]
+      : []
+  );
+}
+
+export function pageData(page: PublicPage, content: SiteContent = siteContent): Json {
+  const { path, name, title, description } = PUBLIC_PAGES[page];
+  const parts: Json[] = [
+    clinicData(content),
+    {
+      "@type": "WebSite",
+      "@id": absolute("/#website"),
+      url: absolute("/"),
+      name: SITE_NAME,
+      inLanguage: "en-IN",
+      publisher: { "@id": CLINIC_ID },
+    },
+    {
+      "@type": "WebPage",
+      "@id": absolute(path),
+      url: absolute(path),
+      name: title,
+      description,
+      inLanguage: "en-IN",
+      isPartOf: { "@id": absolute("/#website") },
+      about: { "@id": CLINIC_ID },
+    },
+  ];
+  if (page === "home") {
+    parts.push({
+      "@type": "FAQPage",
+      "@id": absolute("/#faq"),
+      mainEntity: faqs.map((faq) => ({
+        "@type": "Question",
+        name: faq.question,
+        acceptedAnswer: { "@type": "Answer", text: faq.answer },
+      })),
+    });
+  } else {
+    parts.push({
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: absolute("/") },
+        { "@type": "ListItem", position: 2, name, item: absolute(path) },
+      ],
+    });
+  }
+  if (page === "services" || page === "fees") parts.push(...servicesData(content));
+  if (page === "team") parts.push(...teamData(content));
+  return { "@context": "https://schema.org", "@graph": parts };
+}
+
+/** A short plain-text summary for AI tools that look for /llms.txt. */
+export function llmsText(content: SiteContent = siteContent): string {
+  return [
+    `# ${SITE_NAME}`,
+    "",
+    `> ${CLINIC_TAGLINE}. One-to-one therapy for adults ${WHERE}.`,
+    "",
+    `- Address: ${CLINIC_ADDRESS_PARTS.full}`,
+    `- Map: ${CLINIC_MAPS_HREF}`,
+    `- Phone and WhatsApp: ${content.clinic.phoneDisplay}`,
+    ...(content.clinic.eveningHours.status === "confirmed"
+      ? [`- Evening hours: ${content.clinic.eveningHours.value}`]
+      : []),
+    "- The Pause is not an emergency service. In danger in India, call 112. For free mental health support at any hour, call Tele MANAS on 14416.",
+    "",
+    "## Services",
+    "",
+    ...content.services.map((s) => `- ${s.name}: ${s.description} ${s.place}.`),
+    "",
+    "## Pages",
+    "",
+    ...Object.values(PUBLIC_PAGES).map((p) => `- [${p.name}](${absolute(p.path)}): ${p.description}`),
+    "",
+    "## Common questions",
+    "",
+    ...faqs.flatMap((faq) => [`### ${faq.question}`, "", faq.answer, ""]),
+  ].join("\n");
+}

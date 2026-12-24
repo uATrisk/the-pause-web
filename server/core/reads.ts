@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, inArray, isNull, lt } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import {
@@ -78,9 +78,22 @@ function range(input: DateRange) {
 
 export async function coordinatorBookings(actorId: string, dates: DateRange): Promise<CoordinatorBookingDto[]> {
   const { from, to, during } = range(dates);
-  const db = getDb();
-  await db.insert(accessLog).values({ actorId, action: "bookings_listed", rangeFrom: from, rangeTo: to });
-  const rows = await db
+  await getDb().insert(accessLog).values({ actorId, action: "bookings_listed", rangeFrom: from, rangeTo: to });
+  return coordinatorRows(during);
+}
+
+/** One booking, whatever its date. */
+export async function coordinatorBooking(actorId: string, bookingId: string): Promise<CoordinatorBookingDto | null> {
+  if (!z.uuid().safeParse(bookingId).success) return null;
+  const [found] = await coordinatorRows(eq(booking.id, bookingId));
+  if (!found) return null;
+  await getDb().insert(accessLog).values({ actorId, action: "booking_viewed", bookingId });
+  return found;
+}
+
+/** Never selects the topic or the private answers, so they cannot reach the coordinator. */
+async function coordinatorRows(which: SQL | undefined): Promise<CoordinatorBookingDto[]> {
+  const rows = await getDb()
     .select({
       id: booking.id, reference: booking.reference, status: booking.status, format: slot.format,
       startsAt: slot.startsAt, endsAt: slot.endsAt, therapistId: therapist.id, therapistName: therapist.name,
@@ -95,7 +108,7 @@ export async function coordinatorBookings(actorId: string, dates: DateRange): Pr
     .innerJoin(patientProfile, eq(patientProfile.userId, booking.patientId))
     .leftJoin(payment, eq(payment.bookingId, booking.id))
     .leftJoin(intake, eq(intake.bookingId, booking.id))
-    .where(during).orderBy(asc(slot.startsAt));
+    .where(which).orderBy(asc(slot.startsAt));
   return rows.map(({ amountPaise, paymentStatus, intakeAt, startsAt, endsAt, hold, ...rest }) => ({
     ...rest, status: rest.status === "held" && hold! < new Date() ? "expired" : rest.status, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString(),
     payment: amountPaise === null || paymentStatus === null ? null : { amountPaise, status: paymentStatus },

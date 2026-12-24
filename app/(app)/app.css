@@ -2,7 +2,7 @@
 @source not "../../docs";
 
 :root {
-  --background: #ffffff;
+  --background: #fcfbf6;
   --foreground: #102949;
   --card: #ffffff;
   --card-foreground: #102949;
@@ -10,10 +10,10 @@
   --popover-foreground: #102949;
   --primary: #102949;
   --primary-foreground: #ffffff;
-  --secondary: #f2f5f8;
+  --secondary: #e1ebf2;
   --secondary-foreground: #102949;
-  --muted: #f2f5f8;
-  --muted-foreground: #465b73;
+  --muted: #e1ebf2;
+  --muted-foreground: #3c5064;
   --accent: #2256ac;
   --accent-foreground: #ffffff;
   --destructive: #a12c2c;
@@ -59,6 +59,11 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
+    /* The same paper and letter spacing as the public pages. */
+    background-image: url("/home/paper-cream.webp");
+    background-size: 512px;
+    letter-spacing: -0.012em;
+    -webkit-tap-highlight-color: transparent;
   }
 
   h1,
@@ -68,6 +73,23 @@
   h5,
   h6 {
     @apply font-heading;
+  }
+
+  h1,
+  h2 {
+    letter-spacing: -0.04em;
+  }
+
+  h1 {
+    letter-spacing: -0.05em;
+    text-wrap: balance;
+  }
+
+  button,
+  a,
+  summary,
+  label {
+    touch-action: manipulation;
   }
 }
 
@@ -87,6 +109,26 @@
     outline-offset: 0;
   }
 
+  /* iPhones draw these wider than their box unless their own look is turned off. */
+  input[type="date"],
+  input[type="time"] {
+    appearance: none;
+    min-width: 0;
+  }
+
+  ::-webkit-date-and-time-value {
+    min-height: 1.5em;
+    text-align: left;
+  }
+
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23102949' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9.5 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.7rem center;
+    background-repeat: no-repeat;
+    background-size: 1.25rem;
+  }
+
   [tabindex="-1"]:focus {
     outline: none;
   }
@@ -98,8 +140,56 @@
     background-size: 512px;
   }
 
+  .app-yellow {
+    background: #fff0a5 url("/home/paper-yellow.webp");
+    background-size: 512px;
+  }
+
+  .app-navy {
+    background: #102949 url("/home/paper-dark.webp");
+    background-size: 512px;
+  }
+
+  /* A coloured paper note with a drawing, like the topics on the homepage. */
+  .app-stamp {
+    display: grid;
+    flex: none;
+    place-items: center;
+    color: #0b203b;
+    box-shadow:
+      0 1px 2px #0f173a22,
+      0 4px 10px -4px #0f173a1f;
+  }
+
   .app-dialog::backdrop {
-    background: #0b203b8c;
+    background: #101e185e;
+    backdrop-filter: blur(8px);
+  }
+
+  /* On a phone the main button stays in reach while the choices scroll behind it. */
+  @media (max-width: 639px) {
+    .app-stay {
+      position: sticky;
+      bottom: 0;
+      z-index: 5;
+      margin-inline: -1.25rem;
+      padding: 0.75rem 1.25rem max(0.75rem, env(safe-area-inset-bottom));
+      background: #fcfbf6 url("/home/paper-cream.webp");
+      background-size: 512px;
+    }
+
+    .app-stay::before {
+      position: absolute;
+      inset: auto 0 100%;
+      height: 1rem;
+      background: linear-gradient(#fcfbf600, #f8f5ed);
+      content: "";
+      pointer-events: none;
+    }
+
+    form:has(.app-stay) :is(input, summary) {
+      scroll-margin-block: 1rem 6rem;
+    }
   }
 
   .app-dialog[open] {

@@ -3,7 +3,7 @@
  *   npm run staff:add -- <email> coordinator
  *   npm run staff:add -- <email> clinician <therapist-slug>
  */
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { therapist, user } from "../db/schema";
 import { connect } from "./connect";
 
@@ -21,6 +21,9 @@ async function main() {
       .onConflictDoUpdate({ target: user.email, set: { role } })
       .returning({ id: user.id });
     if (role === "clinician") {
+      const [other] = await tx.select({ slug: therapist.slug }).from(therapist)
+        .where(and(eq(therapist.userId, row.id), ne(therapist.slug, slug)));
+      if (other) throw new Error(`This email already belongs to the therapist "${other.slug}". Use another email.`);
       const linked = await tx.update(therapist).set({ userId: row.id })
         .where(eq(therapist.slug, slug)).returning({ id: therapist.id });
       if (linked.length === 0) throw new Error(`No therapist has the slug "${slug}".`);

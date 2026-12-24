@@ -4,17 +4,31 @@ import { ContactButton } from "@/components/site/ContactButton";
 import { LabelIcon } from "@/components/site/LabelIcon";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
+import { StructuredData } from "@/components/site/StructuredData";
 import {
+  ONLINE_OPEN,
   formatPaiseAsINR,
   formatSessionMinutes,
   siteContent,
 } from "@/content/site";
+import { BOOKING_OPEN } from "@/lib/flags";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Services — The Pause",
-  description:
-    "One-to-one sessions for adults, with a therapist at our clinic in Dwarka.",
-};
+export const metadata: Metadata = pageMetadata("services");
+
+const NEXT_STEPS = BOOKING_OPEN
+  ? [
+      "Choose what you need help with, and a therapist.",
+      ONLINE_OPEN
+        ? "Pick a time that suits you, at the clinic or online."
+        : "Pick a time that suits you.",
+      "Pay, and your session is confirmed.",
+    ]
+  : [
+      "Message or call the clinic.",
+      "Choose a day or evening that suits you.",
+      "The clinic confirms your appointment.",
+    ];
 
 function ToBeConfirmed() {
   return <span className="sp-tbc">To be confirmed</span>;
@@ -23,6 +37,7 @@ function ToBeConfirmed() {
 export default function ServicesPage() {
   return (
     <>
+      <StructuredData page="services" />
       <a className="skip" href="#main-content">
         Skip to main content
       </a>
@@ -33,7 +48,7 @@ export default function ServicesPage() {
             <h1>How we can help</h1>
             <p className="sp-intro-lead">
               One-to-one sessions for adults, with a therapist at our clinic in
-              Dwarka.
+              Dwarka{ONLINE_OPEN && " or online"}.
             </p>
           </div>
         </section>
@@ -43,6 +58,7 @@ export default function ServicesPage() {
             {siteContent.services.map((service, index) => (
               <article
                 key={service.slug}
+                id={service.slug}
                 className={
                   index % 2 === 1
                     ? "sp-service-row sp-service-flip"
@@ -124,14 +140,16 @@ export default function ServicesPage() {
                 <svg viewBox="0 0 100 100">
                   <use href="#chair" />
                 </svg>
-                <figcaption>In person, in Dwarka</figcaption>
+                <figcaption>
+                  {ONLINE_OPEN ? "In Dwarka or online" : "In person, in Dwarka"}
+                </figcaption>
               </figure>
             </div>
             <div>
               <ol className="sp-steps">
-                <li>Message or call the clinic.</li>
-                <li>Choose a day or evening that suits you.</li>
-                <li>The clinic confirms your appointment.</li>
+                {NEXT_STEPS.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
               </ol>
               <p className="sp-hours-note">
                 <LabelIcon kind="evening-availability" />
@@ -153,7 +171,7 @@ export default function ServicesPage() {
               <svg aria-hidden="true">
                 <use href="#chat" />
               </svg>
-              Talk to the clinic
+              Get in touch
             </ContactButton>
           </div>
         </section>

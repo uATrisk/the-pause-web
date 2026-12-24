@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageHeading } from "@/components/app/PageHeading";
 import { Availability } from "@/components/app/staff/Availability";
 import { DayPicker } from "@/components/app/staff/DayPicker";
+import { wide } from "@/components/app/styles";
 import { addDays, indiaToday, isDate, mondayOf } from "@/lib/dates";
 import { getBookingOptions, getCoordinatorSlots, requireRole } from "@/server/queries";
 
@@ -22,7 +23,7 @@ export default async function AvailabilityPage({ searchParams }: PageProps<"/coo
   return (
     <>
       <PageHeading wide sketch="clock" title="Availability">Times are in India time</PageHeading>
-      <div className="mx-auto max-w-6xl px-5 py-6">
+      <div className={`${wide} pt-4 pb-12`}>
         <DayPicker
           path="/coordinator/availability" param="week" value={week} step={7} today={mondayOf(today)}
           names={{ previous: "Previous week", next: "Next week", now: "Back to this week", pick: "Choose a week" }}

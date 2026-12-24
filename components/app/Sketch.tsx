@@ -57,7 +57,33 @@ const DRAWINGS = {
       <path strokeWidth="4.7" d="m29 60-5 7m20-7-9 14m22-13-4 7m17-6-10 16M48 76l-4 6m35-18-4 6" />
     </>
   ),
-  pause: <path fill="currentColor" stroke="none" d="M22 14H42V86H22ZM58 14H78V86H58Z" />,
+  pin: (
+    <>
+      <path strokeWidth="5.6" d="M50 85Q27 59 27 40C27 25 37 16 50 16C63 16 73 25 73 40Q73 59 50 85Z" />
+      <circle cx="50" cy="40" r="10" strokeWidth="5.2" />
+    </>
+  ),
+  lock: (
+    <>
+      <path strokeWidth="5.6" d="M24 47Q50 43 76 47Q79 65 76 83Q50 87 24 83Q21 65 24 47ZM34 45V33Q35 17 50 17Q65 17 66 33V45" />
+      <path strokeWidth="5.2" d="M50 60V70" />
+    </>
+  ),
+  battery: (
+    <>
+      <path strokeWidth="5.6" d="M14 33Q46 29 78 33Q81 50 78 68Q46 72 14 68Q11 50 14 33ZM88 44V57" />
+      <path fill="currentColor" strokeWidth="2.4" d="M22 42Q27 40 32 41L31 60Q27 61 23 60Z" />
+    </>
+  ),
+  /* The two people from the logo. */
+  people: (
+    <path
+      transform="translate(26.5 34) scale(0.3)"
+      stroke="none"
+      fill="currentColor"
+      d="M2.25 1.70Q23.25 -1.36 46.50 0.00L45.00 81.60C45.00 115.60 55.50 132.60 71.25 134.30L69.75 172.55C27.00 171.70 -1.50 139.40 -1.50 85.00ZM56.78 -36.00A28.5 28.5 0 1 0 -0.31 -36.00A28.5 28.5 0 1 0 56.78 -36.00ZM103.50 28.90Q126.75 25.84 147.75 27.20L151.50 85.00C151.50 139.40 123.00 171.70 77.25 172.55L78.75 134.30C94.50 132.60 105.00 115.60 105.00 81.60ZM149.15 -7.66A27.3 27.3 0 1 0 94.53 -7.66A27.3 27.3 0 1 0 149.15 -7.66Z"
+    />
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type SketchName = keyof typeof DRAWINGS;
@@ -76,5 +102,28 @@ export function Sketch({ name, className = "size-10" }: { name: SketchName; clas
     >
       {DRAWINGS[name]}
     </svg>
+  );
+}
+
+const NOTES: Partial<Record<SketchName, string>> = {
+  calendar: "rotate-3 bg-[#c9e1f5]",
+  chair: "-rotate-3 bg-[#87dbaf]",
+  clock: "rotate-3 bg-[#fff0a5]",
+  cup: "-rotate-3 bg-[#fff0a5]",
+  door: "-rotate-3 bg-[#ffd2a8]",
+  lock: "rotate-3 bg-[#87dbaf]",
+  notebook: "-rotate-3 bg-[#ff945b]",
+  tangle: "-rotate-3 bg-[#ff90be]",
+  rain: "rotate-3 bg-[#76ccff]",
+  moon: "rotate-3 bg-[#87dbaf]",
+  battery: "rotate-3 bg-[#fff0a5]",
+};
+
+/** The drawing on a tilted, coloured paper note. One drawing always has the same colour. */
+export function Stamp({ name, className = "size-13" }: { name: SketchName; className?: string }) {
+  return (
+    <span aria-hidden="true" className={`app-stamp ${NOTES[name] ?? "rotate-3 bg-[#c9e1f5]"} ${className}`}>
+      <Sketch name={name} className="size-[76%]" />
+    </span>
   );
 }

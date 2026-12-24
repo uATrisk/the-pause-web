@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { preload } from "react-dom";
 import { BookButton } from "@/components/site/BookButton";
 import { ContactButton } from "@/components/site/ContactButton";
@@ -7,14 +8,21 @@ import { LabelIcon } from "@/components/site/LabelIcon";
 import { PrintButton } from "@/components/site/PrintButton";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
+import { StructuredData } from "@/components/site/StructuredData";
+import { faqs } from "@/content/faq";
 import { CLINIC_MAPS_HREF, CLINIC_STREET_ADDRESS } from "@/content/site";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = pageMetadata("home");
 
 export default function HomePage() {
-  preload("/home/wall.webp", { as: "image" });
+  preload("/home/wall.webp", { as: "image", media: "(min-width: 761px)" });
+  preload("/home/wall-phone.webp", { as: "image", media: "(max-width: 760px)" });
   preload("/home/heard-brush.webp", { as: "image" });
 
   return (
     <>
+      <StructuredData page="home" />
       <a className="skip" href="#support">
         Skip to main content
       </a>
@@ -282,54 +290,27 @@ export default function HomePage() {
               </h2>
             </div>
             <div>
-              <details>
-                <summary>How do I book an appointment?</summary>
-                <div className="inside">
-                  <p>
-                    Choose “Book a session” and call or message the clinic. Let
-                    us know a day or time that works for you. The clinic will
-                    confirm your appointment directly.
-                  </p>
-                  <BookButton>Book a session</BookButton>
-                </div>
-              </details>
-              <details>
-                <summary>What if I don’t know what to say?</summary>
-                <div className="inside">
-                  <p className="inside-with-sketch">
-                    <LabelIcon kind="registration" />
-                    <span>
-                      “I’m not sure where to start” is enough. Bring questions,
-                      jot down a few thoughts beforehand, or begin with how today
-                      has been.
-                    </span>
-                  </p>
-                </div>
-              </details>
-              <details>
-                <summary>What does a session cost?</summary>
-                <div className="inside">
-                  <p>
-                    Ask the clinic for current fees, the session length and the
-                    available appointment formats before choosing a time.
-                  </p>
-                  <ContactButton>Ask about fees</ContactButton>
-                </div>
-              </details>
-              <details>
-                <summary>What do I need to share when booking?</summary>
-                <div className="inside">
-                  <p className="inside-with-sketch">
-                    <LabelIcon kind="cancellation" />
-                    <span>
-                      Your preferred day and time are enough to start the
-                      conversation. You can save personal details for your
-                      appointment and ask your clinician how confidentiality
-                      works.
-                    </span>
-                  </p>
-                </div>
-              </details>
+              {faqs.map((faq) => (
+                <details key={faq.question}>
+                  <summary>{faq.question}</summary>
+                  <div className="inside">
+                    {faq.sketch ? (
+                      <p className="inside-with-sketch">
+                        <LabelIcon kind={faq.sketch} />
+                        <span>{faq.answer}</span>
+                      </p>
+                    ) : (
+                      <p>{faq.answer}</p>
+                    )}
+                    {faq.action?.kind === "book" && (
+                      <BookButton>{faq.action.label}</BookButton>
+                    )}
+                    {faq.action?.kind === "contact" && (
+                      <ContactButton>{faq.action.label}</ContactButton>
+                    )}
+                  </div>
+                </details>
+              ))}
             </div>
           </div>
           <div className="valley">
