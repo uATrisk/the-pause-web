@@ -24,7 +24,7 @@ export default defineConfig({
     },
     {
       name: "webkit",
-      testMatch: /(site|booking|staff)\.spec\.ts/,
+      testMatch: /(site|booking|staff|admin)\.spec\.ts/,
       use: { ...devices["Desktop Safari"] },
     },
   ],

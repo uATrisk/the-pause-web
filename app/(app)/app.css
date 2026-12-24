@@ -150,32 +150,26 @@
     background-size: 512px;
   }
 
-  /* A coloured paper note with a drawing, like the topics on the homepage. */
-  .app-stamp {
-    display: grid;
-    flex: none;
-    place-items: center;
-    color: #0b203b;
-    box-shadow:
-      0 1px 2px #0f173a22,
-      0 4px 10px -4px #0f173a1f;
-  }
-
   .app-dialog::backdrop {
     background: #101e185e;
     backdrop-filter: blur(8px);
   }
 
-  /* On a phone the main button stays in reach while the choices scroll behind it. */
+  /* On a phone the main button stays in reach while the choices scroll behind it, once one is chosen. */
   @media (max-width: 639px) {
     .app-stay {
-      position: sticky;
+      position: relative;
       bottom: 0;
       z-index: 5;
       margin-inline: -1.25rem;
       padding: 0.75rem 1.25rem max(0.75rem, env(safe-area-inset-bottom));
       background: #fcfbf6 url("/home/paper-cream.webp");
       background-size: 512px;
+    }
+
+    .app-stay[data-floats] {
+      position: sticky;
+      animation: app-fade 200ms ease-out;
     }
 
     .app-stay::before {
@@ -187,7 +181,7 @@
       pointer-events: none;
     }
 
-    form:has(.app-stay) :is(input, summary) {
+    form:has(.app-stay) :is(input, label, summary) {
       scroll-margin-block: 1rem 6rem;
     }
   }
@@ -219,6 +213,12 @@
   }
 }
 
+@keyframes app-fade {
+  from {
+    opacity: 0;
+  }
+}
+
 @keyframes app-show {
   to {
     opacity: 1;
@@ -233,5 +233,17 @@
 
   * {
     transition: none !important;
+  }
+}
+
+/* Moving between the public pages and the booking pages loads a new document. It fades instead of flashing. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 200ms;
   }
 }

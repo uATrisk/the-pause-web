@@ -1,36 +1,42 @@
 import "server-only";
-import { and, asc, desc, eq, gte, inArray, isNull, lt, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import {
   accessLog, booking, intake, patientProfile, payment, slot, therapist, therapistTopic, topic, user,
 } from "@/db/schema";
 import type {
-  BookingOptionsDto, ClinicianSessionDetailDto, ClinicianSessionDto, CoordinatorBookingDto,
-  CoordinatorSlotDto, PatientBookingDto, TherapistDto,
+  BookableTherapistDto, BookingOptionsDto, ClinicianSessionDetailDto, ClinicianSessionDto, CoordinatorBookingDto,
+  CoordinatorSlotDto, PatientBookingDto,
 } from "@/lib/contracts";
 import { CHANGE_CUTOFF_HOURS, MAX_RESCHEDULES } from "@/lib/policy";
 import { joinWindowOpen } from "./bookings";
 import { onlineEnabled } from "./env";
 import { AppError, parse } from "./errors";
+import { isOpen } from "./slots";
+import { isBookable, toTherapist } from "./therapists";
 
 export async function bookingOptions(): Promise<BookingOptionsDto> {
   const db = getDb();
-  const [topics, people, links] = await Promise.all([
+  const online = onlineEnabled();
+  const [topics, people, links, next] = await Promise.all([
     db.select({ slug: topic.slug, label: topic.label }).from(topic).orderBy(asc(topic.displayOrder)),
-    db.select().from(therapist).where(eq(therapist.published, true))
+    db.select().from(therapist).where(isBookable(db))
       .orderBy(asc(therapist.displayOrder), asc(therapist.name)),
     db.select({ therapistId: therapistTopic.therapistId, slug: topic.slug })
       .from(therapistTopic).innerJoin(topic, eq(topic.id, therapistTopic.topicId)),
+    db.select({ therapistId: slot.therapistId, startsAt: sql<string>`min(${slot.startsAt})` })
+      .from(slot).innerJoin(therapist, eq(therapist.id, slot.therapistId))
+      .where(isOpen(db)).groupBy(slot.therapistId),
   ]);
-  const online = onlineEnabled();
-  const therapists = people.map((t): TherapistDto => ({
-    id: t.id, slug: t.slug, name: t.name, title: t.title, qualifications: t.qualifications,
-    registration: t.registration, bio: t.bio, languages: t.languages, photoUrl: t.photoUrl,
-    topicSlugs: links.filter((l) => l.therapistId === t.id).map((l) => l.slug),
-    sessionMinutes: t.sessionMinutes, feeClinicPaise: t.feeClinicPaise,
-    feeOnlinePaise: online ? t.feeOnlinePaise : null, isDemo: t.isDemo,
-  }));
+  const therapists = people.map((t): BookableTherapistDto => {
+    const person = toTherapist(t, links);
+    const first = next.find((n) => n.therapistId === t.id);
+    return {
+      ...person, feeOnlinePaise: online ? person.feeOnlinePaise : null,
+      nextFree: first ? new Date(first.startsAt).toISOString() : null,
+    };
+  });
   return { topics, therapists, onlineEnabled: online };
 }
 
@@ -52,10 +58,12 @@ export async function patientBookings(patientId: string, bookingId?: string): Pr
     const changeable = b.status === "confirmed" && now <= closes;
     return {
       id: b.id, reference: b.reference, status: expired ? "expired" : b.status,
-      startsAt: s.startsAt.toISOString(), endsAt: s.endsAt.toISOString(), format: s.format,
+      startsAt: s.startsAt.toISOString(), endsAt: s.endsAt.toISOString(), format: s.format, audioOnly: b.audioOnly,
       therapist: { slug: t.slug, name: t.name, photoUrl: t.photoUrl },
       holdExpiresAt: b.holdExpiresAt?.toISOString() ?? null,
-      payment: p && { amountPaise: p.amountPaise, status: p.status, paidAt: p.paidAt?.toISOString() ?? null },
+      payment: p && {
+        amountPaise: p.amountPaise, status: p.status, paidAt: p.paidAt?.toISOString() ?? null, paymentId: p.paymentId, isTest: p.provider === "mock",
+      },
       canCancel: changeable || (b.status === "held" && !expired),
       canReschedule: changeable && b.selfReschedules < MAX_RESCHEDULES,
       changesCloseAt: new Date(closes).toISOString(),
@@ -95,7 +103,7 @@ export async function coordinatorBooking(actorId: string, bookingId: string): Pr
 async function coordinatorRows(which: SQL | undefined): Promise<CoordinatorBookingDto[]> {
   const rows = await getDb()
     .select({
-      id: booking.id, reference: booking.reference, status: booking.status, format: slot.format,
+      id: booking.id, reference: booking.reference, status: booking.status, format: slot.format, audioOnly: booking.audioOnly,
       startsAt: slot.startsAt, endsAt: slot.endsAt, therapistId: therapist.id, therapistName: therapist.name,
       patientName: patientProfile.fullName, patientEmail: user.email, patientPhone: patientProfile.phone,
       amountPaise: payment.amountPaise, paymentStatus: payment.status,
@@ -116,25 +124,40 @@ async function coordinatorRows(which: SQL | undefined): Promise<CoordinatorBooki
   }));
 }
 
-export async function coordinatorSlots(dates: DateRange): Promise<CoordinatorSlotDto[]> {
-  const { during } = range(dates);
+/**
+ * Open and booked times, of everyone or of one therapist. Patient names are left out unless a page
+ * shows a schedule. For the admin that is recorded, like the list of bookings.
+ */
+export async function staffSlots(
+  dates: DateRange,
+  { therapistId, names = false, actorId }: { therapistId?: string; names?: boolean; actorId?: string } = {},
+): Promise<CoordinatorSlotDto[]> {
+  const { from, to, during } = range(dates);
   const db = getDb();
+  if (names && actorId) await db.insert(accessLog).values({ actorId, action: "bookings_listed", rangeFrom: from, rangeTo: to });
   const rows = await db.select({ s: slot, therapistName: therapist.name }).from(slot)
     .innerJoin(therapist, eq(therapist.id, slot.therapistId))
-    .where(and(during, isNull(slot.removedAt))).orderBy(asc(slot.startsAt));
+    .where(and(during, isNull(slot.removedAt), therapistId ? eq(slot.therapistId, therapistId) : undefined))
+    .orderBy(asc(slot.startsAt));
   if (rows.length === 0) return [];
-  const busy = await db.select({ slotId: booking.slotId, status: booking.status, hold: booking.holdExpiresAt })
-    .from(booking)
+  const busy = await db.select({
+    id: booking.id, slotId: booking.slotId, status: booking.status, hold: booking.holdExpiresAt, patientName: patientProfile.fullName,
+  })
+    .from(booking).innerJoin(patientProfile, eq(patientProfile.userId, booking.patientId))
     .where(and(
       inArray(booking.slotId, rows.map((r) => r.s.id)),
       inArray(booking.status, ["held", "confirmed", "completed", "no_show"]),
     ));
   const now = new Date();
-  const taken = new Set(busy.filter((b) => b.status !== "held" || b.hold! > now).map((b) => b.slotId));
-  return rows.map(({ s, therapistName }) => ({
-    id: s.id, startsAt: s.startsAt.toISOString(), endsAt: s.endsAt.toISOString(), format: s.format,
-    therapistId: s.therapistId, therapistName, booked: taken.has(s.id),
-  }));
+  const taken = new Map(busy.filter((b) => b.status !== "held" || b.hold! > now).map((b) => [b.slotId, b]));
+  return rows.map(({ s, therapistName }) => {
+    const b = taken.get(s.id);
+    return {
+      id: s.id, startsAt: s.startsAt.toISOString(), endsAt: s.endsAt.toISOString(), format: s.format,
+      therapistId: s.therapistId, therapistName, booked: b !== undefined,
+      session: names && b && b.status !== "held" ? { bookingId: b.id, patientName: b.patientName } : null,
+    };
+  });
 }
 
 function clinicianRows() {
@@ -154,7 +177,7 @@ const assignedTo = (clinicianId: string) =>
 
 const toSession = ({ b, s, patientName, i }: ClinicianRow): ClinicianSessionDto => ({
   id: b.id, reference: b.reference, status: b.status, startsAt: s.startsAt.toISOString(),
-  endsAt: s.endsAt.toISOString(), format: s.format, patientName,
+  endsAt: s.endsAt.toISOString(), format: s.format, audioOnly: b.audioOnly, patientName,
   intakeSubmitted: i !== null, meetingUrl: b.meetingUrl,
 });
 
@@ -171,10 +194,17 @@ export async function clinicianSession(clinicianId: string, bookingId: string): 
   // Logged before the record is returned. If logging fails, nothing is shown.
   await getDb().insert(accessLog).values({ actorId: clinicianId, action: "session_viewed", bookingId });
   const { i } = row;
+  const [earlier] = await getDb().select({ count: sql<number>`count(*)::int`, last: sql<string | null>`max(${slot.startsAt})` })
+    .from(booking).innerJoin(slot, eq(slot.id, booking.slotId))
+    .where(and(
+      eq(booking.patientId, row.b.patientId), eq(slot.therapistId, row.s.therapistId),
+      inArray(booking.status, ["confirmed", "completed"]), lt(slot.startsAt, row.s.startsAt), lt(slot.endsAt, sql`now()`),
+    ));
   return {
     ...toSession(row),
     topicLabel: row.topicLabel,
     patientCity: row.b.patientCity,
+    earlier: { count: earlier.count, last: earlier.last && new Date(earlier.last).toISOString() },
     intake: i && {
       whatBringsYou: i.whatBringsYou, goals: i.goals, previousSupport: i.previousSupport,
       emergencyContactName: i.emergencyContactName, emergencyContactPhone: i.emergencyContactPhone,

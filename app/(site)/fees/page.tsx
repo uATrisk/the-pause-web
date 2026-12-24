@@ -3,22 +3,55 @@ import { BookButton } from "@/components/site/BookButton";
 import { ContactButton } from "@/components/site/ContactButton";
 import { LabelIcon } from "@/components/site/LabelIcon";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { Scene } from "@/components/site/Scene";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { StructuredData } from "@/components/site/StructuredData";
 import {
-  formatPaiseAsINR,
+  formatFeeRange,
+  formatMinutesRange,
   formatSessionMinutes,
-  siteContent,
+  formatTherapistFees,
+  therapistPlace,
+  type SiteContent,
 } from "@/content/site";
 import { pageMetadata } from "@/lib/seo";
+import { getSiteContent } from "@/server/site-content";
 
 export const metadata: Metadata = pageMetadata("fees");
+
+/** One row for each real therapist. Until there is one, a row for each service. */
+function feeRows({ team, services }: SiteContent) {
+  const own = team.flatMap((t) =>
+    t.fees.status === "confirmed" && t.sessionMinutes.status === "confirmed"
+      ? [
+          {
+            key: t.slug,
+            name: t.name,
+            minutes: formatSessionMinutes(t.sessionMinutes.value),
+            place: therapistPlace(t.fees.value),
+            fee: formatTherapistFees(t.fees.value),
+          },
+        ]
+      : []
+  );
+  if (own.length > 0) return own;
+  return services.map((s) => ({
+    key: s.slug,
+    name: s.name,
+    minutes: s.sessionMinutes.status === "confirmed" ? formatMinutesRange(s.sessionMinutes.value) : null,
+    place: s.place,
+    fee: s.feePaise.status === "confirmed" ? formatFeeRange(s.feePaise.value) : null,
+  }));
+}
 
 function ToBeConfirmed() {
   return <span className="sp-tbc">To be confirmed</span>;
 }
 
-export default function FeesPage() {
+export default async function FeesPage() {
+  const siteContent = await getSiteContent();
+  const rows = feeRows(siteContent);
+  const perTherapist = siteContent.team[0]?.fees.status === "confirmed";
   return (
     <>
       <StructuredData page="fees" />
@@ -27,27 +60,12 @@ export default function FeesPage() {
       </a>
       <SiteHeader className="site-page-header" />
       <main id="main-content" className="site-page">
-        <section className="sp-intro sp-intro-fees">
-          <div className="wrap sp-intro-fees-grid">
-            <div>
-              <h1>Clear fees, before you book</h1>
-              <p className="sp-intro-lead">
-                See what a session costs before you choose a time.
-              </p>
-            </div>
-            <div className="sp-intro-art sp-intro-art-fees" aria-hidden="true">
-              <div className="sp-frame sp-frame-intro-sun">
-                <img
-                  src="/home/sun.webp"
-                  srcSet="/home/sun-480.webp 480w, /home/sun.webp 700w"
-                  sizes="88vw"
-                  width={700}
-                  height={525}
-                  alt=""
-                />
-              </div>
-            </div>
+        <section className="sp-intro sp-intro-fees sp-scene">
+          <div className="wrap">
+            <h1>Clear fees, before you book</h1>
+            <p className="sp-intro-lead">See what a session costs before you choose a time.</p>
           </div>
+          <Scene name="poppies" first />
         </section>
 
         <section className="sp-fees-section" aria-label="Session fees">
@@ -58,31 +76,19 @@ export default function FeesPage() {
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">Service</th>
+                  <th scope="col">{perTherapist ? "Therapist" : "Service"}</th>
                   <th scope="col">Session length</th>
                   <th scope="col">Where</th>
                   <th scope="col">Fee</th>
                 </tr>
               </thead>
               <tbody>
-                {siteContent.services.map((service) => (
-                  <tr key={service.slug}>
-                    <th scope="row">{service.name}</th>
-                    <td data-label="Session length">
-                      {service.sessionMinutes.status === "confirmed" ? (
-                        formatSessionMinutes(service.sessionMinutes.value)
-                      ) : (
-                        <ToBeConfirmed />
-                      )}
-                    </td>
-                    <td data-label="Where">{service.place}</td>
-                    <td data-label="Fee">
-                      {service.feeClinicPaise.status === "confirmed" ? (
-                        formatPaiseAsINR(service.feeClinicPaise.value)
-                      ) : (
-                        <ToBeConfirmed />
-                      )}
-                    </td>
+                {rows.map((row) => (
+                  <tr key={row.key}>
+                    <th scope="row">{row.name}</th>
+                    <td data-label="Session length">{row.minutes ?? <ToBeConfirmed />}</td>
+                    <td data-label="Where">{row.place}</td>
+                    <td data-label="Fee">{row.fee ?? <ToBeConfirmed />}</td>
                   </tr>
                 ))}
               </tbody>
@@ -105,6 +111,7 @@ export default function FeesPage() {
           <div className="wrap sp-band-grid sp-band-grid-center">
             <div className="sp-band-lead">
               <h2 id="good-to-know-title">Good to know</h2>
+              <img className="sp-ink sp-ink-small" src="/ink/receipt.svg" alt="" width={200} height={200} loading="lazy" decoding="async" />
             </div>
             <dl className="sp-policy-list">
               <div className="sp-policy-item">

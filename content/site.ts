@@ -8,13 +8,25 @@ export function confirmed<T>(value: T): Confirmable<T> {
   return { status: "confirmed", value };
 }
 
+/** The lowest and highest value among the therapists. Often the same. */
+export interface Range {
+  from: number;
+  to: number;
+}
+
+export interface TherapistFees {
+  /** null means the therapist does not offer it. */
+  clinicPaise: number | null;
+  onlinePaise: number | null;
+}
+
 export interface SiteService {
   slug: string;
   name: string;
   description: string;
   place: string;
-  sessionMinutes: Confirmable<number>;
-  feeClinicPaise: Confirmable<number>;
+  sessionMinutes: Confirmable<Range>;
+  feePaise: Confirmable<Range>;
   artwork: {
     src: string;
     srcSet: string;
@@ -36,10 +48,10 @@ export interface SiteTeamMember {
   registration: Confirmable<string>;
   bio: Confirmable<string>;
   languages: Confirmable<string[]>;
-  topicSlugs: Confirmable<string[]>;
-  serviceSlugs: Confirmable<string[]>;
+  topics: Confirmable<string[]>;
   eveningAvailability: Confirmable<string>;
-  feeClinicPaise: Confirmable<number>;
+  sessionMinutes: Confirmable<number>;
+  fees: Confirmable<TherapistFees>;
   paperColour: string;
 }
 
@@ -89,6 +101,10 @@ export const WHATSAPP_BOOK_DRAFT =
 export const WHATSAPP_CONTACT_DRAFT =
   "Hello The Pause, I have a question about your clinic.";
 
+/**
+ * The therapists, session length and fees here are placeholders. The real ones come from the admin
+ * page (see server/site-content.ts) and take their place as soon as one is on the website.
+ */
 export const siteContent: SiteContent = {
   clinic: {
     phoneDisplay: CLINIC_PHONE_DISPLAY,
@@ -105,12 +121,12 @@ export const siteContent: SiteContent = {
         "Talk about stress, low mood, relationships or a change in your life. You don’t need to have it worked out before you come.",
       place: SESSION_PLACE,
       sessionMinutes: unconfirmed,
-      feeClinicPaise: unconfirmed,
+      feePaise: unconfirmed,
       artwork: {
         src: "/home/mind.webp",
         srcSet:
           "/home/mind-480.webp 480w, /home/mind-640.webp 640w, /home/mind.webp 790w",
-        sizes: "(max-width: 760px) 52vw, 340px",
+        sizes: "(max-width: 760px) 132px, 340px",
         width: 790,
         height: 987,
         alt: "Orange flowers growing from a cobalt blue silhouette",
@@ -125,11 +141,11 @@ export const siteContent: SiteContent = {
         "For when work follows you home. Talk about pressure, burnout, conflict or finding it hard to switch off.",
       place: SESSION_PLACE,
       sessionMinutes: unconfirmed,
-      feeClinicPaise: unconfirmed,
+      feePaise: unconfirmed,
       artwork: {
         src: "/home/sun.webp",
         srcSet: "/home/sun-480.webp 480w, /home/sun.webp 700w",
-        sizes: "(max-width: 760px) 84vw, 400px",
+        sizes: "(max-width: 760px) 132px, 400px",
         width: 700,
         height: 525,
         alt: "An orange sun rising above blue waves",
@@ -147,10 +163,10 @@ export const siteContent: SiteContent = {
       registration: unconfirmed,
       bio: unconfirmed,
       languages: unconfirmed,
-      topicSlugs: unconfirmed,
-      serviceSlugs: unconfirmed,
+      topics: unconfirmed,
       eveningAvailability: unconfirmed,
-      feeClinicPaise: unconfirmed,
+      sessionMinutes: unconfirmed,
+      fees: unconfirmed,
       paperColour: "#c9e1f5",
     },
     {
@@ -162,10 +178,10 @@ export const siteContent: SiteContent = {
       registration: unconfirmed,
       bio: unconfirmed,
       languages: unconfirmed,
-      topicSlugs: unconfirmed,
-      serviceSlugs: unconfirmed,
+      topics: unconfirmed,
       eveningAvailability: unconfirmed,
-      feeClinicPaise: unconfirmed,
+      sessionMinutes: unconfirmed,
+      fees: unconfirmed,
       paperColour: "#fff0a5",
     },
     {
@@ -177,10 +193,10 @@ export const siteContent: SiteContent = {
       registration: unconfirmed,
       bio: unconfirmed,
       languages: unconfirmed,
-      topicSlugs: unconfirmed,
-      serviceSlugs: unconfirmed,
+      topics: unconfirmed,
       eveningAvailability: unconfirmed,
-      feeClinicPaise: unconfirmed,
+      sessionMinutes: unconfirmed,
+      fees: unconfirmed,
       paperColour: "#ff90be",
     },
   ],
@@ -200,8 +216,27 @@ export function formatPaiseAsINR(paise: number): string {
   return inrFormatter.format(paise / 100);
 }
 
+export function formatFeeRange({ from, to }: Range): string {
+  return from === to ? formatPaiseAsINR(from) : `${formatPaiseAsINR(from)} to ${formatPaiseAsINR(to)}`;
+}
+
+export function formatTherapistFees({ clinicPaise, onlinePaise }: TherapistFees): string {
+  if (clinicPaise === null) return onlinePaise === null ? "Ask the clinic" : `${formatPaiseAsINR(onlinePaise)} online`;
+  if (onlinePaise === null || onlinePaise === clinicPaise) return formatPaiseAsINR(clinicPaise);
+  return `${formatPaiseAsINR(clinicPaise)} at the clinic, ${formatPaiseAsINR(onlinePaise)} online`;
+}
+
+export function therapistPlace({ clinicPaise, onlinePaise }: TherapistFees): string {
+  if (clinicPaise === null) return onlinePaise === null ? "Ask the clinic" : "Online";
+  return onlinePaise === null ? "At our clinic in Dwarka" : "At our clinic in Dwarka or online";
+}
+
 export function formatSessionMinutes(minutes: number): string {
   return `${minutes} minutes`;
+}
+
+export function formatMinutesRange({ from, to }: Range): string {
+  return from === to ? formatSessionMinutes(from) : `${from} to ${to} minutes`;
 }
 
 export function getWhatsAppHref(message: string): string {

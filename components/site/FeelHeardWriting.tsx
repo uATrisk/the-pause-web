@@ -8,6 +8,14 @@ type WritingState = "waiting" | "playing" | "done";
 let hasPlayedWriting = false;
 
 const WRITING_DURATION_MS = 2240;
+/** The words, buttons and prints beside the writing arrive while it is still being written. */
+const SETTLE_AFTER_MS = 700;
+
+/** The writing begins when the opening of the visit lifts, so nobody misses the start. */
+function openingAway(): Promise<void> {
+  if (!document.querySelector(".opening:not(.opening-away)")) return Promise.resolve();
+  return new Promise((resolve) => document.addEventListener("opening-away", () => resolve(), { once: true }));
+}
 
 export function FeelHeardWriting() {
   const [state, setState] = useState<WritingState>(() =>
@@ -30,6 +38,7 @@ export function FeelHeardWriting() {
 
     let cancelled = false;
     let finishTimer: ReturnType<typeof setTimeout> | undefined;
+    let settleTimer: ReturnType<typeof setTimeout> | undefined;
     let startFrame = 0;
 
     async function waitAndPlay() {
@@ -48,6 +57,7 @@ export function FeelHeardWriting() {
       await Promise.all([
         document.fonts?.ready ?? Promise.resolve(),
         imageReady,
+        openingAway(),
       ]);
 
       if (cancelled) return;
@@ -62,9 +72,9 @@ export function FeelHeardWriting() {
       startFrame = requestAnimationFrame(() => {
         if (cancelled) return;
         setState("playing");
+        settleTimer = setTimeout(() => hero?.setAttribute("data-hero-stage", "settled"), SETTLE_AFTER_MS);
         finishTimer = setTimeout(() => {
           if (cancelled) return;
-          hero?.setAttribute("data-hero-stage", "settled");
           setState("done");
         }, WRITING_DURATION_MS);
       });
@@ -74,7 +84,8 @@ export function FeelHeardWriting() {
 
     const onReducedChange = () => {
       if (reduced.matches) {
-        if (finishTimer) clearTimeout(finishTimer);
+        clearTimeout(finishTimer);
+        clearTimeout(settleTimer);
         cancelAnimationFrame(startFrame);
         hasPlayedWriting = true;
         hero?.setAttribute("data-hero-stage", "done");
@@ -85,7 +96,8 @@ export function FeelHeardWriting() {
 
     return () => {
       cancelled = true;
-      if (finishTimer) clearTimeout(finishTimer);
+      clearTimeout(finishTimer);
+      clearTimeout(settleTimer);
       cancelAnimationFrame(startFrame);
       reduced.removeEventListener("change", onReducedChange);
     };

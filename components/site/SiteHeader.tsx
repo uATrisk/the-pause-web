@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { BOOKING_OPEN } from "@/lib/flags";
+import { loginLabel, watchLogin } from "@/lib/login-hint";
 import { Logo } from "./Logo";
 import { useSiteModal } from "./SiteModalProvider";
 
@@ -21,6 +22,7 @@ interface SiteHeaderProps {
 export function SiteHeader({ className }: SiteHeaderProps) {
   const pathname = usePathname();
   const { openContact } = useSiteModal();
+  const account = useSyncExternalStore(watchLogin, loginLabel, () => "Log in");
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
@@ -81,7 +83,7 @@ export function SiteHeader({ className }: SiteHeaderProps) {
             </Link>
           );
         })}
-        {BOOKING_OPEN && <a href="/login">Log in</a>}
+        {BOOKING_OPEN && <a href="/login">{account}</a>}
       </nav>
       <button
         type="button"

@@ -3,16 +3,17 @@ import { BookButton } from "@/components/site/BookButton";
 import { ContactButton } from "@/components/site/ContactButton";
 import { LabelIcon } from "@/components/site/LabelIcon";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { Scene } from "@/components/site/Scene";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { StructuredData } from "@/components/site/StructuredData";
 import {
   ONLINE_OPEN,
-  formatPaiseAsINR,
-  formatSessionMinutes,
-  siteContent,
+  formatFeeRange,
+  formatMinutesRange,
 } from "@/content/site";
 import { BOOKING_OPEN } from "@/lib/flags";
 import { pageMetadata } from "@/lib/seo";
+import { getSiteContent } from "@/server/site-content";
 
 export const metadata: Metadata = pageMetadata("services");
 
@@ -34,7 +35,8 @@ function ToBeConfirmed() {
   return <span className="sp-tbc">To be confirmed</span>;
 }
 
-export default function ServicesPage() {
+export default async function ServicesPage() {
+  const siteContent = await getSiteContent();
   return (
     <>
       <StructuredData page="services" />
@@ -43,7 +45,7 @@ export default function ServicesPage() {
       </a>
       <SiteHeader className="site-page-header" />
       <main id="main-content" className="site-page">
-        <section className="sp-intro sp-intro-services">
+        <section className="sp-intro sp-intro-services sp-scene">
           <div className="wrap">
             <h1>How we can help</h1>
             <p className="sp-intro-lead">
@@ -51,6 +53,7 @@ export default function ServicesPage() {
               Dwarka{ONLINE_OPEN && " or online"}.
             </p>
           </div>
+          <Scene name="rest" first />
         </section>
 
         <section className="sp-services-list" aria-label="Sessions">
@@ -83,7 +86,7 @@ export default function ServicesPage() {
                       </dt>
                       <dd>
                         {service.sessionMinutes.status === "confirmed" ? (
-                          formatSessionMinutes(service.sessionMinutes.value)
+                          formatMinutesRange(service.sessionMinutes.value)
                         ) : (
                           <ToBeConfirmed />
                         )}
@@ -95,8 +98,8 @@ export default function ServicesPage() {
                         <span className="sp-label-text">Fee</span>
                       </dt>
                       <dd>
-                        {service.feeClinicPaise.status === "confirmed" ? (
-                          formatPaiseAsINR(service.feeClinicPaise.value)
+                        {service.feePaise.status === "confirmed" ? (
+                          formatFeeRange(service.feePaise.value)
                         ) : (
                           <ToBeConfirmed />
                         )}
@@ -136,14 +139,7 @@ export default function ServicesPage() {
           <div className="wrap sp-band-grid">
             <div className="sp-band-lead">
               <h2 id="next-steps-title">What happens next</h2>
-              <figure className="sp-note-pin" aria-hidden="true">
-                <svg viewBox="0 0 100 100">
-                  <use href="#chair" />
-                </svg>
-                <figcaption>
-                  {ONLINE_OPEN ? "In Dwarka or online" : "In person, in Dwarka"}
-                </figcaption>
-              </figure>
+              <img className="sp-ink" src="/ink/untangling.webp" alt="" width={960} height={456} loading="lazy" decoding="async" />
             </div>
             <div>
               <ol className="sp-steps">

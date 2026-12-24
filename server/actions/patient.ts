@@ -1,6 +1,6 @@
 "use server";
 import { z } from "zod";
-import type { ConfirmPaymentInput, IntakeInput, StartBookingInput } from "@/lib/contracts";
+import type { ConfirmPaymentInput, IntakeInput, MyDetailsInput, StartBookingInput } from "@/lib/contracts";
 import * as bookings from "@/server/core/bookings";
 import { AppError, parse } from "@/server/core/errors";
 import { withinLimit } from "@/server/core/limits";
@@ -14,6 +14,13 @@ export async function startBooking(input: StartBookingInput) {
   return run("patient", "startBooking", async (me) => {
     if (!(await withinLimit("start-booking", me.id, 20, 3600))) throw new AppError("TOO_MANY_REQUESTS");
     return bookings.startBooking(me, input);
+  });
+}
+
+export async function saveMyDetails(input: MyDetailsInput) {
+  return run("patient", "saveMyDetails", async (me) => {
+    if (!(await withinLimit("my-details", me.id, 20, 3600))) throw new AppError("TOO_MANY_REQUESTS");
+    await bookings.saveDetails(me.id, input);
   });
 }
 
@@ -42,6 +49,14 @@ export async function rescheduleBooking(input: { bookingId: string; newSlotId: s
   return run("patient", "rescheduleBooking", async (me) => {
     const { bookingId, newSlotId } = parse(z.object({ bookingId: id, newSlotId: id }), input);
     return bookings.rescheduleBooking({ id: me.id, role: "patient" }, bookingId, newSlotId);
+  });
+}
+
+export async function setAudioOnly(input: { bookingId: string; audioOnly: boolean }) {
+  return run("patient", "setAudioOnly", async (me) => {
+    const { bookingId, audioOnly } = parse(z.object({ bookingId: id, audioOnly: z.boolean() }), input);
+    if (!(await withinLimit("audio-only", me.id, 30, 3600))) throw new AppError("TOO_MANY_REQUESTS");
+    return bookings.setAudioOnly({ id: me.id, role: "patient" }, bookingId, audioOnly);
   });
 }
 

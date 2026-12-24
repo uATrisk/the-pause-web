@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import type { ActionResult, BookingStatus } from "@/lib/contracts";
-import { formatDateTime } from "@/lib/format";
 import { ActionError, type Failure } from "../ActionError";
 import { Notice } from "../Notice";
 import { outlineButton, primaryButton } from "../styles";
@@ -36,15 +35,11 @@ export function Outcome({ bookingId, status, startsAt, now, record, onSaved }: {
     onSaved();
   }
 
-  if (!["confirmed", "completed", "no_show"].includes(current)) return null;
+  if (!started || !["confirmed", "completed", "no_show"].includes(current)) return null;
   return (
     <section aria-labelledby="outcome">
       <h2 id="outcome" className="mb-2 text-2xl">What happened?</h2>
-      {!started ? (
-        <p className="text-muted-foreground">You can record this after the session starts, on {formatDateTime(startsAt)}.</p>
-      ) : (
-        <>
-          {current !== "confirmed" && !saved && <p className="mb-3">Recorded as <strong>{STATUS[current]}</strong>. You can correct it here.</p>}
+      {current !== "confirmed" && !saved && <p className="mb-3">Recorded as <strong>{STATUS[current]}</strong>.</p>}
           <div className="flex flex-wrap gap-3">
             {(["completed", "no_show"] as const).map((outcome) => (
               <button
@@ -59,8 +54,6 @@ export function Outcome({ bookingId, status, startsAt, now, record, onSaved }: {
               </button>
             ))}
           </div>
-        </>
-      )}
       <div className="mt-3 empty:hidden">
         {pending && <p role="status">Saving…</p>}
         {saved && !pending && !error && <Notice tone="success">Saved as {STATUS[saved]}.</Notice>}

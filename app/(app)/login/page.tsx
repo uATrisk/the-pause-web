@@ -16,7 +16,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   if (user) redirect(next ?? HOME[user.role]);
   return (
     <AppShell role={null}>
-      <PageHeading title="Log in" sketch="door">See your sessions or manage your work.</PageHeading>
+      <PageHeading title="Log in" sketch="door" />
       <div className={`${narrow} pt-5 pb-14`}><LoginForm next={next} /></div>
     </AppShell>
   );

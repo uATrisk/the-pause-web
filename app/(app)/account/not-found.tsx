@@ -7,7 +7,7 @@ export default function NotFound() {
     <div className={`${narrow} py-6`}>
       <Empty sketch="door" title="Not found">
         <p>We could not find that session.</p>
-        <PendingLink href="/account" className={`${outlineButton} relative mt-5`}>My sessions</PendingLink>
+        <PendingLink href="/account" className={`${outlineButton} relative mt-5`}>My profile</PendingLink>
       </Empty>
     </div>
   );

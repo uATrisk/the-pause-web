@@ -1,8 +1,33 @@
 "use server";
 import { z } from "zod";
+import type { CreateOwnSlotsInput } from "@/lib/contracts";
 import * as bookings from "@/server/core/bookings";
 import { parse } from "@/server/core/errors";
+import * as slots from "@/server/core/slots";
+import { ownTherapist } from "@/server/core/therapists";
 import { run } from "@/server/run";
+
+/** Therapists change only their own times. Whose they are comes from the login, never from the page. */
+export async function createMySlots(input: CreateOwnSlotsInput) {
+  return run("clinician", "createMySlots", async (me) =>
+    slots.createSlots({ ...input, therapistId: (await ownTherapist(me.id)).id }));
+}
+
+export async function changeMySlot(input: { slotId: string; date: string; time: string }) {
+  return run("clinician", "changeMySlot", async (me) => slots.changeSlot(input, (await ownTherapist(me.id)).id));
+}
+
+export async function removeMySlot(input: { slotId: string }) {
+  return run("clinician", "removeMySlot", async (me) =>
+    slots.removeSlot(parse(z.object({ slotId: z.uuid() }), input).slotId, (await ownTherapist(me.id)).id));
+}
+
+export async function setMyMeetingUrl(input: { bookingId: string; url: string }) {
+  return run("clinician", "setMyMeetingUrl", async (me) => {
+    const { bookingId } = parse(z.object({ bookingId: z.uuid() }), input);
+    return bookings.setMeetingUrl(me.id, bookingId, input.url, (await ownTherapist(me.id)).id);
+  });
+}
 
 export async function recordOutcome(input: { bookingId: string; outcome: "completed" | "no_show" }) {
   return run("clinician", "recordOutcome", async (me) => {

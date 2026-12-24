@@ -100,7 +100,7 @@ export function EmailLogin({ onDone }: { onDone: (role: UserRole) => void }) {
           value={email} onChange={(e) => setEmail(e.target.value)}
           aria-invalid={Boolean(error)} aria-describedby="email-help email-error"
         />
-        <p id="email-help" className="mt-1.5 text-muted-foreground">We’ll email you a 6-digit code. There is no password.</p>
+        <p id="email-help" className="mt-1.5 text-muted-foreground">We’ll email you a 6-digit code.</p>
         <div aria-live="polite"><FieldError id="email-error">{error}</FieldError></div>
         <button className={`${primaryButton} mt-5 max-sm:w-full`} disabled={busy}>{busy ? "Sending…" : "Send code"}</button>
       </form>
@@ -109,7 +109,7 @@ export function EmailLogin({ onDone }: { onDone: (role: UserRole) => void }) {
 
   return (
     <form onSubmit={(event) => { event.preventDefault(); if (code.length === 6) void logIn(code); else setError("Enter all 6 digits."); }} noValidate>
-      <p className="mb-5">We sent a code to <strong className="break-all">{sentTo}</strong>. It works for 10 minutes. If you can’t see it, look in spam.</p>
+      <p className="mb-5">We sent a code to <strong className="break-all">{sentTo}</strong>. Can’t see it? Look in spam.</p>
       <label className={label} htmlFor="code">6-digit code</label>
       <input
         ref={codeField} id="code" type="text" inputMode="numeric" autoComplete="one-time-code" readOnly={busy}

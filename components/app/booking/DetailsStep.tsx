@@ -29,15 +29,14 @@ export function DetailsStep({ online, first, errors, onNext }: {
     setDetails({ ...details, ...change });
   }
 
-  const text = (name: "fullName" | "phone" | "city", title: string, autoComplete: string, help?: string) => (
+  const text = (name: "fullName" | "phone" | "city", title: string, autoComplete: string) => (
     <div>
       <label className={label} htmlFor={name}>{title}</label>
       <input
         id={name} type={name === "phone" ? "tel" : "text"} autoComplete={autoComplete} className={field}
         value={details[name]} onChange={(e) => set({ [name]: e.target.value })} maxLength={100}
-        aria-invalid={Boolean(fields[name])} aria-describedby={`${name}-help ${name}-error`}
+        aria-invalid={Boolean(fields[name])} aria-describedby={`${name}-error`}
       />
-      {help && <p id={`${name}-help`} className="mt-1.5 text-muted-foreground">{help}</p>}
       <FieldError id={`${name}-error`}>{fields[name]}</FieldError>
     </div>
   );
@@ -55,7 +54,7 @@ export function DetailsStep({ online, first, errors, onNext }: {
       }}
     >
       {text("fullName", "Full name", "name")}
-      {text("phone", "Mobile number", "tel", "An Indian number, so the clinic can reach you.")}
+      {text("phone", "Mobile number", "tel")}
       {text("city", "City you are in now", "address-level2")}
       <fieldset>
         <legend className={label}>Please confirm</legend>

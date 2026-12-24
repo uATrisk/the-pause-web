@@ -1,6 +1,6 @@
 "use server";
 import { z } from "zod";
-import type { CreateSlotsInput } from "@/lib/contracts";
+import type { BookForPatientInput, CreateSlotsInput } from "@/lib/contracts";
 import * as bookings from "@/server/core/bookings";
 import { parse } from "@/server/core/errors";
 import * as slots from "@/server/core/slots";
@@ -17,10 +17,25 @@ export async function removeSlot(input: { slotId: string }) {
     slots.removeSlot(parse(z.object({ slotId: id }), input).slotId));
 }
 
+export async function changeSlot(input: { slotId: string; date: string; time: string }) {
+  return run("coordinator", "changeSlot", async () => slots.changeSlot(input));
+}
+
+export async function bookForPatient(input: BookForPatientInput) {
+  return run("coordinator", "bookForPatient", async (me) => bookings.bookForPatient(me.id, input));
+}
+
 export async function setMeetingUrl(input: { bookingId: string; url: string }) {
   return run("coordinator", "setMeetingUrl", async (me) => {
     const { bookingId } = parse(z.object({ bookingId: id }), input);
     return bookings.setMeetingUrl(me.id, bookingId, input.url);
+  });
+}
+
+export async function setAudioOnlyForPatient(input: { bookingId: string; audioOnly: boolean }) {
+  return run("coordinator", "setAudioOnlyForPatient", async (me) => {
+    const { bookingId, audioOnly } = parse(z.object({ bookingId: id, audioOnly: z.boolean() }), input);
+    return bookings.setAudioOnly({ id: me.id, role: "coordinator" }, bookingId, audioOnly);
   });
 }
 

@@ -34,8 +34,11 @@ function findUnconfirmed(value, currentPath, results) {
   }
 }
 
-const unconfirmedItems = [];
-findUnconfirmed(siteContent, "", unconfirmedItems);
+const found = [];
+findUnconfirmed(siteContent, "", found);
+// Therapists, session length and fees come from the admin page. The build itself checks that a real
+// therapist is there (see server/site-content.ts).
+const unconfirmedItems = found.filter((path) => !/^team\b|\.(sessionMinutes|feePaise)$/.test(path));
 
 const enforceIndexable = process.argv.includes("--if-indexable");
 const isIndexable = process.env.SITE_INDEXABLE === "true";

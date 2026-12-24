@@ -19,6 +19,12 @@ export const PAYMENT: Record<PaymentStatus, string> = {
   refunded: "Refunded",
 };
 
+export const AREA: Record<UserRole, { name: string; about: string }> = {
+  coordinator: { name: "Admin", about: "Bookings, times and therapists" },
+  clinician: { name: "Therapist", about: "Your schedule and your patients" },
+  patient: { name: "Patient", about: "Your own sessions, as a patient" },
+};
+
 export const HOME: Record<UserRole, string> = {
   patient: "/account",
   clinician: "/clinician",

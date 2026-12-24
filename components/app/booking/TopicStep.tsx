@@ -3,15 +3,15 @@
 import { useState } from "react";
 import type { TopicDto } from "@/lib/contracts";
 import { CallClinic } from "../CallClinic";
-import { Stamp, type SketchName } from "../Sketch";
-import { primaryButton } from "../styles";
+import { Ink, type InkName } from "../Ink";
 import { Choice } from "./Choice";
+import { ContinueBar } from "./ContinueBar";
 
-const DRAWINGS: Record<string, SketchName> = {
-  "work-stress": "notebook",
-  burnout: "battery",
+const DRAWINGS: Record<string, InkName> = {
+  "work-stress": "papers",
+  burnout: "flower",
   worry: "tangle",
-  "low-mood": "rain",
+  "low-mood": "cloud",
   sleep: "moon",
 };
 
@@ -25,11 +25,11 @@ export function TopicStep({ topics, value, onNext }: { topics: TopicDto[]; value
         {topics.map(({ slug, label }) => (
           <Choice key={slug} name="topic" checked={topic === slug} onChange={() => setTopic(slug)}>
             <span className="mr-auto text-lg leading-snug font-bold">{label}</span>
-            <Stamp name={DRAWINGS[slug] ?? "people"} className="size-11" />
+            <Ink name={DRAWINGS[slug] ?? "unsure"} className="size-14" />
           </Choice>
         ))}
       </fieldset>
-      <div className="app-stay mt-4 sm:mt-7"><button className={`${primaryButton} max-sm:w-full`} disabled={!topic}>Continue</button></div>
+      <ContinueBar ready={topic !== null} className="mt-4 sm:mt-7" />
     </form>
   );
 }

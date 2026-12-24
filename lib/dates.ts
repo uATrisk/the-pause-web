@@ -5,6 +5,11 @@ export function indiaDate(at: string | number | Date): string {
   return new Date(new Date(at).getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10);
 }
 
+/** The clock time in India, written HH:MM. */
+export function indiaTime(at: string | number | Date): string {
+  return new Date(new Date(at).getTime() + 5.5 * 3_600_000).toISOString().slice(11, 16);
+}
+
 export function indiaToday(): string {
   return indiaDate(Date.now());
 }

@@ -33,7 +33,7 @@ describe("the normal way through", () => {
     expect(atPay(true).step).toBe("pay");
     expect(atPay(false).step).toBe("pay");
     expect(bookingInput(atPay())).toEqual({
-      slotId: "s1", topicSlug: "burnout", fullName: "Asha Example", phone: "98000 00001", city: "Pune", isAdult: true, isInIndia: true,
+      slotId: "s1", topicSlug: "burnout", fullName: "Asha Example", phone: "98000 00001", city: "Pune", isAdult: true, isInIndia: true, audioOnly: false,
       consents: { privacy: true, treatment: true, telehealth: true },
     });
   });
@@ -53,6 +53,14 @@ describe("the normal way through", () => {
   });
   it("forgets the time when the therapist changes", () => {
     expect(nextState(atPay(), { type: "therapist", therapist: "b" })).toMatchObject({ slot: null, checkout: null });
+  });
+  it("sends audio only for an online time, and asks for a new payment when the choice changes", () => {
+    const paying = { ...atPay(), checkout };
+    expect(nextState(paying, { type: "slot", slot, audioOnly: false })).toMatchObject({ audioOnly: false, checkout });
+    const quiet = nextState(paying, { type: "slot", slot, audioOnly: true });
+    expect(quiet).toMatchObject({ audioOnly: true, checkout: null });
+    expect(bookingInput({ ...quiet, details })).toMatchObject({ audioOnly: true });
+    expect(nextState(paying, { type: "slot", slot: { ...slot, id: "s2", format: "clinic" }, audioOnly: true })).toMatchObject({ audioOnly: false });
   });
   it("finishes only when the booking is confirmed", () => {
     expect(nextState(atPay(), { type: "paid", result: { ok: true, data: { status: "confirmed" } } }).payment).toBe("confirmed");

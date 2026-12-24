@@ -2,24 +2,27 @@
 
 import { useState } from "react";
 import type { SessionFormat, SlotDto, TherapistDto } from "@/lib/contracts";
-import { formatDateTime, formatFee } from "@/lib/format";
+import { formatDateTime, formatFee, formatPlace } from "@/lib/format";
 import { CallClinic } from "../CallClinic";
 import { Empty } from "../Empty";
+import { Ink } from "../Ink";
 import { SlotPicker } from "../SlotPicker";
 import { SlotsError, SlotsLoading } from "../SlotsState";
-import { outlineButton, primaryButton } from "../styles";
+import { outlineButton } from "../styles";
 import { useSlots } from "../useSlots";
 import { PLACE } from "../words";
 import { Choice } from "./Choice";
+import { ContinueBar } from "./ContinueBar";
 
-export function TimeStep({ therapist, onlineEnabled, version, value, own, onNext, onOtherTherapist }: {
+export function TimeStep({ therapist, onlineEnabled, version, value, own, audioOnly, onNext, onOtherTherapist }: {
   therapist: TherapistDto;
   onlineEnabled: boolean;
   version: number;
   value: SlotDto | null;
   /** The time this person already holds. The list leaves it out, because it is taken. */
   own: SlotDto | null;
-  onNext: (slot: SlotDto) => void;
+  audioOnly: boolean;
+  onNext: (slot: SlotDto, audioOnly: boolean) => void;
   onOtherTherapist: () => void;
 }) {
   const { status, slots: open, retry } = useSlots(therapist.slug, version);
@@ -28,6 +31,7 @@ export function TimeStep({ therapist, onlineEnabled, version, value, own, onNext
   const [format, setFormat] = useState<SessionFormat | null>(
     value?.format ?? (both ? null : fees.clinic !== null ? "clinic" : "online")
   );
+  const [quiet, setQuiet] = useState(audioOnly);
   const [picked, setPicked] = useState<SlotDto | null>(value);
 
   if (status === "loading") return <SlotsLoading />;
@@ -39,7 +43,7 @@ export function TimeStep({ therapist, onlineEnabled, version, value, own, onNext
   const slot = slots.find((s) => s.id === picked?.id) ?? null;
 
   return (
-    <form onSubmit={(event) => { event.preventDefault(); if (slot) onNext(slot); }}>
+    <form onSubmit={(event) => { event.preventDefault(); if (slot) onNext(slot, quiet); }}>
       {both && (
         <fieldset className="mb-7">
           <legend className="mb-3 text-lg font-bold">At the clinic or online?</legend>
@@ -60,11 +64,26 @@ export function TimeStep({ therapist, onlineEnabled, version, value, own, onNext
       )}
       {format && slots.length > 0 && (
         <>
+          {format === "online" && (
+            <fieldset className="mb-7">
+              <legend className="mb-3 text-lg font-bold">Video or audio only?</legend>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Choice name="sound" checked={!quiet} onChange={() => setQuiet(false)}>
+                  <span className="mr-auto"><strong>Video</strong> <span className="block text-muted-foreground">You see each other</span></span>
+                  <Ink name="video" className="size-14" />
+                </Choice>
+                <Choice name="sound" checked={quiet} onChange={() => setQuiet(true)}>
+                  <span className="mr-auto"><strong>Audio only</strong> <span className="block text-muted-foreground">Your camera stays off</span></span>
+                  <Ink name="audio" className="size-14" />
+                </Choice>
+              </div>
+            </fieldset>
+          )}
           <SlotPicker key={format} slots={slots} value={slot} onChange={setPicked} />
           <p role="status" className="mt-6 min-h-6">
-            {slot && <>You chose <strong>{formatDateTime(slot.startsAt)}</strong>, {PLACE[slot.format].toLowerCase()}.</>}
+            {slot && <><strong>{formatDateTime(slot.startsAt)}</strong>, {formatPlace({ format: slot.format, audioOnly: quiet }).toLowerCase()}</>}
           </p>
-          <div className="app-stay mt-2 sm:mt-4"><button className={`${primaryButton} max-sm:w-full`} disabled={!slot}>Continue</button></div>
+          <ContinueBar ready={slot !== null} className="mt-2 sm:mt-4" />
         </>
       )}
     </form>

@@ -30,7 +30,7 @@ export default async function SchedulePage({ searchParams }: PageProps<"/clinici
     const sessions = await getClinicianSchedule({ from: addDays(today, 1 - MAX_DAYS), to: addDays(today, -1) });
     return (
       <>
-        <PageHeading wide sketch="notebook" title="Past sessions">The last {MAX_DAYS - 1} days, newest first</PageHeading>
+        <PageHeading wide title="Past sessions">Last {MAX_DAYS - 1} days</PageHeading>
         <div className={`${wide} pt-4 pb-12`}>
           <RefreshOnReturn />
           <PendingLink href="/clinician" className={tapLink}>Today and coming up</PendingLink>
@@ -46,7 +46,7 @@ export default async function SchedulePage({ searchParams }: PageProps<"/clinici
   const later = all.filter((s) => indiaDate(s.startsAt) > today);
   return (
     <>
-      <PageHeading wide sketch="calendar" title="My schedule">Times are in India time</PageHeading>
+      <PageHeading wide title="My schedule" />
       <div className={`${wide} pt-4 pb-12`}>
         <RefreshOnReturn />
         <section aria-label="Today">
@@ -55,7 +55,7 @@ export default async function SchedulePage({ searchParams }: PageProps<"/clinici
         </section>
         {unrecorded.length > 0 && (
           <section aria-labelledby="unrecorded" className="mt-6">
-            <h2 id="unrecorded" className="app-yellow rounded-lg px-3 py-2 text-lg">Record what happened ({unrecorded.length})</h2>
+            <h2 id="unrecorded" className={bar}>Record what happened ({unrecorded.length})</h2>
             {groupByDay(unrecorded).map(([day, items]) => (
               <div key={day} className="mt-3">
                 <h3 className="font-sans font-bold">{longDay(day)}</h3>
@@ -64,7 +64,7 @@ export default async function SchedulePage({ searchParams }: PageProps<"/clinici
             ))}
           </section>
         )}
-        {later.length > 0 ? <Days sessions={later} /> : <Empty sketch="cup" title="Nothing else coming up" />}
+        {later.length > 0 ? <Days sessions={later} /> : <Empty sketch="chair" title="Nothing else coming up" />}
         <p className="mt-8"><PendingLink href="/clinician?show=past" className={tapLink}>See past sessions</PendingLink></p>
       </div>
     </>

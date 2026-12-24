@@ -11,7 +11,18 @@ npm run dev
 
 Open `http://localhost:3000` for the public site and `http://localhost:3000/book` for the booking app.
 
-Everyone logs in at `/login` with an email code. Without a Resend key, codes print in the terminal. Patients go to `/account`, the coordinator (the owner) to `/coordinator` and therapists to `/clinician`. After `npm run db:seed`, the test staff logins are `coordinator@example.com` and `clinician@example.com`.
+Everyone logs in at `/login` with an email code. Without a Resend key, codes print in the terminal. Patients go to `/account`, therapists to `/clinician` (or `/therapist`) and the admin to `/coordinator` (or `/admin`). In the code the admin is called `coordinator`. After `npm run db:seed`, the test staff logins are `coordinator@example.com` and `clinician@example.com`.
+
+## The admin
+
+`npm run staff:add -- <email> coordinator` makes someone the admin, once. After that everything happens on the website, from any device: add a therapist, change the profile, photo and fees, put them on the website or take them off, add times, and choose which email opens a therapist's schedule. An admin can also book as a patient, and be a therapist, with the same login. "Admin" at the top of the page changes between those areas.
+
+- A new therapist is hidden until the admin puts them on the website. Our team, Services and Fees then show their facts in place of the placeholders.
+- Test profiles leave the website as soon as a real therapist is on it.
+- To book for someone who called or sent a message, tap an open time, then "Book it for a patient". They can log in with the email you type. Nothing is paid online.
+- Therapists and the admin can both add the private link of an online session.
+- `npm run db:seed` refuses to add test data once a real therapist is in the database.
+- The admin sees every therapist's week with open and booked times. A therapist sees and changes only their own, under "My times".
 
 ## Scripts
 
@@ -21,14 +32,17 @@ Everyone logs in at `/login` with an email code. Without a Resend key, codes pri
 - `npm run lint` — run ESLint (`docs/` excluded)
 - `npm run typecheck` — generate route types and run TypeScript type checking
 - `npm run test:unit` — run the fast tests
-- `npm run staff:add -- <email> coordinator` — give the owner or reception a login
+- `npm run staff:add -- <email> coordinator` — make someone the admin
 - `npm run staff:add -- <email> clinician <therapist-slug>` — give a therapist a login
-- `npm run test:e2e` — run Playwright end-to-end tests against the production build
-- `npm run check` — run lint, typecheck, build, and end-to-end tests in sequence
+- `npm run test:e2e` — run Playwright end-to-end tests against the last production build
+- `npm run test:clean` — remove what older browser tests left in the website's database
+- `npm run check` — run lint, typecheck, build, unit and end-to-end tests in sequence
+
+`check` and `test:e2e` make and use their own database, `pause_tests`, on the same server. The website's database is never touched by a test.
 
 ## Environment
 
-Copy `.env.example` to `.env.local` if you need to override defaults. Search engine indexing is disabled unless `SITE_INDEXABLE` is set to exactly `true`. The build refuses that value while `content/site.ts` still has unconfirmed facts.
+Copy `.env.example` to `.env.local` if you need to override defaults. Search engine indexing is disabled unless `SITE_INDEXABLE` is set to exactly `true`. The build refuses that value while `content/site.ts` still has unconfirmed facts, or while no real therapist is on the website.
 
 What search engines and AI tools read is in `lib/seo.ts`: page titles, descriptions, the shared picture, clinic facts, `/sitemap.xml`, `/robots.txt` and `/llms.txt`. It uses only confirmed facts, and full addresses come from `BETTER_AUTH_URL`. Booking, login, account and staff pages stay out of search even after launch.
 

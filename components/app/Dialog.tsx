@@ -36,7 +36,10 @@ export function Dialog({ open, onClose, title, busy = false, children }: DialogP
       onCancel={(event) => {
         if (busy) event.preventDefault();
       }}
-      onClose={onClose}
+      // When one pop-up gives way to another, the browser reports the closing late. The new one must stay.
+      onClose={() => {
+        if (open) onClose();
+      }}
     >
       {open && (
         <>

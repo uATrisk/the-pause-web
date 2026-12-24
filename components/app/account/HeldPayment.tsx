@@ -53,7 +53,7 @@ export function HeldPayment({ bookingId, holdExpiresAt, amountPaise, now }: {
   if (time >= Date.parse(holdExpiresAt)) return <p>We could not keep this time any longer. If you have not paid, please book again.</p>;
   return (
     <div className="space-y-4">
-      <p>We are keeping this time until {formatTime(holdExpiresAt)}. If you have already paid, please don’t pay again. This page changes once the payment is checked.</p>
+      <p>We are keeping this time until {formatTime(holdExpiresAt)}. Already paid? Please don’t pay again.</p>
       {problem && <Notice tone="error">{problem}</Notice>}
       {checking && !problem ? (
         <Notice tone="info">We’re checking your payment. Please don’t pay again. <CallClinic before="Questions? Call us on" /></Notice>

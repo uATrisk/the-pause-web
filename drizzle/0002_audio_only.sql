@@ -1,0 +1,1 @@
+ALTER TABLE "booking" ADD COLUMN "audio_only" boolean DEFAULT false NOT NULL;

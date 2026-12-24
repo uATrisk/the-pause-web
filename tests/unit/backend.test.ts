@@ -564,7 +564,7 @@ describe("emails, reminders and limits", () => {
     info.mockClear();
     expect(await sendQueuedEmails()).toBe(2);
     expect(JSON.stringify(info.mock.calls)).not.toMatch(/worry|Doc|video\.example|therap/i);
-    const mail = bookingEmail("reminder", { reference: "TP-1", startsAt: new Date("2027-01-01T13:30:00Z"), format: "clinic" });
+    const mail = bookingEmail("reminder", { reference: "TP-1", startsAt: new Date("2027-01-01T13:30:00Z"), format: "clinic", audioOnly: false });
     expect(mail.text).toMatch(/7:00\s?pm/i);
   });
 

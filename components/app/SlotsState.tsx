@@ -7,7 +7,7 @@ export function SlotsLoading() {
 
 export function SlotsError({ retry }: { retry: () => void }) {
   return (
-    <Empty sketch="rain" title="The times did not load">
+    <Empty sketch="umbrella" title="The times did not load">
       <p role="alert">Check your internet, then try again.</p>
       <button type="button" className={`${outlineButton} mt-4`} onClick={retry}>Try again</button>
     </Empty>

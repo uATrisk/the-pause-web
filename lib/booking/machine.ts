@@ -29,6 +29,8 @@ export interface BookingState {
   topic: string | null;
   therapist: string | null;
   slot: SlotDto | null;
+  /** An online session without cameras. */
+  audioOnly: boolean;
   privacy: boolean;
   signedIn: boolean;
   details: PatientDetails | null;
@@ -45,7 +47,7 @@ export interface BookingState {
 export type BookingEvent =
   | { type: "topic"; topic: string }
   | { type: "therapist"; therapist: string }
-  | { type: "slot"; slot: SlotDto }
+  | { type: "slot"; slot: SlotDto; audioOnly?: boolean }
   | { type: "privacy" }
   | { type: "signedIn" }
   | { type: "details"; details: PatientDetails }
@@ -60,7 +62,7 @@ type Failure = { code: ErrorCode; message: string; fields?: Record<string, strin
 
 export function firstState(signedIn: boolean): BookingState {
   return {
-    step: "topic", topic: null, therapist: null, slot: null, privacy: false, signedIn, details: null,
+    step: "topic", topic: null, therapist: null, slot: null, audioOnly: false, privacy: false, signedIn, details: null,
     checkout: null, problem: null, fields: {}, slotsVersion: 0, payment: "ready",
   };
 }
@@ -92,11 +94,11 @@ export function nextState(state: BookingState, event: BookingEvent): BookingStat
         slot: same ? state.slot : null, checkout: same ? state.checkout : null,
       };
     }
-    case "slot":
-      return {
-        ...state, ...clear, step: "privacy", slot: event.slot,
-        checkout: event.slot.id === state.slot?.id ? state.checkout : null,
-      };
+    case "slot": {
+      const audioOnly = event.slot.format === "online" && event.audioOnly === true;
+      const same = event.slot.id === state.slot?.id && audioOnly === state.audioOnly;
+      return { ...state, ...clear, step: "privacy", slot: event.slot, audioOnly, checkout: same ? state.checkout : null };
+    }
     case "privacy":
       return { ...state, ...clear, privacy: true, step: state.signedIn ? "details" : "privacy" };
     case "signedIn":
@@ -187,7 +189,7 @@ export function bookingInput(state: BookingState): StartBookingInput | null {
   if (!topic || !slot || !d) return null;
   return {
     slotId: slot.id, topicSlug: topic, fullName: d.fullName, phone: d.phone, city: d.city,
-    isAdult: d.isAdult, isInIndia: d.isInIndia,
+    isAdult: d.isAdult, isInIndia: d.isInIndia, audioOnly: state.audioOnly,
     consents: { privacy, treatment: d.treatment, telehealth: d.telehealth },
   };
 }

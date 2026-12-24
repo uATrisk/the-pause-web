@@ -14,17 +14,29 @@ const securityHeaders = [
 
 const noindex = { key: "X-Robots-Tag", value: "noindex, nofollow" };
 // Never in search, not even after launch.
-const PRIVATE = "/:area(book|login|account|coordinator|clinician|dev|api)/:path*";
+const PRIVATE = "/:area(book|login|account|admin|coordinator|therapist|clinician|dev|api)/:path*";
 
 const nextConfig: NextConfig = {
   experimental: {
     globalNotFound: true,
+  },
+  // Addresses that are easy to remember. The pages check who is logged in.
+  async redirects() {
+    return [
+      { source: "/admin", destination: "/coordinator", permanent: false },
+      { source: "/therapist", destination: "/clinician", permanent: false },
+    ];
   },
   async headers() {
     return [
       {
         source: "/:path*",
         headers: securityHeaders,
+      },
+      // Pictures, paper and fonts from public/. Without this, every page asks again for each of them, which is slow in Safari.
+      {
+        source: "/:folder(home|ink|brand)/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=2592000" }],
       },
       { source: isIndexable ? PRIVATE : "/:path*", headers: [noindex] },
     ];

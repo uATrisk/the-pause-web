@@ -28,7 +28,20 @@ export const faqs: Faq[] = [
         {
           question: "Can I have my session online?",
           answer:
-            "Yes. Choose “Online” when you pick a time. When it’s time for your session, log in and join from “My sessions”.",
+            "Yes. Choose “Online” when you pick a time, then video or audio only. When it’s time for your session, log in and join from “My profile”.",
+        },
+      ]
+    : []),
+  ...(BOOKING_OPEN
+    ? [
+        {
+          question: "Can I change or cancel my session?",
+          answer:
+            "Yes. Open the session in “My profile”. It shows until when you can change or cancel it yourself. After that, call the clinic.",
+        },
+        {
+          question: "Can I see a different therapist next time?",
+          answer: "Yes. You choose the therapist each time you book.",
         },
       ]
     : []),

@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { IntakeInput } from "@/lib/contracts";
 import { submitIntake } from "@/server/actions/patient";
 import { ActionError, type Failure } from "../ActionError";
-import { Empty } from "../Empty";
+import { Ink } from "../Ink";
 import { FieldError, Notice } from "../Notice";
+import { PageHeading } from "../PageHeading";
 import { PendingLink } from "../PendingLink";
-import { field, label, outlineButton, primaryButton } from "../styles";
+import { field, label, narrow, outlineButton, primaryButton } from "../styles";
 import { useAction } from "../useAction";
 
 const EMPTY: Required<IntakeInput> = {
@@ -37,7 +38,13 @@ function useLeaveWarning(unsaved: boolean) {
   }, [unsaved]);
 }
 
-export function IntakeForm({ bookingId, answered }: { bookingId: string; answered: boolean }) {
+export function IntakeForm({ bookingId, answered, heading, back }: {
+  bookingId: string;
+  answered: boolean;
+  /** Shown until the answers are sent. */
+  heading: ReactNode;
+  back: ReactNode;
+}) {
   const form = useRef<HTMLFormElement>(null);
   const { pending, run } = useAction();
   const [answers, setAnswers] = useState(EMPTY);
@@ -62,10 +69,11 @@ export function IntakeForm({ bookingId, answered }: { bookingId: string; answere
   if (sent) {
     return (
       <div role="status">
-        <Empty sketch="cup" title="Thank you">
-          <p>Your therapist will read this before your session.</p>
-          <PendingLink href="/account" className={`${outlineButton} relative mt-5`}>My sessions</PendingLink>
-        </Empty>
+        <PageHeading title="Thank you">Your therapist will read this before your session.</PageHeading>
+        <div className={`${narrow} pt-3 pb-14 text-center`}>
+          <Ink name="breathing" className="mx-auto h-64 w-auto" />
+          <PendingLink href="/account" className={`${outlineButton} relative mt-7`}>My profile</PendingLink>
+        </div>
       </div>
     );
   }
@@ -87,21 +95,27 @@ export function IntakeForm({ bookingId, answered }: { bookingId: string; answere
   };
 
   return (
-    <form ref={form} onSubmit={send} noValidate className="space-y-6">
-      {answered && (
-        <Notice tone="info">You have already sent your answers. For your privacy we don’t show them again. If you send new ones, they replace the old ones.</Notice>
-      )}
-      {input("whatBringsYou", "What brings you here?", "area", "A few words are enough.")}
-      {input("goals", "What do you hope will change? (optional)", "area")}
-      {input("previousSupport", "Have you had support before? (optional)", "area", "For example therapy, a doctor or medicine.")}
-      <fieldset className="space-y-4">
-        <legend className="mb-2 font-heading text-2xl tracking-[-0.04em]">Emergency contact</legend>
-        <p>Someone we can call if we are worried about your safety.</p>
-        {input("emergencyContactName", "Their name", "text")}
-        {input("emergencyContactPhone", "Their mobile number", "tel")}
-      </fieldset>
-      {!error?.fields && <ActionError error={error} />}
-      <button className={`${primaryButton} max-sm:w-full`} disabled={pending}>{pending ? "Sending…" : "Send to my therapist"}</button>
-    </form>
+    <>
+      {heading}
+      <div className={`${narrow} pt-1 pb-14`}>
+        {back}
+        <form ref={form} onSubmit={send} noValidate className="space-y-6">
+          {answered && (
+            <Notice tone="info">You have already sent your answers. New ones replace them.</Notice>
+          )}
+          {input("whatBringsYou", "What brings you here?", "area", "A few words are enough.")}
+          {input("goals", "What do you hope will change? (optional)", "area")}
+          {input("previousSupport", "Have you had support before? (optional)", "area")}
+          <fieldset className="space-y-4">
+            <legend className="mb-2 font-heading text-2xl tracking-[-0.04em]">Emergency contact</legend>
+            <p>Someone we can call if we are worried about your safety.</p>
+            {input("emergencyContactName", "Their name", "text")}
+            {input("emergencyContactPhone", "Their mobile number", "tel")}
+          </fieldset>
+          {!error?.fields && <ActionError error={error} />}
+          <button className={`${primaryButton} max-sm:w-full`} disabled={pending}>{pending ? "Sending…" : "Send to my therapist"}</button>
+        </form>
+      </div>
+    </>
   );
 }

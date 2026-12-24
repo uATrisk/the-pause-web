@@ -72,9 +72,15 @@ export interface TherapistDto {
   isDemo: boolean;
 }
 
+/** A therapist on the booking page. */
+export interface BookableTherapistDto extends TherapistDto {
+  /** Their first open time, or null when there is none. */
+  nextFree: string | null;
+}
+
 export interface BookingOptionsDto {
   topics: TopicDto[];
-  therapists: TherapistDto[];
+  therapists: BookableTherapistDto[];
   /** false hides every online choice until the video service is approved. */
   onlineEnabled: boolean;
 }
@@ -90,6 +96,8 @@ export interface SlotDto {
 // ---------- Patient ----------
 
 export interface CurrentUserDto {
+  /** Every area this login may open. The first one is its home. */
+  areas: UserRole[];
   id: string;
   email: string;
   role: UserRole;
@@ -105,6 +113,8 @@ export interface StartBookingInput {
   city: string;
   isAdult: boolean; // must be true
   isInIndia: boolean; // must be true
+  /** For an online session: talk without cameras. Left out, it is a video session. */
+  audioOnly?: boolean;
   consents: {
     privacy: boolean; // must be true
     treatment: boolean; // must be true
@@ -138,9 +148,12 @@ export interface PatientBookingDto {
   startsAt: string;
   endsAt: string;
   format: SessionFormat;
+  /** Only ever true for an online session. */
+  audioOnly: boolean;
   therapist: { slug: string; name: string; photoUrl: string | null };
   holdExpiresAt: string | null;
-  payment: { amountPaise: number; status: PaymentStatus; paidAt: string | null } | null;
+  /** null when the clinic made the booking, so nothing was paid online. */
+  payment: { amountPaise: number; status: PaymentStatus; paidAt: string | null; paymentId: string | null; isTest: boolean } | null;
   canCancel: boolean;
   canReschedule: boolean;
   changesCloseAt: string;
@@ -148,6 +161,8 @@ export interface PatientBookingDto {
   /** true from 15 minutes before an online session until it ends. */
   canJoin: boolean;
 }
+
+export interface MyDetailsInput { fullName: string; phone: string }
 
 export interface IntakeInput {
   whatBringsYou: string;
@@ -166,6 +181,7 @@ export interface CoordinatorBookingDto {
   startsAt: string;
   endsAt: string;
   format: SessionFormat;
+  audioOnly: boolean;
   therapistId: string;
   therapistName: string;
   patientName: string;
@@ -180,6 +196,8 @@ export interface CoordinatorSlotDto extends Omit<SlotDto, "feePaise"> {
   therapistId: string;
   therapistName: string;
   booked: boolean;
+  /** Who booked it. Only on the pages that show a schedule, and null while someone is still paying. */
+  session: { bookingId: string; patientName: string } | null;
 }
 
 export interface CreateSlotsInput {
@@ -187,6 +205,50 @@ export interface CreateSlotsInput {
   format: SessionFormat;
   date: string; // YYYY-MM-DD, India date
   startTimes: string[]; // ["19:00", "20:15"], India time
+  /** The same day and times for this many weeks in a row. Left out, only that date. */
+  weeks?: number;
+}
+
+/** The admin books an open time for someone who called or sent a message. */
+export interface BookForPatientInput {
+  slotId: string;
+  fullName: string;
+  phone: string;
+  /** The patient logs in with this, and gets the booking emails. */
+  email: string;
+  /** For an online session: talk without cameras. */
+  audioOnly?: boolean;
+  /** The patient told the clinic that they are an adult and agree. Must be true. */
+  agreed: boolean;
+}
+
+/** A therapist adds their own times, so the server knows whose they are. */
+export type CreateOwnSlotsInput = Omit<CreateSlotsInput, "therapistId">;
+
+/** A therapist as the admin sees them, on the website or not. */
+export interface StaffTherapistDto extends TherapistDto {
+  /** The admin has chosen to show this profile. */
+  published: boolean;
+  /** Patients can see and book this therapist now. A test profile steps aside for real ones. */
+  bookable: boolean;
+  loginEmail: string | null;
+  upcomingSessions: number;
+}
+
+export interface TherapistInput {
+  name: string;
+  title: string;
+  qualifications: string;
+  registration: string; // may be empty
+  bio: string;
+  languages: string[];
+  topicSlugs: string[];
+  sessionMinutes: number;
+  /** Whole paise. null means this format is not offered. */
+  feeClinicPaise: number | null;
+  feeOnlinePaise: number | null;
+  /** A new small JPEG as base64, null to remove the photo, or left out to keep it. */
+  photo?: string | null;
 }
 
 // ---------- Clinician ----------
@@ -198,6 +260,7 @@ export interface ClinicianSessionDto {
   startsAt: string;
   endsAt: string;
   format: SessionFormat;
+  audioOnly: boolean;
   patientName: string;
   intakeSubmitted: boolean;
   meetingUrl: string | null;
@@ -207,5 +270,7 @@ export interface ClinicianSessionDetailDto extends ClinicianSessionDto {
   topicLabel: string;
   /** Where the patient said they are, confirmed again when they join. */
   patientCity: string;
+  /** This patient's earlier sessions with the same therapist that took place. */
+  earlier: { count: number; last: string | null };
   intake: (IntakeInput & { submittedAt: string }) | null;
 }

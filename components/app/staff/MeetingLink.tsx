@@ -2,16 +2,19 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import type { CoordinatorBookingDto } from "@/lib/contracts";
+import { setMyMeetingUrl } from "@/server/actions/clinician";
 import { setMeetingUrl } from "@/server/actions/coordinator";
 import { ActionError, type Failure } from "../ActionError";
 import { FieldError, Notice } from "../Notice";
 import { field, label, outlineButton, primaryButton } from "../styles";
 import { useAction } from "../useAction";
+import { markScheduleChanged } from "./RefreshOnReturn";
 
-export function MeetingLink({ booking }: { booking: CoordinatorBookingDto }) {
+/** `own` is a therapist adding the link of their own session. */
+export function MeetingLink({ booking, own = false }: { booking: { id: string; meetingUrl: string | null; audioOnly: boolean }; own?: boolean }) {
   const router = useRouter();
   const { pending, run } = useAction();
+  const [current, setCurrent] = useState(booking.meetingUrl);
   const [url, setUrl] = useState(booking.meetingUrl ?? "");
   const [error, setError] = useState<Failure | null>(null);
   const [saved, setSaved] = useState(false);
@@ -21,21 +24,24 @@ export function MeetingLink({ booking }: { booking: CoordinatorBookingDto }) {
     event.preventDefault();
     setError(null);
     setSaved(false);
-    const result = await run(() => setMeetingUrl({ bookingId: booking.id, url: url.trim() }));
+    const result = await run(() => (own ? setMyMeetingUrl : setMeetingUrl)({ bookingId: booking.id, url: url.trim() }));
     if (!result) return;
     if (!result.ok) return setError(result.error);
     setSaved(true);
-    router.refresh();
+    setCurrent(url.trim());
+    // A therapist's page is not loaded again, because every load of the private answers is recorded.
+    if (own) markScheduleChanged();
+    else router.refresh();
   }
 
   return (
     <section aria-labelledby="link">
       <h2 id="link" className="mb-2 text-2xl">Session link</h2>
       <p className="mb-3 text-muted-foreground">
-        {booking.meetingUrl
-          ? "The patient and the therapist can use this link."
-          : "Not added yet. Make a new private link for this session only, then paste it here."}
+        {current ? "For the patient and the therapist." : "Paste a private link made only for this session."}
+        {booking.audioOnly && " The patient chose audio only, so cameras stay off."}
       </p>
+      {own && current && <a href={current} target="_blank" rel="noopener noreferrer" className={`${primaryButton} mb-4`}>Open session link</a>}
       <form onSubmit={save} noValidate>
         <label className={label} htmlFor="meeting-url">Link</label>
         <input
@@ -45,8 +51,8 @@ export function MeetingLink({ booking }: { booking: CoordinatorBookingDto }) {
         />
         <div aria-live="polite"><FieldError id="meeting-url-error">{fieldError}</FieldError></div>
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <button className={booking.meetingUrl ? outlineButton : primaryButton} disabled={pending}>
-            {pending ? "Saving…" : booking.meetingUrl ? "Change link" : "Save link"}
+          <button className={current ? outlineButton : primaryButton} disabled={pending}>
+            {pending ? "Saving…" : current ? "Change link" : "Save link"}
           </button>
         </div>
         <div className="mt-3 empty:hidden">

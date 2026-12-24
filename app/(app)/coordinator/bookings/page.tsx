@@ -20,7 +20,7 @@ export default async function BookingsPage({ searchParams }: PageProps<"/coordin
   const bookings = await getCoordinatorBookings({ from, to });
   return (
     <>
-      <PageHeading wide sketch="notebook" title="Bookings" />
+      <PageHeading wide title="Bookings" />
       <BookingSearch bookings={bookings} from={from} to={to} />
     </>
   );

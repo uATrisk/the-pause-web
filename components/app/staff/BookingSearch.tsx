@@ -62,19 +62,16 @@ export function BookingSearch({ bookings, from, to }: { bookings: CoordinatorBoo
 
       <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-[2fr_1fr_1fr]">
         <div className="max-md:col-span-2">
-          <label className={label} htmlFor="search">Patient name or reference</label>
-          <input id="search" type="search" autoComplete="off" value={search} onChange={(e) => setSearch(e.target.value)} className={field} />
+          <input id="search" aria-label="Patient name or reference" placeholder="Name or reference" type="search" autoComplete="off" value={search} onChange={(e) => setSearch(e.target.value)} className={field} />
         </div>
         <div>
-          <label className={label} htmlFor="therapist">Therapist</label>
-          <select id="therapist" value={therapist} onChange={(e) => setTherapist(e.target.value)} className={field}>
+          <select id="therapist" aria-label="Therapist" value={therapist} onChange={(e) => setTherapist(e.target.value)} className={field}>
             <option value="">All therapists</option>
             {[...therapists].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
         </div>
         <div>
-          <label className={label} htmlFor="status">Status</label>
-          <select id="status" value={status} onChange={(e) => setStatus(e.target.value as BookingStatus | "")} className={field}>
+          <select id="status" aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as BookingStatus | "")} className={field}>
             <option value="">Any status</option>
             {(Object.keys(STATUS) as BookingStatus[]).map((s) => (
               <option key={s} value={s}>{s === "expired" ? "Not paid in time" : STATUS[s]}</option>

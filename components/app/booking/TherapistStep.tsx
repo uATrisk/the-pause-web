@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import type { TherapistDto } from "@/lib/contracts";
-import { formatFee } from "@/lib/format";
+import type { BookableTherapistDto, TherapistDto } from "@/lib/contracts";
+import { indiaDate, shortDay } from "@/lib/dates";
+import { formatFee, formatTime } from "@/lib/format";
 import { CallClinic } from "../CallClinic";
 import { Empty } from "../Empty";
-import { outlineButton, primaryButton } from "../styles";
+import { Portrait } from "../Portrait";
+import { outlineButton } from "../styles";
 import { Choice } from "./Choice";
+import { ContinueBar } from "./ContinueBar";
 
 export function feeText({ feeClinicPaise, feeOnlinePaise }: TherapistDto): string {
   if (feeClinicPaise === null) return feeOnlinePaise === null ? "" : `${formatFee(feeOnlinePaise)} online`;
@@ -15,7 +18,7 @@ export function feeText({ feeClinicPaise, feeOnlinePaise }: TherapistDto): strin
 }
 
 export function TherapistStep({ therapists, value, onNext, onOtherTopic }: {
-  therapists: TherapistDto[];
+  therapists: BookableTherapistDto[];
   value: string | null;
   onNext: (slug: string) => void;
   onOtherTopic: () => void;
@@ -38,11 +41,13 @@ export function TherapistStep({ therapists, value, onNext, onOtherTopic }: {
             <Choice name="therapist" checked={slug === t.slug} onChange={() => setSlug(t.slug)}>
               <span className="min-w-0">
                 <span className="block font-heading text-2xl tracking-[-0.04em]">{t.name}</span>
-                {t.isDemo && <span className="mt-1 inline-block rounded-full bg-[#fff0a5] px-3 py-0.5 text-sm font-bold">Test profile</span>}
+                {t.isDemo && <span className="block text-muted-foreground">Test profile</span>}
                 <span className="mt-1 block">{t.qualifications}</span>
-                <span className="block text-muted-foreground">Speaks {t.languages.join(", ")}</span>
+                <span className="block text-muted-foreground">{t.languages.join(", ")}</span>
                 <span className="mt-1 block font-bold">{t.sessionMinutes} minutes, {feeText(t)}</span>
+                <span className="mt-1 block text-accent">{t.nextFree ? `Next free: ${shortDay(indiaDate(t.nextFree))}, ${formatTime(t.nextFree)}` : "No free times right now"}</span>
               </span>
+              {t.photoUrl && <Portrait photoUrl={t.photoUrl} className="ml-auto w-18 self-start sm:w-20" />}
             </Choice>
             <details className="px-4">
               <summary className="flex min-h-11 w-fit cursor-pointer items-center font-bold underline decoration-1 underline-offset-4 hover:text-accent">
@@ -57,7 +62,7 @@ export function TherapistStep({ therapists, value, onNext, onOtherTopic }: {
           </div>
         ))}
       </fieldset>
-      <div className="app-stay mt-3 sm:mt-5"><button className={`${primaryButton} max-sm:w-full`} disabled={!slug}>Continue</button></div>
+      <ContinueBar ready={slug !== null} className="mt-3 sm:mt-5" />
     </form>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { SessionFormat } from "@/lib/contracts";
-import { groupByDay, indiaDate, longDay, shortDay } from "@/lib/dates";
+import { groupByDay, indiaDate, indiaTime, longDay, shortDay } from "@/lib/dates";
 import { formatTime } from "@/lib/format";
 
 export interface PickableSlot {
@@ -12,8 +12,7 @@ export interface PickableSlot {
 }
 
 const EVENING_FROM = "17:00";
-const isEvening = (iso: string) =>
-  new Date(Date.parse(iso) + 5.5 * 3_600_000).toISOString().slice(11, 16) >= EVENING_FROM;
+const isEvening = (iso: string) => indiaTime(iso) >= EVENING_FROM;
 
 /** Days with open times first, then that day's times. */
 export function SlotPicker<T extends PickableSlot>({ slots, value, onChange }: {

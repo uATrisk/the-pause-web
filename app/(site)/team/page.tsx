@@ -2,18 +2,29 @@ import type { Metadata } from "next";
 import { ContactButton } from "@/components/site/ContactButton";
 import { LabelIcon } from "@/components/site/LabelIcon";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { Scene } from "@/components/site/Scene";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { StructuredData } from "@/components/site/StructuredData";
-import { formatPaiseAsINR, siteContent } from "@/content/site";
+import {
+  formatSessionMinutes,
+  formatTherapistFees,
+  type SiteTeamMember,
+} from "@/content/site";
+import { BOOKING_OPEN } from "@/lib/flags";
 import { pageMetadata } from "@/lib/seo";
+import { getSiteContent } from "@/server/site-content";
 
 export const metadata: Metadata = pageMetadata("team");
+
+/** A row with nothing to say is left out for a real therapist. */
+const isPlaceholder = (member: SiteTeamMember) => member.title.status === "unconfirmed";
 
 function ToBeConfirmed() {
   return <span className="sp-tbc">To be confirmed</span>;
 }
 
-export default function TeamPage() {
+export default async function TeamPage() {
+  const { team } = await getSiteContent();
   return (
     <>
       <StructuredData page="team" />
@@ -22,41 +33,53 @@ export default function TeamPage() {
       </a>
       <SiteHeader className="site-page-header" />
       <main id="main-content" className="site-page">
-        <section className="sp-intro sp-intro-team">
-          <div className="wrap sp-intro-team-grid">
-            <div>
-              <h1>Who you’ll talk to</h1>
-              <p className="sp-intro-lead">
-                Read about each therapist and choose the person you’d like to
-                see.
-              </p>
-            </div>
-            <div className="sp-intro-art sp-intro-art-team" aria-hidden="true">
-              <img
-                src="/home/talking.webp"
-                width={960}
-                height={400}
-                alt=""
-                decoding="async"
-              />
-            </div>
+        <section className="sp-intro sp-intro-team sp-scene">
+          <div className="wrap">
+            <h1>Who you’ll talk to</h1>
+            <p className="sp-intro-lead">Read about each therapist and choose the person you’d like to see.</p>
           </div>
+          <Scene name="walk" first />
         </section>
 
         <section className="sp-team-section" aria-label="Therapists">
           <div className="wrap">
-            {siteContent.team.map((member, index) => (
+            {team.map((member, index) => (
               <article key={member.slug} className="sp-team-row">
-                <div
-                  className={`sp-team-portrait sp-team-tilt-${index % 3}`}
-                  role="img"
-                  style={{ backgroundColor: member.paperColour }}
-                  aria-label={`${member.name} photo to be confirmed`}
-                >
-                  <img src="/brand/symbol-navy.svg" alt="" width={348} height={512} />
-                </div>
+                {member.photoUrl.status === "confirmed" ? (
+                  <div
+                    className={`sp-team-portrait sp-team-tilt-${index % 3}`}
+                    style={{ backgroundColor: member.paperColour }}
+                  >
+                    <img
+                      className="sp-team-photo"
+                      src={member.photoUrl.value}
+                      alt={member.name}
+                      width={640}
+                      height={800}
+                      decoding="async"
+                    />
+                  </div>
+                ) : (
+                  <div
+                    className={`sp-team-portrait sp-team-tilt-${index % 3}`}
+                    role="img"
+                    style={{ backgroundColor: member.paperColour }}
+                    aria-label={
+                      isPlaceholder(member)
+                        ? `${member.name} photo to be confirmed`
+                        : `${member.name}, no photo yet`
+                    }
+                  >
+                    <img src="/ink/chair.svg" alt="" width={200} height={200} loading="lazy" decoding="async" />
+                  </div>
+                )}
                 <div className="sp-team-body">
-                  <h2>{member.name}</h2>
+                  <div className="sp-team-name">
+                    <h2>{member.name}</h2>
+                    {member.title.status === "confirmed" && (
+                      <p>{member.title.value}</p>
+                    )}
+                  </div>
                   <dl className="sp-team-summary">
                     <div>
                       <dt>Qualification</dt>
@@ -81,53 +104,72 @@ export default function TeamPage() {
                     <div>
                       <dt>Topics</dt>
                       <dd>
-                        {member.topicSlugs.status === "confirmed" ? (
-                          member.topicSlugs.value.join(", ")
+                        {member.topics.status === "confirmed" ? (
+                          member.topics.value.join(", ")
                         ) : (
                           <ToBeConfirmed />
                         )}
                       </dd>
                     </div>
                   </dl>
+                  {BOOKING_OPEN && !isPlaceholder(member) && (
+                    <a className="outline sp-team-book" href={`/book?therapist=${member.slug}`}>Book with {member.name}</a>
+                  )}
                   <details className="sp-team-details">
                     <summary>Read more</summary>
                     <div className="sp-team-extra">
+                      {member.bio.status === "confirmed" && (
+                        <p className="sp-team-bio">{member.bio.value}</p>
+                      )}
                       <dl className="sp-facts" style={{ margin: 0, borderTop: 0 }}>
-                        <div className="sp-fact-row">
-                          <dt className="sp-icon-label">
-                            <LabelIcon kind="registration" />
-                            <span className="sp-label-text">Registration</span>
-                          </dt>
-                          <dd>
-                            {member.registration.status === "confirmed" ? (
-                              member.registration.value
-                            ) : (
-                              <ToBeConfirmed />
-                            )}
-                          </dd>
-                        </div>
-                        <div className="sp-fact-row">
-                          <dt className="sp-icon-label">
-                            <LabelIcon kind="evening-availability" />
-                            <span className="sp-label-text">Evening availability</span>
-                          </dt>
-                          <dd>
-                            {member.eveningAvailability.status ===
-                            "confirmed" ? (
-                              member.eveningAvailability.value
-                            ) : (
-                              <ToBeConfirmed />
-                            )}
-                          </dd>
-                        </div>
+                        {(isPlaceholder(member) || member.registration.status === "confirmed") && (
+                          <div className="sp-fact-row">
+                            <dt className="sp-icon-label">
+                              <LabelIcon kind="registration" />
+                              <span className="sp-label-text">Registration</span>
+                            </dt>
+                            <dd>
+                              {member.registration.status === "confirmed" ? (
+                                member.registration.value
+                              ) : (
+                                <ToBeConfirmed />
+                              )}
+                            </dd>
+                          </div>
+                        )}
+                        {(isPlaceholder(member) || member.eveningAvailability.status === "confirmed") && (
+                          <div className="sp-fact-row">
+                            <dt className="sp-icon-label">
+                              <LabelIcon kind="evening-availability" />
+                              <span className="sp-label-text">Evening availability</span>
+                            </dt>
+                            <dd>
+                              {member.eveningAvailability.status ===
+                              "confirmed" ? (
+                                member.eveningAvailability.value
+                              ) : (
+                                <ToBeConfirmed />
+                              )}
+                            </dd>
+                          </div>
+                        )}
+                        {member.sessionMinutes.status === "confirmed" && (
+                          <div className="sp-fact-row">
+                            <dt className="sp-icon-label">
+                              <LabelIcon kind="session-length" />
+                              <span className="sp-label-text">Session length</span>
+                            </dt>
+                            <dd>{formatSessionMinutes(member.sessionMinutes.value)}</dd>
+                          </div>
+                        )}
                         <div className="sp-fact-row">
                           <dt className="sp-icon-label">
                             <LabelIcon kind="fee" />
                             <span className="sp-label-text">Fee</span>
                           </dt>
                           <dd>
-                            {member.feeClinicPaise.status === "confirmed" ? (
-                              formatPaiseAsINR(member.feeClinicPaise.value)
+                            {member.fees.status === "confirmed" ? (
+                              formatTherapistFees(member.fees.value)
                             ) : (
                               <ToBeConfirmed />
                             )}
@@ -142,7 +184,7 @@ export default function TeamPage() {
           </div>
         </section>
 
-        <section className="sp-closing sp-closing-divided">
+        <section className="sp-closing sp-scene sp-scene-end">
           <div className="wrap sp-closing-inner">
             <p>Not sure who to choose? Ask the clinic.</p>
             <ContactButton className="solid">
@@ -152,6 +194,7 @@ export default function TeamPage() {
               Get in touch
             </ContactButton>
           </div>
+          <Scene name="boat" />
         </section>
       </main>
       <SiteFooter />

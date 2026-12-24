@@ -1,6 +1,6 @@
 import "server-only";
-import { randomInt } from "node:crypto";
-import { and, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
+import { randomInt, randomUUID } from "node:crypto";
+import { and, desc, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, type Tx } from "@/db";
 import {
@@ -8,7 +8,7 @@ import {
   therapistTopic, topic, user,
 } from "@/db/schema";
 import {
-  NOTICE_VERSIONS, type CheckoutDto, type IntakeInput, type StartBookingInput,
+  NOTICE_VERSIONS, type BookForPatientInput, type CheckoutDto, type IntakeInput, type MyDetailsInput, type StartBookingInput,
 } from "@/lib/contracts";
 import {
   BOOKING_CUTOFF_HOURS, CHANGE_CUTOFF_HOURS, HOLD_MINUTES, JOIN_EARLY_MINUTES, MAX_RESCHEDULES,
@@ -18,6 +18,7 @@ import { onlineEnabled, paymentConfig } from "./env";
 import { AppError, parse, pgCode } from "./errors";
 import { ensureOrder, processRefunds } from "./payments";
 import { expireStaleHolds, feeFor } from "./slots";
+import { isBookable } from "./therapists";
 
 const HOUR = 3_600_000;
 const LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -40,6 +41,7 @@ const startSchema = z.object({
   city,
   isAdult: mustBeTrue("Online booking is only for people aged 18 or older."),
   isInIndia: mustBeTrue("We can only offer sessions to people who are in India."),
+  audioOnly: z.boolean().default(false),
   consents: z.object({
     privacy: mustBeTrue("Please read and accept the privacy notice."),
     treatment: mustBeTrue("Please give your consent to continue."),
@@ -62,6 +64,13 @@ async function assertNoClash(tx: Tx, patientId: string, at: { startsAt: Date; en
       gt(slot.endsAt, at.startsAt),
     ));
   if (rows.some((r) => !ignore.includes(r.id))) throw new AppError("BOOKING_CLASH");
+}
+
+/** What the clinic calls the patient and where it reaches them. */
+export async function saveDetails(patientId: string, input: MyDetailsInput) {
+  const data = parse(z.object({ fullName: startSchema.shape.fullName, phone }), input);
+  await getDb().insert(patientProfile).values({ userId: patientId, ...data })
+    .onConflictDoUpdate({ target: patientProfile.userId, set: { ...data, updatedAt: sql`now()` } });
 }
 
 export async function startBooking(
@@ -95,7 +104,7 @@ export async function startBooking(
         .innerJoin(therapistTopic, eq(therapistTopic.therapistId, therapist.id))
         .innerJoin(topic, eq(topic.id, therapistTopic.topicId))
         .where(and(
-          eq(therapist.id, s.therapistId), eq(therapist.published, true), eq(topic.slug, data.topicSlug),
+          eq(therapist.id, s.therapistId), isBookable(tx), eq(topic.slug, data.topicSlug),
         ));
       if (!match) throw new AppError("INVALID_INPUT", { topicSlug: "Please choose the topic again." });
       const amountPaise = feeFor(match.t, s.format);
@@ -119,9 +128,10 @@ export async function startBooking(
           .where(inArray(booking.id, others));
       }
       await assertNoClash(tx, patient.id, s, []);
+      const audioOnly = s.format === "online" && data.audioOnly;
 
       if (same) {
-        await tx.update(booking).set({ topicId: match.topicId, patientCity: data.city })
+        await tx.update(booking).set({ topicId: match.topicId, patientCity: data.city, audioOnly })
           .where(eq(booking.id, same.id));
         const [p] = await tx.select().from(payment).where(eq(payment.bookingId, same.id));
         return { booking: same, payment: p };
@@ -133,6 +143,7 @@ export async function startBooking(
         slotId: s.id,
         topicId: match.topicId,
         patientCity: data.city,
+        audioOnly,
         holdExpiresAt: new Date(Date.now() + HOLD_MINUTES * 60_000),
       }).returning();
       const [p] = await tx.insert(payment)
@@ -151,6 +162,46 @@ export async function startBooking(
   }
 
   return checkoutFor(held, { name: data.fullName, email: patient.email, contact: data.phone });
+}
+
+const staffBookingSchema = z.object({
+  slotId: z.uuid(),
+  fullName: text(100, "Type the patient’s name."),
+  phone,
+  email: z.string().trim().toLowerCase().pipe(z.email("Type a full email address.")),
+  audioOnly: z.boolean().default(false),
+  agreed: mustBeTrue("Ask the patient first."),
+});
+
+/** The clinic books an open time for someone who called or sent a message. Nothing is paid online. */
+export async function bookForPatient(actorId: string, input: BookForPatientInput) {
+  const data = parse(staffBookingSchema, input);
+  try {
+    return await getDb().transaction(async (tx) => {
+      await tx.insert(user).values({ id: randomUUID(), email: data.email, name: "", emailVerified: false }).onConflictDoNothing({ target: user.email });
+      const [patient] = await tx.select().from(user).where(eq(user.email, data.email)).for("update");
+      if (patient.role === "clinician") throw new AppError("INVALID_INPUT", { email: "This is a therapist’s login. Use the patient’s own email." });
+      const [s] = await lockSlots(tx, [data.slotId]);
+      if (!s || s.removedAt || s.startsAt <= new Date()) throw new AppError("SLOT_TAKEN");
+      await expireStaleHolds(tx, [s.id]);
+      await assertNoClash(tx, patient.id, s, []);
+      // The clinic never picks a topic for a patient, so the least telling one stands in.
+      const [subject] = await tx.select({ id: topic.id }).from(topic).orderBy(sql`${topic.slug} = 'not-sure' desc`, desc(topic.displayOrder)).limit(1);
+      // Someone who has booked before keeps the name and number they gave themselves.
+      await tx.insert(patientProfile).values({ userId: patient.id, fullName: data.fullName, phone: data.phone }).onConflictDoNothing();
+      const [profile] = await tx.select().from(patientProfile).where(eq(patientProfile.userId, patient.id));
+      const [b] = await tx.insert(booking).values({
+        reference: newReference(), patientId: patient.id, slotId: s.id, topicId: subject.id, status: "confirmed", patientCity: "",
+        audioOnly: s.format === "online" && data.audioOnly,
+      }).returning();
+      await tx.insert(bookingEvent).values({ bookingId: b.id, kind: "booked_by_clinic", actorId, toSlotId: s.id });
+      await queueEmail(tx, b.id, "confirmed", "once");
+      return { bookingId: b.id, patientName: profile.fullName };
+    });
+  } catch (error) {
+    if (pgCode(error) === "23505") throw new AppError("SLOT_TAKEN");
+    throw error;
+  }
 }
 
 async function checkoutFor(
@@ -206,7 +257,7 @@ export async function cancelBooking(actor: Actor, bookingId: string, staffRefund
     if (b.status === "confirmed" && actor.role === "patient" && tooLate(s.startsAt)) throw new AppError("TOO_LATE");
 
     const [p] = await tx.select().from(payment).where(eq(payment.bookingId, b.id)).for("update");
-    const refund = p.status === "paid" && (actor.role === "patient" || staffRefund);
+    const refund = p?.status === "paid" && (actor.role === "patient" || staffRefund);
     if (refund) await tx.update(payment).set({ status: "refund_pending" }).where(eq(payment.id, p.id));
     await tx.update(booking)
       .set({ status: "cancelled", holdExpiresAt: null, meetingUrl: null, updatedAt: sql`now()` })
@@ -217,7 +268,7 @@ export async function cancelBooking(actor: Actor, bookingId: string, staffRefund
       await dropUnsentEmails(tx, b.id, ["confirmed"]);
       await queueEmail(tx, b.id, "cancelled", "once");
     }
-    return { amount: refund ? p.amountPaise : 0, orderId: p.orderId };
+    return { amount: refund ? p.amountPaise : 0, orderId: p?.orderId };
   });
   if (refundPaise.amount > 0 && refundPaise.orderId) await processRefunds(refundPaise.orderId);
   return { refundPaise: refundPaise.amount };
@@ -274,6 +325,20 @@ export async function rescheduleBooking(actor: Actor, bookingId: string, newSlot
   }
 }
 
+/** Video or audio only, for an online session that is not over. The private link stays the same. */
+export async function setAudioOnly(actor: Actor, bookingId: string, audioOnly: boolean) {
+  return getDb().transaction(async (tx) => {
+    const b = await findOwned(tx, actor, bookingId);
+    const [s] = await tx.select().from(slot).where(eq(slot.id, b.slotId));
+    if (b.status !== "confirmed" || s.format !== "online" || s.endsAt <= new Date()) throw new AppError("WRONG_STATE");
+    if (b.audioOnly !== audioOnly) {
+      await tx.update(booking).set({ audioOnly, updatedAt: sql`now()` }).where(eq(booking.id, b.id));
+      await tx.insert(bookingEvent).values({ bookingId: b.id, kind: audioOnly ? "audio_chosen" : "video_chosen", actorId: actor.id });
+    }
+    return { audioOnly };
+  });
+}
+
 const intakeSchema = z.object({
   whatBringsYou: text(4000, "Please write a few words."),
   goals: z.string().trim().max(4000, "This is too long.").default(""),
@@ -316,13 +381,15 @@ export async function joinSession(patientId: string, input: { bookingId: string;
   });
 }
 
-export async function setMeetingUrl(actorId: string, bookingId: string, url: string) {
+/** With `therapistId`, only for that therapist's own session. */
+export async function setMeetingUrl(actorId: string, bookingId: string, url: string, therapistId?: string) {
   const data = parse(z.object({
     url: z.url({ protocol: /^https$/, error: "Paste a link that starts with https://" }).max(1000),
   }), { url });
   return getDb().transaction(async (tx) => {
     const b = await findOwned(tx, { id: actorId, role: "coordinator" }, bookingId);
     const [s] = await tx.select().from(slot).where(eq(slot.id, b.slotId));
+    if (therapistId && s.therapistId !== therapistId) throw new AppError("NOT_FOUND");
     if (b.status !== "confirmed" || s.format !== "online") throw new AppError("WRONG_STATE");
     const [shared] = await tx.select({ id: booking.id }).from(booking)
       .where(and(eq(booking.meetingUrl, data.url), ne(booking.id, b.id))).limit(1);

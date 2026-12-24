@@ -1,13 +1,13 @@
 import type { SlotDto, TherapistDto } from "@/lib/contracts";
-import { formatDate, formatFee, formatTime } from "@/lib/format";
-import { CHANGE_CUTOFF_HOURS, HOLD_MINUTES } from "@/lib/policy";
+import { formatDate, formatFee, formatPlace, formatTime } from "@/lib/format";
+import { CHANGE_CUTOFF_HOURS } from "@/lib/policy";
 import { Details } from "../Details";
 import { primaryButton } from "../styles";
-import { PLACE } from "../words";
 
-export function PayStep({ therapist, slot, topic, holdExpiresAt, pending, payment, onPay }: {
+export function PayStep({ therapist, slot, audioOnly, topic, holdExpiresAt, pending, payment, onPay }: {
   therapist: TherapistDto;
   slot: SlotDto;
+  audioOnly: boolean;
   topic: string;
   holdExpiresAt: string | null;
   pending: boolean;
@@ -20,22 +20,16 @@ export function PayStep({ therapist, slot, topic, holdExpiresAt, pending, paymen
         items={[
           ["Therapist", therapist.name],
           ["Date", formatDate(slot.startsAt)],
-          ["Time", `${formatTime(slot.startsAt)} to ${formatTime(slot.endsAt)}, India time`],
-          ["Where", PLACE[slot.format]],
-          ["You chose", topic],
+          ["Time", `${formatTime(slot.startsAt)} to ${formatTime(slot.endsAt)}`],
+          ["Where", formatPlace({ format: slot.format, audioOnly })],
+          ["Topic", topic],
           ["Fee", formatFee(slot.feePaise)],
         ]}
       />
-      <p className="mt-6">
-        You can change or cancel for free until {CHANGE_CUTOFF_HOURS} hours before your session. After that, please call the clinic.
-      </p>
+      <p className="mt-6 text-muted-foreground">Free to change or cancel until {CHANGE_CUTOFF_HOURS} hours before.</p>
       {payment === "ready" && (
         <>
-          <p role="status" className="mt-3 text-muted-foreground">
-            {holdExpiresAt
-              ? `We are keeping this time for you until ${formatTime(holdExpiresAt)}.`
-              : `When you press pay, we keep this time for you for ${HOLD_MINUTES} minutes.`}
-          </p>
+          <p role="status" className="mt-1 empty:hidden">{holdExpiresAt && `We are keeping this time for you until ${formatTime(holdExpiresAt)}.`}</p>
           <button type="button" className={`${primaryButton} mt-6 min-h-13 px-8 text-lg max-sm:w-full`} disabled={pending} onClick={onPay}>
             {pending ? "Please wait…" : `Pay ${formatFee(slot.feePaise)}`}
           </button>

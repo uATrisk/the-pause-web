@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { preload } from "react-dom";
+import { Opening } from "@/components/site/Opening";
 import { SectionReveals } from "@/components/site/SectionReveals";
 import { SiteModalProvider } from "@/components/site/SiteModalProvider";
 import { SiteSymbols } from "@/components/site/SiteSymbols";
@@ -39,6 +40,7 @@ export default function SiteLayout({
   return (
     <html lang="en">
       <body>
+        <Opening />
         <SiteModalProvider>
           <SiteSymbols />
           <SectionReveals />

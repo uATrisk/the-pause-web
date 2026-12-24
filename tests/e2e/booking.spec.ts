@@ -106,10 +106,10 @@ for (const width of [390, 1440]) {
     await shot("8-questions");
     await page.getByRole("button", { name: "Send to my therapist" }).click();
     await expect(page.getByText("Thank you")).toBeVisible();
-    await page.getByRole("main").getByRole("link", { name: "My sessions" }).click();
-    await expect(page.getByText("Confirmed")).toBeVisible();
-    await expect(page.getByText("answer a few private questions")).toBeHidden();
-    await shot("9-my-sessions");
+    await page.getByRole("main").getByRole("link", { name: "My profile" }).click();
+    await expect(page.getByRole("region", { name: "Coming up" }).getByRole("listitem")).toHaveCount(1);
+    await expect(page.getByText("Answer a few questions")).toBeHidden();
+    await shot("9-my-profile");
 
     // Nothing private may be left behind in addresses, titles, storage, cookies or the console.
     const left = await page.evaluate(() => JSON.stringify([document.title, { ...localStorage }, { ...sessionStorage }, document.cookie, history.state]));
@@ -240,13 +240,57 @@ test("a patient changes the time, then cancels with a refund", async ({ page, wo
   expect((await world.bookingRow(b.id)).status).toBe("cancelled");
 });
 
+test("on a phone, the Continue button never covers a choice that still has to be made", async ({ page, world }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await world.slot(at(3, "19:00"), "clinic");
+  await world.slot(at(3, "20:15"), "online");
+  /** Choices in view that a finger would miss, because something lies on top of them. */
+  const covered = (which = "form label") => page.locator(which).evaluateAll((labels) => labels.filter((label) => {
+    const { x, y, width, height } = label.getBoundingClientRect();
+    const middle = y + height / 2;
+    return middle > 0 && middle < innerHeight && !label.contains(document.elementFromPoint(x + width / 2, middle));
+  }).map((label) => label.textContent));
+
+  await page.goto("/book");
+  await expect(page.getByRole("radio", { name: "Burnout" })).toBeVisible();
+  expect(await covered()).toEqual([]);
+  await page.getByRole("radio", { name: "Burnout" }).check();
+  await next(page);
+  await step(page, 2);
+  expect(await covered()).toEqual([]);
+  await page.getByRole("radio", { name: new RegExp(world.therapist.name) }).check();
+  await next(page);
+  await page.getByRole("radio", { name: /^Online/ }).check();
+  await expect(page.getByRole("radio", { name: "8:15 pm" })).toHaveCount(1);
+  expect(await covered()).toEqual([]);
+
+  // Once a time is chosen the button floats, but not on top of that time.
+  await page.getByText("8:15 pm", { exact: true }).click();
+  await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => covered("form label:has(input:checked)")).toEqual([]);
+});
+
 test("inside the cut-off, a patient is told to call", async ({ page, world, context, baseURL }) => {
   const patient = await world.patient(NAME);
   const b = await world.booking({ startsAt: inMinutes(300), patientId: patient });
   await world.logIn(context, patient, baseURL!);
   await page.goto(`/account/bookings/${b.id}`);
-  await expect(page.getByText("starts in less than 24 hours")).toBeVisible();
+  await expect(page.getByText("Less than 24 hours to go. To change this session, call us on")).toBeVisible();
   await expect(page.getByRole("button", { name: /Cancel|Change time/ })).toHaveCount(0);
+});
+
+test("a patient changes between video and audio only, and the link stays", async ({ page, world, context, baseURL }) => {
+  const patient = await world.patient(NAME);
+  const b = await world.booking({ startsAt: inMinutes(120), format: "online", patientId: patient });
+  await world.logIn(context, patient, baseURL!);
+  await page.goto(`/account/bookings/${b.id}`);
+  const link = (await world.bookingRow(b.id)).meetingUrl;
+  await page.getByRole("button", { name: "Change to audio only" }).click();
+  await expect(page.getByText("Online, audio only")).toBeVisible();
+  expect(await world.bookingRow(b.id)).toMatchObject({ audioOnly: true, meetingUrl: link });
+  await page.getByRole("button", { name: "Change to video" }).click();
+  await expect(page.getByText("Online, video")).toBeVisible();
+  expect((await world.bookingRow(b.id)).audioOnly).toBe(false);
 });
 
 test("a patient joins an online session", async ({ page, world, context, baseURL }) => {
@@ -279,11 +323,20 @@ test("an online session on a phone, from booking to the end", async ({ page, wor
   const patient = await newPatient(world, context, baseURL!);
   page.on("dialog", (d) => void d.accept());
 
-  // The patient books and pays.
-  await toPay(page, world, "Online", "8:15 pm");
+  // The patient asks for audio only, books and pays.
+  await toTime(page, world);
+  await page.getByRole("radio", { name: /^Online/ }).check();
+  await expect(page.getByRole("radio", { name: /^Video/ })).toBeChecked();
+  await page.getByRole("radio", { name: /^Audio only/ }).check();
+  await pickTime(page, "Online", "8:15 pm");
+  await agree(page);
+  await fillDetails(page, true);
+  await expect(page.getByText("Online, audio only")).toBeVisible();
   await page.getByRole("button", { name: "Pay ₹101" }).click();
   await expect(page.getByRole("heading", { name: "Your session is confirmed" })).toBeVisible();
+  await expect(page.getByText("Online, audio only")).toBeVisible();
   const [b] = await world.db.select().from(booking).where(eq(booking.patientId, patient));
+  expect(b.audioOnly).toBe(true);
 
   // The coordinator adds the private link from the to-do list.
   const staff = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
@@ -299,6 +352,7 @@ test("an online session on a phone, from booking to the end", async ({ page, wor
   await desk.goto("/coordinator");
   await expect(desk.getByRole("region", { name: /Needs action/ }).getByRole("listitem").filter({ hasText: NAME })).toContainText("Add the session link");
   await addLink("first");
+  await expect(desk.getByText("Online, audio only")).toBeVisible();
 
   // The patient moves it. Only online times are offered, and the old link is gone.
   await page.goto(`/account/bookings/${b.id}`);
@@ -326,6 +380,7 @@ test("an online session on a phone, from booking to the end", async ({ page, wor
   const doctor = await room.newPage();
   await doctor.goto(`/clinician/sessions/${b.id}`);
   await expect(doctor.getByRole("link", { name: "Open session link" })).toHaveAttribute("href", link("second"));
+  await expect(doctor.getByText("The patient chose audio only, so cameras stay off.")).toBeVisible();
 
   // It is over: the therapist records it, and nobody can join any more.
   await world.moveSlot((await world.bookingRow(b.id)).slotId, inMinutes(-55));
@@ -349,7 +404,7 @@ test("a patient who closed the booking page can still pay for the time they hold
 
   await page.goto("/account");
   await expect(page.getByText("Waiting for payment")).toBeVisible();
-  await page.getByRole("link", { name: "Finish paying" }).click();
+  await page.getByRole("link", { name: /^Finish paying by/ }).click();
   await expect(page.getByText("We are keeping this time until")).toBeVisible();
   page.once("dialog", (d) => void d.dismiss());
   await page.getByRole("button", { name: "Pay ₹111" }).click();
@@ -358,6 +413,76 @@ test("a patient who closed the booking page can still pay for the time they hold
   await page.getByRole("button", { name: "Pay ₹111" }).click();
   await expect(page.getByRole("heading", { name: "Your session is confirmed" })).toBeVisible();
   expect(await world.db.select().from(booking).where(eq(booking.patientId, patient))).toMatchObject([{ status: "confirmed" }]);
+});
+
+test("the profile shows the session now, the next ones and the past ones, and saves new details", async ({ page, world, context, baseURL }) => {
+  const patient = await world.patient("Asha Example");
+  const now = await world.booking({ startsAt: inMinutes(-10), patientId: patient, format: "online" });
+  await world.booking({ startsAt: at(3, "18:00"), patientId: patient });
+  await world.booking({ startsAt: at(-3, "18:00"), patientId: patient, status: "completed" });
+  await world.booking({ startsAt: at(4, "18:00"), patientId: patient, status: "cancelled" });
+  await world.logIn(context, patient, baseURL!);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/account");
+  await expect(page.getByRole("region", { name: "Coming up" }).getByRole("listitem")).toHaveCount(1);
+  const past = page.getByRole("region", { name: "Past" }).getByRole("listitem");
+  await expect(past).toHaveCount(2);
+  await expect(past.filter({ hasText: "Cancelled" })).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Edit" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Mobile number").fill("123");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByText("Enter a 10-digit Indian mobile number.")).toBeVisible();
+  await dialog.getByLabel("Full name").fill("Asha New");
+  await dialog.getByLabel("Mobile number").fill("98765 43210");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Asha New")).toBeVisible();
+  await expect(page.getByText("+91 98765 43210")).toBeVisible();
+
+  await page.getByRole("region", { name: "Your session now" }).getByRole("link", { name: "Join session" }).click();
+  await expect(page).toHaveURL(`/account/bookings/${now.id}`);
+  // The public pages lead back here, and say "Log in" again after logging out.
+  await page.goto("/fees");
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "My profile" }).click();
+  await expect(page).toHaveURL("/account");
+  await page.getByRole("button", { name: "Log out" }).click();
+  await expect(page).toHaveURL("/login");
+  await page.goto("/fees");
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Log in" })).toBeVisible();
+});
+
+test("a past session has a receipt and leads to booking the same therapist again, and a coming one goes in the calendar", async ({ page, world, context, baseURL }) => {
+  const patient = await world.patient("Asha Example");
+  const past = await world.booking({ startsAt: at(-3, "18:00"), patientId: patient, status: "completed" });
+  const next = await world.booking({ startsAt: at(1, "18:00"), patientId: patient });
+  const theirs = await world.booking({ startsAt: at(2, "18:00") });
+  await world.logIn(context, patient, baseURL!);
+  await page.goto("/account");
+  await expect(page.getByRole("link", { name: "Tomorrow, 6:00 pm" })).toBeVisible();
+
+  const entry = await page.request.get(`/account/bookings/${next.id}/calendar`);
+  expect(entry.headers()).toMatchObject({ "content-type": "text/calendar; charset=utf-8", "cache-control": "private, no-store" });
+  expect(await entry.text()).toContain("SUMMARY:Appointment");
+  for (const id of [theirs.id, past.id]) expect((await page.request.get(`/account/bookings/${id}/calendar`)).status()).toBe(404);
+  expect((await page.goto(`/account/bookings/${theirs.id}/receipt`))!.status()).toBe(404);
+
+  await page.goto(`/account/bookings/${past.id}`);
+  await page.getByRole("link", { name: "See the receipt" }).click();
+  await expect(page.getByRole("heading", { name: "Payment receipt" })).toBeVisible();
+  await expect(page.getByText("Test payment. No real money was taken.")).toBeVisible();
+  await expect(page.getByText("₹111")).toBeVisible();
+  await page.getByRole("link", { name: "Back" }).click();
+
+  await page.getByRole("link", { name: `Book with ${world.therapist.name} again` }).click();
+  await expect(page.getByText(`With ${world.therapist.name}`)).toBeVisible();
+  await page.getByRole("radio", { name: "Burnout" }).check();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByText("Step 3 of 6")).toBeVisible();
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page.getByRole("radio", { name: new RegExp(world.therapist.name) })).toBeChecked();
 });
 
 test("login sends each person to the right place and ignores outside addresses", async ({ page, world, context }) => {
@@ -371,9 +496,9 @@ test("login sends each person to the right place and ignores outside addresses",
   await page.goto("/account");
   await expect(page).toHaveURL("/login");
   await visit("/login?next=//evil.example/account", "someone");
-  await expect(page.getByRole("heading", { name: "My sessions" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "My profile" })).toBeVisible();
   await expect(page).toHaveURL("/account");
-  await expect(page.getByText("No sessions yet")).toBeVisible();
+  await expect(page.getByText("Nothing booked yet")).toBeVisible();
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page).toHaveURL("/login");
   await page.goto("/account");
@@ -381,17 +506,19 @@ test("login sends each person to the right place and ignores outside addresses",
 
   await visit("/login", "coordinator");
   await expect(page).toHaveURL("/coordinator");
-  await page.goto("/book");
-  await expect(page.getByRole("heading", { name: "Booking needs a patient login" })).toBeVisible();
+  await page.goto("/book"); // the admin can also book, as a patient
+  await step(page, 1);
   await context.clearCookies();
   await visit("/login", "clinician");
   await expect(page).toHaveURL("/clinician");
+  await page.goto("/book");
+  await expect(page.getByRole("heading", { name: "Booking needs a patient login" })).toBeVisible();
 });
 
 test("one patient cannot open another patient's booking", async ({ page, world, context, baseURL }) => {
   const b = await world.booking({ startsAt: at(5, "19:00"), name: "Asha Example" });
   await newPatient(world, context, baseURL!);
-  for (const path of [`/account/bookings/${b.id}`, `/account/bookings/${b.id}/intake`, `/book/confirmed/${b.id}`, "/account/bookings/not-a-booking"]) {
+  for (const path of [`/account/bookings/${b.id}`, `/account/bookings/${b.id}/intake`, `/book/confirmed/${b.id}`, "/account/bookings/not-a-booking", `/account/bookings/${b.id}/receipt`]) {
     const response = await page.goto(path);
     expect(response!.status(), path).toBe(404);
     await expect(page.getByText("Not found", { exact: true })).toBeVisible();
@@ -462,7 +589,7 @@ test("patient screens fit every width and pass the accessibility check", async (
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id} ${v.nodes[0].html}`), page.url()).toEqual([]);
   };
-  for (const path of ["/account", `/account/bookings/${b.id}`, `/account/bookings/${online.id}`, `/account/bookings/${b.id}/intake`, `/book/confirmed/${b.id}`]) {
+  for (const path of ["/account", `/account/bookings/${b.id}`, `/account/bookings/${online.id}`, `/account/bookings/${b.id}/receipt`, `/account/bookings/${b.id}/intake`, `/book/confirmed/${b.id}`]) {
     await page.goto(path);
     await check();
   }

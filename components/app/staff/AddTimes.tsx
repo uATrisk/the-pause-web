@@ -1,9 +1,9 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
-import type { SessionFormat, TherapistDto } from "@/lib/contracts";
-import { longDay } from "@/lib/dates";
-import { GAP_MINUTES } from "@/lib/policy";
+import type { SessionFormat, StaffTherapistDto } from "@/lib/contracts";
+import { GAP_MINUTES, MAX_REPEAT_WEEKS } from "@/lib/policy";
+import { createMySlots } from "@/server/actions/clinician";
 import { createSlots } from "@/server/actions/coordinator";
 import { ActionError, type Failure } from "../ActionError";
 import { FieldError } from "../Notice";
@@ -11,13 +11,17 @@ import { field, label, primaryButton, quietButton } from "../styles";
 import { useAction } from "../useAction";
 import { PLACE } from "../words";
 
-/** Only what this screen needs. The topics a therapist covers never reach the coordinator's browser. */
-export type SlotTherapist = Pick<TherapistDto, "id" | "name" | "sessionMinutes" | "feeClinicPaise" | "feeOnlinePaise">;
+/** Only what this screen needs. */
+export type SlotTherapist = Pick<StaffTherapistDto, "id" | "name" | "sessionMinutes" | "feeClinicPaise" | "feeOnlinePaise" | "bookable">;
 
 const MAX_TIMES = 20;
 
-export function AddTimes({ therapists, onlineEnabled, first, today, setBusy, onDone }: {
+export function AddTimes({ therapists, own, fixedDate, onlineEnabled, first, today, setBusy, onDone }: {
   therapists: SlotTherapist[];
+  /** A therapist adding their own times. */
+  own: boolean;
+  /** The date is already chosen, and is the title of the pop-up. */
+  fixedDate: boolean;
   onlineEnabled: boolean;
   first: { therapistId: string; date: string };
   today: string;
@@ -30,6 +34,7 @@ export function AddTimes({ therapists, onlineEnabled, first, today, setBusy, onD
   const [wanted, setWanted] = useState<SessionFormat>("clinic");
   const [date, setDate] = useState(first.date);
   const [times, setTimes] = useState([""]);
+  const [weeks, setWeeks] = useState(1);
   const [error, setError] = useState<Failure | null>(null);
 
   const therapist = therapists.find((t) => t.id === therapistId) ?? therapists[0];
@@ -46,24 +51,25 @@ export function AddTimes({ therapists, onlineEnabled, first, today, setBusy, onD
     event.preventDefault();
     setError(null);
     setBusy(true);
+    const input = { format, date, startTimes: times.filter(Boolean), weeks };
     const result = await run(() =>
-      createSlots({ therapistId: therapist.id, format, date, startTimes: times.filter(Boolean) })
+      own ? createMySlots(input) : createSlots({ ...input, therapistId: therapist.id })
     );
     setBusy(false);
     if (!result) return;
     if (!result.ok) return setError(result.error);
     const { created } = result.data;
-    onDone(`${created === 1 ? "1 time" : `${created} times`} added for ${therapist.name} on ${longDay(date)}.`, date);
+    onDone(`${created === 1 ? "1 time" : `${created} times`} added.`, date);
   }
 
   return (
     <form onSubmit={save} noValidate className="space-y-5">
-      <div>
+      {therapists.length > 1 && <div>
         <label className={label} htmlFor={`${id}-who`}>Therapist</label>
         <select id={`${id}-who`} className={field} value={therapist.id} onChange={(e) => setTherapistId(e.target.value)}>
           {therapists.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
-      </div>
+      </div>}
       {formats.length > 1 && (
         <fieldset>
           <legend className={label}>Where</legend>
@@ -78,16 +84,16 @@ export function AddTimes({ therapists, onlineEnabled, first, today, setBusy, onD
         </fieldset>
       )}
       <FieldError id={`${id}-place-error`}>{error?.fields?.format}</FieldError>
-      <div>
+      {!fixedDate && <div>
         <label className={label} htmlFor={`${id}-date`}>Date</label>
         <input id={`${id}-date`} type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} className={field}
           aria-invalid={Boolean(error?.fields?.date)} aria-describedby={`${id}-date-error`} />
-        <FieldError id={`${id}-date-error`}>{error?.fields?.date}</FieldError>
-      </div>
+      </div>}
+      <FieldError id={`${id}-date-error`}>{error?.fields?.date}</FieldError>
       <fieldset aria-describedby={`${id}-times-help ${id}-times-error`}>
         <legend className={label}>Start times</legend>
         <p id={`${id}-times-help`} className="mb-3 text-sm text-muted-foreground">
-          Each session is {therapist.sessionMinutes} minutes, with a {GAP_MINUTES}-minute gap after it.
+          {therapist.sessionMinutes} minutes each, at least {GAP_MINUTES} minutes apart
         </p>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {times.map((time, i) => (
@@ -108,10 +114,17 @@ export function AddTimes({ therapists, onlineEnabled, first, today, setBusy, onD
           <button type="button" className={`${quietButton} mt-1`} onClick={() => setTimes([...times, ""])}>Add another time</button>
         )}
       </fieldset>
+      <div>
+        <label className={label} htmlFor={`${id}-weeks`}>Repeat</label>
+        <select id={`${id}-weeks`} className={field} value={weeks} onChange={(e) => setWeeks(Number(e.target.value))}>
+          <option value={1}>Only this day</option>
+          {[4, 8, MAX_REPEAT_WEEKS].map((n) => <option key={n} value={n}>Every week, {n} weeks</option>)}
+        </select>
+      </div>
       {!(error?.code === "INVALID_INPUT" && error.fields) && (
         <ActionError
           error={error}
-          wording={{ SLOT_OVERLAP: `One of these times is too close to another one. ${therapist.name}'s start times must be at least ${apart} minutes apart. Nothing was saved, and your times are still here to change.` }}
+          wording={{ SLOT_OVERLAP: `One of these is too close to another time. Start times must be at least ${apart} minutes apart. Nothing was saved.` }}
         />
       )}
       <button className={primaryButton} disabled={pending}>{pending ? "Saving…" : "Save times"}</button>

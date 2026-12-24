@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { CoordinatorBookingDto, CoordinatorSlotDto } from "@/lib/contracts";
 import { recordOutcome } from "@/server/actions/coordinator";
 import { Notice } from "../Notice";
-import { dangerButton, outlineButton } from "../styles";
+import { outlineButton } from "../styles";
 import { CancelDialog } from "./CancelDialog";
 import { MeetingLink } from "./MeetingLink";
 import { MoveDialog } from "./MoveDialog";
@@ -41,20 +41,13 @@ export function BookingActions({ booking, openSlots, now }: {
         record={recordOutcome}
         onSaved={() => done("Saved.")}
       />
-      {canCancel ? (
-        <section aria-labelledby="change">
-          <h2 id="change" className="mb-3 text-2xl">Change this booking</h2>
-          <div className="flex flex-wrap gap-3">
-            {status === "confirmed" && (
-              <button type="button" className={outlineButton} onClick={() => { setMessage(""); setOpen("move"); }}>Move to another time</button>
-            )}
-            <button type="button" className={dangerButton} onClick={() => { setMessage(""); setOpen("cancel"); }}>Cancel booking</button>
-          </div>
-        </section>
-      ) : (
-        (status === "cancelled" || status === "expired") && (
-          <p className="text-muted-foreground">This booking is closed, so nothing can be changed.</p>
-        )
+      {canCancel && (
+        <div className="flex flex-wrap gap-3">
+          {status === "confirmed" && (
+            <button type="button" className={outlineButton} onClick={() => { setMessage(""); setOpen("move"); }}>Move to another time</button>
+          )}
+          <button type="button" className={outlineButton} onClick={() => { setMessage(""); setOpen("cancel"); }}>Cancel booking</button>
+        </div>
       )}
       <MoveDialog open={open === "move"} onClose={() => setOpen(null)} booking={booking} slots={openSlots} onDone={done} />
       <CancelDialog open={open === "cancel"} onClose={() => setOpen(null)} booking={booking} onDone={done} />

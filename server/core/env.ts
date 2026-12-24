@@ -52,11 +52,18 @@ export function paymentConfig(): PaymentConfig {
 
 export type EmailConfig = { mode: "console" } | { mode: "resend"; apiKey: string; from: string };
 
+/** Without its own domain, Resend delivers only to the email address that owns the Resend account. */
+export function emailReachesEveryone() {
+  if (!process.env.RESEND_API_KEY) return false;
+  const config = emailConfig();
+  return config.mode === "resend" && !/@resend\.dev>?\s*$/i.test(config.from);
+}
+
 export function emailConfig(): EmailConfig {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     if (onVercel()) throw new Error("RESEND_API_KEY is missing.");
     return { mode: "console" };
   }
-  return { mode: "resend", apiKey, from: process.env.EMAIL_FROM ?? "The Pause <onboarding@resend.dev>" };
+  return { mode: "resend", apiKey, from: process.env.EMAIL_FROM || "The Pause <onboarding@resend.dev>" };
 }

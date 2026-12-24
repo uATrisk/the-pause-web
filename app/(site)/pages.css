@@ -6,17 +6,26 @@
 }
 
 /* Mobile-only intro art hidden on desktop so desktop (>760px) stays identical */
-.sp-intro-art{display:none}
 .sp-label-text{min-width:0}
 .sp-intro{padding-block:clamp(54px,6.5vw,108px) clamp(28px,3.2vw,52px)}
 .sp-intro h1{font:400 clamp(2.5rem,5.4vw,4.9rem)/1.04 Fraunces,Georgia,serif;letter-spacing:-.05em;white-space:normal;max-width:14ch;text-wrap:balance}
 .sp-intro-lead{margin-top:clamp(18px,2vw,28px);font-size:clamp(1.06rem,1.35vw,1.35rem);line-height:1.6;color:#3c5064;max-width:34em;text-wrap:pretty}
 
 /* Unconfirmed placeholder tag — high contrast, editorial, never an eyebrow */
-.sp-tbc{display:inline-flex;align-items:center;padding:.24em .7em;border-radius:99px;border:1px dashed #10294980;background:#e1ebf2;color:#102949;font-size:.9rem;font-weight:700;line-height:1.3;letter-spacing:0;white-space:nowrap}
-.sp-band-yellow .sp-tbc{background:#fffaf0;border-color:#10294999}
+.sp-tbc{color:#4a5b6d;white-space:nowrap}
 
 /* Page not found */
+/* A painting as wide as the page. The words sit on its open sky. */
+.sp-scene{position:relative;min-height:min(40vw,760px)}
+.sp-scene .wrap{position:relative;z-index:1}
+.sp-scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:100% 100%}
+.sp-intro.sp-scene{padding-top:clamp(40px,4.2vw,84px);margin-bottom:clamp(20px,3vw,48px)}
+.sp-intro-fees.sp-scene{min-height:min(36.4vw,760px)}
+.sp-scene-end .sp-closing-inner{flex-direction:column;align-items:flex-start}
+.sp-scene .sp-intro-lead{max-width:min(28em,46vw)}
+@media(min-width:761px) and (max-width:1000px){.sp-intro.sp-scene{padding-top:26px}.sp-scene .sp-intro-lead{margin-top:10px;font-size:1rem;line-height:1.45}}
+.sp-intro-fees.sp-scene .sp-intro-lead{max-width:28em}
+.sp-scene-end p{max-width:12ch}
 .sp-intro.sp-lost{padding-bottom:clamp(72px,9vw,140px)}
 .sp-lost .stamp{--colour:#87dbaf;--tilt:-4deg;width:4.25em;margin-bottom:1.75rem}
 .sp-lost-actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:2rem}
@@ -53,14 +62,9 @@
 .sp-band-yellow{background-color:#fff0a5;background-image:var(--paper-yellow);background-size:512px 512px;--line:#152c5055;padding-block:clamp(60px,6vw,108px)}
 .sp-band-lead{display:flex;flex-direction:column;align-items:flex-start;gap:clamp(26px,3vw,42px)}
 
-/* Quiet pinned or taped paper slips (at most 1 per band) */
-.sp-note-pin,.sp-note-tape{position:relative;margin:0;width:clamp(148px,14vw,182px);padding:26px 18px 16px;background-color:#fffaf0;background-image:var(--paper-cream);background-size:512px 512px;box-shadow:0 1px 2px #31241533,1px 6px 10px -2px #2f424a24,3px 14px 20px -8px #25456338;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
-.sp-note-pin{transform:rotate(-3deg)}
-.sp-note-tape{transform:rotate(2.4deg)}
-.sp-note-pin svg,.sp-note-tape svg{width:52px;height:52px;color:#0b203b;fill:none;stroke:currentColor;stroke-width:2.55;stroke-linecap:round;stroke-linejoin:round}
-.sp-note-pin figcaption,.sp-note-tape figcaption{font-size:.88rem;line-height:1.35;color:#283952;font-weight:700;letter-spacing:-.01em}
-.sp-note-pin:before{content:"";position:absolute;width:12px;height:12px;border-radius:50%;top:9px;left:50%;transform:translateX(-50%);background:radial-gradient(circle at 35% 28%,#eff3fa 0%,#567ca8 18%,#213f69 45%,#102843 72%);box-shadow:0 2px 3px #0d1c3866,1px 4px 5px #533d2840}
-.sp-note-tape:before{content:"";position:absolute;background:repeating-linear-gradient(0deg,#ebd5ad55,#fffae820 1px,#e1c99914 2px),#f1dcafcc;width:44%;height:18px;top:-9px;left:28%;transform:rotate(-4deg);clip-path:polygon(0 0,100% 0,98% 20%,100% 42%,98% 66%,100% 85%,99% 100%,0 100%,2% 82%,0 55%,2% 30%,0 14%)}
+/* Ink drawings on the yellow bands */
+.sp-ink{display:block;width:auto;max-width:100%;height:clamp(150px,15vw,230px);object-fit:contain;object-position:left}
+.sp-ink-small{height:clamp(96px,9vw,132px)}
 
 .sp-band-grid{display:grid;grid-template-columns:.85fr 1.15fr;gap:clamp(32px,6vw,96px);align-items:start}
 .sp-band-grid-center{align-items:center}
@@ -90,11 +94,15 @@
 .sp-team-tilt-2{transform:rotate(-1.1deg)}
 .sp-team-tilt-2:before{transform:rotate(-4deg)}
 .sp-team-row:hover .sp-team-portrait{transform:translateY(-2px) rotate(0deg)}
-.sp-team-portrait img{height:clamp(2.6rem,4.4vw,3.7rem);width:auto}
+.sp-team-portrait img{height:64%;width:auto}
+.sp-team-portrait img.sp-team-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sp-team-name p{margin:.35em 0 0;color:#3c5064;font-size:1.05rem}
+.sp-team-bio{margin:.5em 0 1em;line-height:1.65;white-space:pre-line}
 .sp-team-body h2{font-size:clamp(1.9rem,3vw,2.85rem);letter-spacing:-.04em;line-height:1.1}
 .sp-team-summary{margin:1.35em 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 28px}
 .sp-team-summary dt{font-weight:700;font-size:.95rem;color:#3c5064;margin-bottom:.38em}
 .sp-team-summary dd{margin:0;color:var(--ink);font-size:1rem}
+.site-page .sp-team-book{width:fit-content;margin-top:1.4em;white-space:normal;text-align:center}
 .sp-team-details{margin-top:1.35em;border-top:0;border-bottom:0}
 .sp-team-details:first-child{border-top:0}
 .sp-team-details summary{display:inline-flex;align-items:center;min-height:44px;font-size:1.02rem;font-weight:700;letter-spacing:-.015em;padding:.55em 0;-webkit-text-stroke:0;color:var(--ink);width:fit-content;gap:.65em}
@@ -129,26 +137,29 @@
   .sp-intro{padding-block:28px 20px}
   .sp-intro h1{font-size:clamp(2.3rem,10.2vw,3.15rem);line-height:1.05;max-width:13ch;text-wrap:balance}
   .sp-intro-lead{margin-top:14px;font-size:1.02rem;line-height:1.55;max-width:30em}
-  .sp-intro-art{display:block;margin-top:24px}
-  .sp-intro-art-team img{display:block;width:100%;height:auto;max-width:340px;margin-inline:auto}
-  .sp-intro-art-fees{display:flex;justify-content:center}
-  .sp-frame-intro-sun{width:100%;max-width:320px;padding:2.2%;transform:rotate(-1.2deg)}
-  .sp-frame-intro-sun:after{content:"";position:absolute;pointer-events:none;background:repeating-linear-gradient(0deg,#ebd5ad45,#fffae818 .08cqw,#e1c9990f .17cqw),#f1dcafbb;width:30%;height:10%;top:-4.5%;left:35%;transform:rotate(2deg);clip-path:polygon(0 0,100% 0,99% 14%,100% 34%,99% 56%,100% 80%,99% 100%,0 100%,1.5% 78%,0 52%,1.5% 24%)}
+  .sp-scene{min-height:0;padding-bottom:0}
+  .sp-scene .sp-intro-lead{max-width:30em}
+  .sp-intro.sp-scene{padding-top:28px;margin-bottom:12px}
+  .sp-intro-fees.sp-scene{min-height:0}
+  .sp-intro-fees{--fade:9%}
+  /* The sky fades into the paper under the words. */
+  .sp-scene img{position:static;display:block;height:auto;max-height:420px;object-position:50% 35%;margin-top:4px;-webkit-mask-image:linear-gradient(transparent,#000 var(--fade,24%));mask-image:linear-gradient(transparent,#000 var(--fade,24%))}
 
-  /* /services phone redesign: picture -> heading -> text -> compact details -> full-width button */
+  /* /services on a phone: a small print beside the name, as on Our team, then the words */
   .sp-services-list{padding-block:8px 56px}
-  .sp-service-row{display:flex;flex-direction:column;gap:24px;padding-block:32px;align-items:stretch}
+  .sp-service-row,.sp-service-row.sp-service-flip{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:22px;row-gap:0;padding-block:32px;align-items:center}
+  .sp-service-copy{display:contents}
+  .sp-service-copy>:not(h2){grid-column:1/-1}
+  .sp-service-copy .sp-service-desc{margin-top:22px}
   .sp-service-row:first-child{padding-top:12px}
   .sp-service-row:last-child{padding-bottom:0}
-  .sp-service-row + .sp-service-row{margin-top:32px;padding-top:56px}
-  .sp-service-media{order:-1;width:100%;display:block}
-  .sp-service-row.sp-service-flip .sp-service-media{order:-1}
-  .sp-frame-mind,.sp-frame-sun{width:100%;max-width:none;padding:2.4%;transform:rotate(-1.2deg)}
-  .sp-frame-sun{transform:rotate(1.1deg)}
-  .sp-frame-mind img{aspect-ratio:4/3.6;object-fit:cover;object-position:center 42%}
-  .sp-frame-sun img{aspect-ratio:4/2.9;object-fit:cover;object-position:center}
+  .sp-service-row + .sp-service-row{margin-top:16px;padding-top:48px}
+  .sp-service-media{order:-1;display:block}
+  .sp-frame-mind,.sp-frame-sun{width:clamp(104px,31vw,132px);padding:5px;transform:rotate(-2deg)}
+  .sp-frame-sun{transform:rotate(1.6deg)}
+  .sp-frame-mind img,.sp-frame-sun img{aspect-ratio:1/1.08;object-position:center 42%}
   .sp-service-copy h2{font-size:clamp(2rem,8.4vw,2.6rem);line-height:1.08}
-  .sp-service-desc{margin-top:12px;font-size:1rem;line-height:1.58;max-width:none}
+  .sp-service-desc{font-size:1rem;line-height:1.58;max-width:none}
   .sp-facts{margin:24px 0;max-width:none;border-top:0}
   .sp-fact-row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px 16px;padding:14px 0;border-bottom:1px solid var(--line)}
   .sp-fact-row:last-child{border-bottom:0}
@@ -164,8 +175,7 @@
   .sp-band-grid{grid-template-columns:1fr;gap:24px;padding-block:0}
   .sp-band-lead{flex-direction:column;align-items:flex-start;gap:20px}
   .sp-band-yellow h2{font-size:clamp(2rem,8.4vw,2.6rem)}
-  .sp-note-pin{display:none}
-  .sp-steps li{padding:18px 0;gap:16px;font-size:1.08rem}
+    .sp-steps li{padding:18px 0;gap:16px;font-size:1.08rem}
   .sp-steps li:first-child{border-top:0;padding-top:4px}
   .sp-steps li:last-child{border-bottom:0;padding-bottom:0}
   .sp-hours-note{margin-top:24px;padding-top:18px;border-top:1px solid var(--line);font-size:1rem}
@@ -178,12 +188,14 @@
   .sp-team-portrait{grid-area:photo;width:96px;border-width:4px}
   .sp-team-portrait:before{width:56%;height:11px;top:-9px;left:22%}
   .sp-team-body{display:contents}
-  .sp-team-body h2{grid-area:name;font-size:clamp(1.75rem,7.2vw,2.25rem);align-self:center}
+  .sp-team-name{grid-area:name;align-self:center;min-width:0}
+  .sp-team-body h2{font-size:clamp(1.75rem,7.2vw,2.25rem);overflow-wrap:anywhere}
   .sp-team-summary{grid-area:summary;margin:4px 0 0;grid-template-columns:1fr;gap:0;border-top:1px solid var(--line)}
   .sp-team-summary > div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
   .sp-team-summary > div:last-child{border-bottom:0}
   .sp-team-summary dt{margin-bottom:0;font-size:1rem;color:var(--ink)}
   .sp-team-summary dd{text-align:right}
+  .site-page .sp-team-book{grid-column:1/-1;width:100%;margin-top:0}
   .sp-team-details{grid-area:details;margin-top:0;border-top:1px solid var(--line);padding-top:4px}
   .sp-team-details summary{width:100%;justify-content:space-between;padding:10px 0}
   .sp-team-details summary:after{margin-left:auto}
@@ -213,6 +225,9 @@
   /* Shared cream closing band before footer */
   .sp-closing{padding-block:56px 64px}
   .sp-closing-inner{flex-direction:column;align-items:stretch;gap:24px}
+  .sp-scene-end{padding-bottom:0}
+  .sp-scene-end .sp-closing-inner{align-items:stretch}
+  .sp-scene-end p{max-width:none}
   .sp-closing p{font-size:clamp(1.65rem,7vw,2.1rem);max-width:none;line-height:1.18}
 }
 @media(max-width:420px){

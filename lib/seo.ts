@@ -4,8 +4,11 @@ import {
   CLINIC_ADDRESS_PARTS,
   CLINIC_MAPS_HREF,
   CLINIC_PHONE_HREF,
+  formatSessionMinutes,
+  formatTherapistFees,
   ONLINE_OPEN,
   siteContent,
+  type Range,
   type SiteContent,
 } from "@/content/site";
 
@@ -89,11 +92,11 @@ const CLINIC_ID = absolute("/#clinic");
 
 /**
  * What search engines and AI tools read about the clinic.
- * Only confirmed facts from content/site.ts go in. An unconfirmed one is left out, never guessed.
+ * Only confirmed facts go in. An unconfirmed one is left out, never guessed.
  */
 export function clinicData(content: SiteContent = siteContent): Json {
   const fees = content.services.flatMap((s) =>
-    s.feeClinicPaise.status === "confirmed" ? [s.feeClinicPaise.value / 100] : []
+    s.feePaise.status === "confirmed" ? [s.feePaise.value.from / 100, s.feePaise.value.to / 100] : []
   );
   const low = Math.min(...fees);
   const high = Math.max(...fees);
@@ -121,6 +124,15 @@ export function clinicData(content: SiteContent = siteContent): Json {
   };
 }
 
+function offer({ from, to }: Range): Json {
+  return {
+    ...(from === to
+      ? { "@type": "Offer", price: from / 100 }
+      : { "@type": "AggregateOffer", lowPrice: from / 100, highPrice: to / 100 }),
+    priceCurrency: "INR",
+  };
+}
+
 function servicesData(content: SiteContent): Json[] {
   return content.services.map((service) => ({
     "@type": "Service",
@@ -128,13 +140,7 @@ function servicesData(content: SiteContent): Json[] {
     name: service.name,
     description: service.description,
     provider: { "@id": CLINIC_ID },
-    ...(service.feeClinicPaise.status === "confirmed" && {
-      offers: {
-        "@type": "Offer",
-        price: service.feeClinicPaise.value / 100,
-        priceCurrency: "INR",
-      },
-    }),
+    ...(service.feePaise.status === "confirmed" && { offers: offer(service.feePaise.value) }),
   }));
 }
 
@@ -205,6 +211,20 @@ export function pageData(page: PublicPage, content: SiteContent = siteContent): 
   return { "@context": "https://schema.org", "@graph": parts };
 }
 
+function therapistLines(content: SiteContent): string[] {
+  const lines = content.team.flatMap((m) =>
+    m.title.status === "confirmed" && m.qualifications.status === "confirmed"
+      ? [
+          `- ${m.name}: ${m.title.value}. ${m.qualifications.value}.` +
+            (m.languages.status === "confirmed" ? ` Speaks ${m.languages.value.join(", ")}.` : "") +
+            (m.sessionMinutes.status === "confirmed" ? ` Sessions of ${formatSessionMinutes(m.sessionMinutes.value)}.` : "") +
+            (m.fees.status === "confirmed" ? ` Fee: ${formatTherapistFees(m.fees.value)}.` : ""),
+        ]
+      : []
+  );
+  return lines.length > 0 ? ["", "## Therapists", "", ...lines] : [];
+}
+
 /** A short plain-text summary for AI tools that look for /llms.txt. */
 export function llmsText(content: SiteContent = siteContent): string {
   return [
@@ -223,6 +243,7 @@ export function llmsText(content: SiteContent = siteContent): string {
     "## Services",
     "",
     ...content.services.map((s) => `- ${s.name}: ${s.description} ${s.place}.`),
+    ...therapistLines(content),
     "",
     "## Pages",
     "",

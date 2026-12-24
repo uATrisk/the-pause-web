@@ -106,6 +106,23 @@ export const therapist = pgTable("therapist", {
   check("therapist_minutes_sane", sql`${t.sessionMinutes} between 15 and 180`),
 ]);
 
+/** Kept apart from the profile, so lists never carry whole pictures. Always a small JPEG. */
+export const therapistPhoto = pgTable("therapist_photo", {
+  therapistId: uuid("therapist_id").primaryKey().references(() => therapist.id, { onDelete: "cascade" }),
+  jpegBase64: text("jpeg_base64").notNull(),
+});
+
+/** Who changed a therapist, and what kind of change. A login decides who can read private answers. */
+export const therapistEvent = pgTable("therapist_event", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  therapistId: uuid("therapist_id").notNull().references(() => therapist.id, { onDelete: "cascade" }),
+  kind: text("kind", {
+    enum: ["added", "changed", "shown", "hidden", "login_set", "login_removed"],
+  }).notNull(),
+  actorId: text("actor_id").notNull().references(() => user.id),
+  createdAt: createdAt(),
+}, (t) => [index("therapist_event_therapist_idx").on(t.therapistId)]);
+
 export const topic = pgTable("topic", {
   id: uuid("id").primaryKey().defaultRandom(),
   slug: text("slug").notNull().unique(),
@@ -156,6 +173,8 @@ export const booking = pgTable("booking", {
   /** Set when the patient confirms, just before joining, that they are in India. */
   locationConfirmedAt: at("location_confirmed_at"),
   meetingUrl: text("meeting_url"),
+  /** An online session without cameras. The patient may change it until the session ends. */
+  audioOnly: boolean("audio_only").notNull().default(false),
   selfReschedules: integer("self_reschedules").notNull().default(0),
   createdAt: createdAt(),
   updatedAt: at("updated_at").notNull().defaultNow(),

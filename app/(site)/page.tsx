@@ -288,6 +288,7 @@ export default function HomePage() {
                 Before your
                 <br /> first session
               </h2>
+              <img className="faq-ink" src="/ink/welcome.webp" alt="" width={860} height={654} loading="lazy" decoding="async" />
             </div>
             <div>
               {faqs.map((faq) => (

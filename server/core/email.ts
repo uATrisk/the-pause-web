@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { getDb, type Tx } from "@/db";
 import { booking, emailJob, slot, user } from "@/db/schema";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatPlace } from "@/lib/format";
 import { appUrl, emailConfig } from "./env";
 import { logError } from "./errors";
 
@@ -56,12 +56,11 @@ export async function queueEmail(tx: Tx, bookingId: string, kind: Kind, once: st
 /** Emails never mention the reason for the visit, the therapist or the session link. */
 export function bookingEmail(
   kind: Kind,
-  b: { reference: string; startsAt: Date; format: "clinic" | "online" },
+  b: { reference: string; startsAt: Date; format: "clinic" | "online"; audioOnly: boolean },
 ): { subject: string; text: string } {
   const when = formatDateTime(b.startsAt.toISOString());
-  const where = b.format === "clinic" ? "At the clinic" : "Online";
   const account = `See your booking: ${appUrl()}/account`;
-  const details = `Booking ${b.reference}\n${when} (India time)\n${where}`;
+  const details = `Booking ${b.reference}\n${when} (India time)\n${formatPlace(b)}`;
   const body: Record<Kind, [string, string]> = {
     confirmed: ["Your booking is confirmed",
       `Your booking is confirmed.\n\n${details}\n\nPlease fill in the short form in your account before your visit.`],
@@ -94,7 +93,7 @@ export async function sendQueuedEmails(limit = 20) {
   const jobs = await db
     .select({
       id: emailJob.id, kind: emailJob.kind, to: user.email,
-      reference: booking.reference, startsAt: slot.startsAt, format: slot.format,
+      reference: booking.reference, startsAt: slot.startsAt, format: slot.format, audioOnly: booking.audioOnly,
     })
     .from(emailJob)
     .innerJoin(booking, eq(booking.id, emailJob.bookingId))

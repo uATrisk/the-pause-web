@@ -1,9 +1,15 @@
+import type { SessionFormat } from "./contracts";
 const ZONE = "Asia/Kolkata";
 
 export function formatFee(paise: number): string {
   return new Intl.NumberFormat("en-IN", {
     style: "currency", currency: "INR", minimumFractionDigits: paise % 100 === 0 ? 0 : 2,
   }).format(paise / 100);
+}
+
+/** +919876543210 as +91 98765 43210. */
+export function formatPhone(phone: string): string {
+  return phone.replace(/^\+91(\d{5})(\d{5})$/, "+91 $1 $2");
 }
 
 export function formatDate(iso: string): string {
@@ -28,4 +34,10 @@ export function formatTime(iso: string): string {
 
 export function formatDateTime(iso: string): string {
   return `${formatDate(iso)}, ${formatTime(iso)}`;
+}
+
+/** Where a booked session happens, and for an online one, whether cameras are used. */
+export function formatPlace({ format, audioOnly }: { format: SessionFormat; audioOnly: boolean }): string {
+  if (format === "clinic") return "At the clinic";
+  return audioOnly ? "Online, audio only" : "Online, video";
 }

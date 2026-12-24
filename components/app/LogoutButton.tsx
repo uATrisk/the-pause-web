@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { rememberLogin } from "@/lib/login-hint";
 
 export function LogoutButton() {
   const [state, setState] = useState<"idle" | "busy" | "failed">("idle");
@@ -11,6 +12,7 @@ export function LogoutButton() {
     setState("busy");
     const { error } = await authClient.signOut().catch(() => ({ error: true }));
     if (error) return setState("failed");
+    rememberLogin(null);
     // A full page load, so nothing private stays in this tab's memory.
     window.location.assign("/login");
   }

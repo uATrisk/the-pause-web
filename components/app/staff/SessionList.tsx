@@ -1,9 +1,8 @@
 import type { ClinicianSessionDto } from "@/lib/contracts";
-import { formatTime } from "@/lib/format";
+import { formatPlace, formatTime } from "@/lib/format";
 import { PendingLink } from "../PendingLink";
-import { StatusTag } from "../StatusTag";
+import { StatusText } from "../StatusText";
 import { tapLink } from "../styles";
-import { PLACE } from "../words";
 import { STATUS_CELL } from "./BookingList";
 
 export function SessionList({ sessions }: { sessions: ClinicianSessionDto[] }) {
@@ -15,9 +14,9 @@ export function SessionList({ sessions }: { sessions: ClinicianSessionDto[] }) {
           <PendingLink href={`/clinician/sessions/${s.id}`} className={`${tapLink} break-words`}>
             {s.patientName}
           </PendingLink>
-          <span className="max-lg:col-start-2 max-lg:col-end-[-1]">{PLACE[s.format]}{s.format === "online" && s.status === "confirmed" && !s.meetingUrl && ", no link yet"}</span>
-          <span className="text-muted-foreground max-lg:col-start-2 max-lg:col-end-[-1]">Private questions: {s.intakeSubmitted ? "answered" : "not answered"}</span>
-          <span className={STATUS_CELL}><StatusTag status={s.status} /></span>
+          <span className="max-lg:col-start-2 max-lg:col-end-[-1]">{formatPlace(s)}{s.format === "online" && s.status === "confirmed" && !s.meetingUrl && ", no link yet"}</span>
+          <span className="text-muted-foreground max-lg:col-start-2 max-lg:col-end-[-1]">{s.intakeSubmitted && "Questions answered"}</span>
+          <span className={STATUS_CELL}>{s.status !== "confirmed" && <StatusText status={s.status} />}</span>
         </li>
       ))}
     </ul>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { PatientBookingDto, SlotDto } from "@/lib/contracts";
 import { formatDateTime, formatFee } from "@/lib/format";
 import { cancelBooking, rescheduleBooking } from "@/server/actions/patient";
@@ -11,7 +11,7 @@ import { Dialog } from "../Dialog";
 import { Notice } from "../Notice";
 import { SlotPicker } from "../SlotPicker";
 import { SlotsError, SlotsLoading } from "../SlotsState";
-import { dangerButton, outlineButton, primaryButton } from "../styles";
+import { outlineButton, primaryButton } from "../styles";
 import { useAction } from "../useAction";
 import { useSlots } from "../useSlots";
 
@@ -22,7 +22,8 @@ interface FormProps {
   onClose: () => void;
 }
 
-export function BookingChanges({ booking }: { booking: PatientBookingDto }) {
+/** The buttons for one booking. `children` stand before the two that change it. */
+export function BookingChanges({ booking, children }: { booking: PatientBookingDto; children?: ReactNode }) {
   const router = useRouter();
   const [open, setOpen] = useState<"move" | "cancel" | null>(null);
   const [busy, setBusy] = useState(false);
@@ -41,8 +42,9 @@ export function BookingChanges({ booking }: { booking: PatientBookingDto }) {
   return (
     <>
       {message && <Notice tone="success">{message}</Notice>}
-      {(canCancel || canReschedule) && (
+      {(canCancel || canReschedule || children) && (
         <div className="flex flex-wrap gap-3">
+          {children}
           {canReschedule && <button type="button" className={outlineButton} onClick={() => { setMessage(""); setOpen("move"); }}>Change time</button>}
           {canCancel && (
             <button type="button" className={outlineButton} onClick={() => { setMessage(""); setOpen("cancel"); }}>
@@ -123,7 +125,7 @@ function CancelForm({ booking, setBusy, onDone, onClose }: FormProps) {
       </p>
       <ActionError error={error} />
       <div className="mt-5 flex flex-wrap gap-3">
-        <button type="button" className={dangerButton} disabled={pending} onClick={cancel}>
+        <button type="button" className={primaryButton} disabled={pending} onClick={cancel}>
           {pending ? "Cancelling…" : paid ? `Cancel and refund ${paid}` : "Let it go"}
         </button>
         <button type="button" className={outlineButton} disabled={pending} onClick={onClose}>Keep it</button>

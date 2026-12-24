@@ -6,7 +6,7 @@ import { formatFee } from "@/lib/format";
 import { cancelBookingForPatient } from "@/server/actions/coordinator";
 import { ActionError, type Failure } from "../ActionError";
 import { Dialog } from "../Dialog";
-import { dangerButton, outlineButton } from "../styles";
+import { outlineButton, primaryButton } from "../styles";
 import { useAction } from "../useAction";
 
 interface Props {
@@ -61,14 +61,10 @@ function CancelForm({ booking, onClose, onDone, setBusy }: Props & { setBusy: (b
       ) : (
         <p>No money has been paid for this booking.</p>
       )}
-      <p role="status" className="my-5">
-        {refund === null
-          ? "Choose one to continue."
-          : `The time opens for other patients.${paid ? (refund ? ` ${paid} goes back to the patient.` : ` The clinic keeps ${paid}.`) : ""} This cannot be undone.`}
-      </p>
+      <p className="my-5">This cannot be undone.</p>
       <ActionError error={error} />
       <div className="mt-5 flex flex-wrap gap-3">
-        <button type="button" className={dangerButton} disabled={refund === null || pending} onClick={cancel}>
+        <button type="button" className={primaryButton} disabled={refund === null || pending} onClick={cancel}>
           {pending ? "Cancelling…" : !paid || refund === null ? "Cancel booking" : refund ? `Cancel and refund ${paid}` : "Cancel without refund"}
         </button>
         <button type="button" className={outlineButton} disabled={pending} onClick={onClose}>Keep booking</button>

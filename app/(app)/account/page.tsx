@@ -1,47 +1,44 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SessionRows } from "@/components/app/account/SessionRows";
-import { Empty } from "@/components/app/Empty";
+import { ProfileCard } from "@/components/app/account/ProfileCard";
+import { ComingSessions, PastSessions, SessionNow } from "@/components/app/account/SessionRows";
+import { Ink } from "@/components/app/Ink";
 import { PageHeading } from "@/components/app/PageHeading";
+import { RefreshAt } from "@/components/app/RefreshAt";
 import { narrow, primaryButton } from "@/components/app/styles";
-import type { PatientBookingDto } from "@/lib/contracts";
+import { indiaToday } from "@/lib/dates";
+import { sortSessions } from "@/lib/sessions";
 import { getMyBookings, requireRole } from "@/server/queries";
 
-export const metadata: Metadata = { title: "My sessions — The Pause" };
-
-/** Newest first from the backend. Coming sessions read better soonest first. */
-function split(bookings: PatientBookingDto[], now = Date.now()) {
-  const coming = (b: PatientBookingDto) => (b.status === "confirmed" || b.status === "held") && Date.parse(b.endsAt) > now;
-  return { upcoming: bookings.filter(coming).reverse(), past: bookings.filter((b) => !coming(b)) };
-}
+export const metadata: Metadata = { title: "My profile — The Pause" };
 
 export default async function AccountPage() {
-  await requireRole("patient");
-  const { upcoming, past } = split(await getMyBookings());
-  const bookButton = <Link href="/book" prefetch={false} className={`${primaryButton} max-sm:w-full`}>Book a session</Link>;
+  const [me, bookings] = await Promise.all([requireRole("patient"), getMyBookings()]);
+  const time = new Date().getTime();
+  const today = indiaToday();
+  const { now, upcoming, past, changesAt } = sortSessions(bookings, time);
   return (
     <>
-      <PageHeading title="My sessions" sketch="calendar" />
-      <div className={`${narrow} pt-5 pb-14`}>
-        {upcoming.length === 0 && past.length === 0 ? (
-          <Empty sketch="cup" title="No sessions yet">
-            <p className="mb-5">When you book, your sessions show here.</p>
-            {bookButton}
-          </Empty>
-        ) : (
-          <>
-            <section aria-labelledby="upcoming">
-              <h2 id="upcoming" className="text-2xl">Coming up</h2>
-              {upcoming.length > 0 ? <SessionRows bookings={upcoming} remind /> : <p className="py-3 text-muted-foreground">Nothing booked right now.</p>}
-            </section>
-            <div className="mt-4">{bookButton}</div>
-            {past.length > 0 && (
-              <section aria-labelledby="past" className="mt-10">
-                <h2 id="past" className="text-2xl">Earlier</h2>
-                <SessionRows bookings={past} />
-              </section>
-            )}
-          </>
+      <PageHeading title="My profile" sketch={upcoming.length > 0 ? "window" : undefined} />
+      <div className={`${narrow} space-y-9 pt-4 pb-14`}>
+        <RefreshAt time={changesAt} now={time} />
+        {now.map((b) => <SessionNow key={b.id} booking={b} started={Date.parse(b.startsAt) <= time} />)}
+        <ProfileCard fullName={me.fullName} phone={me.phone} email={me.email} />
+        <section aria-labelledby="upcoming">
+          <h2 id="upcoming" className="mb-3 text-2xl">Coming up</h2>
+          {upcoming.length > 0 ? <ComingSessions bookings={upcoming} today={today} /> : (
+            <>
+              <p className="text-muted-foreground">Nothing booked yet.</p>
+              <Ink name="two-chairs" className="mx-auto mt-6 mb-7 h-auto w-72" />
+            </>
+          )}
+          <Link href="/book" prefetch={false} className={`${primaryButton} mt-4 max-sm:w-full`}>Book a session</Link>
+        </section>
+        {past.length > 0 && (
+          <section aria-labelledby="past">
+            <h2 id="past" className="mb-3 text-2xl">Past</h2>
+            <PastSessions bookings={past} today={today} />
+          </section>
         )}
       </div>
     </>

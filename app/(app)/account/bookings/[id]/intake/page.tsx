@@ -12,16 +12,17 @@ export default async function IntakePage({ params }: PageProps<"/account/booking
   await requireRole("patient");
   const booking = await getMyBooking((await params).id);
   if (!booking) notFound();
+  const heading = <PageHeading title="Before your session" sketch="writing">Only your therapist reads your answers.</PageHeading>;
+  const back = <PendingLink href={`/account/bookings/${booking.id}`} className={`${tapLink} mb-4`}>Back to this session</PendingLink>;
+  if (booking.status === "confirmed") {
+    return <IntakeForm bookingId={booking.id} answered={booking.intakeSubmitted} heading={heading} back={back} />;
+  }
   return (
     <>
-      <PageHeading title="Before your session" sketch="notebook">Only your therapist reads your answers.</PageHeading>
+      {heading}
       <div className={`${narrow} pt-1 pb-14`}>
-        <PendingLink href={`/account/bookings/${booking.id}`} className={`${tapLink} mb-4`}>Back to this session</PendingLink>
-        {booking.status === "confirmed" ? (
-          <IntakeForm bookingId={booking.id} answered={booking.intakeSubmitted} />
-        ) : (
-          <p>The questions can be answered only for a confirmed session.</p>
-        )}
+        {back}
+        <p>The questions can be answered only for a confirmed session.</p>
       </div>
     </>
   );

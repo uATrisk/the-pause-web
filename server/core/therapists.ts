@@ -1,0 +1,258 @@
+import "server-only";
+import { and, asc, eq, exists, gt, inArray, isNotNull, ne, not, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { z } from "zod";
+import { getDb, type Db, type Tx } from "@/db";
+import {
+  booking, session, slot, therapist, therapistEvent, therapistPhoto, therapistTopic, topic, user,
+} from "@/db/schema";
+import type { StaffTherapistDto, TherapistDto, TherapistInput, TopicDto } from "@/lib/contracts";
+import { onlineEnabled } from "./env";
+import { AppError, parse } from "./errors";
+
+const real = alias(therapist, "real_therapist");
+
+/**
+ * The one rule for who patients can see and book. Test profiles step aside as soon as a real therapist
+ * is on the website, so nobody can book a made-up person beside a real one.
+ */
+export function isBookable(db: Db | Tx) {
+  return and(
+    eq(therapist.published, true),
+    or(
+      eq(therapist.isDemo, false),
+      not(exists(db.select({ one: sql`1` }).from(real).where(and(eq(real.published, true), eq(real.isDemo, false))))),
+    ),
+  );
+}
+
+type Row = typeof therapist.$inferSelect;
+
+export function toTherapist(t: Row, links: { therapistId: string; slug: string }[]): TherapistDto {
+  return {
+    id: t.id, slug: t.slug, name: t.name, title: t.title, qualifications: t.qualifications,
+    registration: t.registration, bio: t.bio, languages: t.languages, photoUrl: t.photoUrl,
+    topicSlugs: links.filter((l) => l.therapistId === t.id).map((l) => l.slug),
+    sessionMinutes: t.sessionMinutes, feeClinicPaise: t.feeClinicPaise, feeOnlinePaise: t.feeOnlinePaise,
+    isDemo: t.isDemo,
+  };
+}
+
+/** Real therapists on the website, for the public pages. */
+export async function publicTherapists(): Promise<{ topics: TopicDto[]; therapists: TherapistDto[] }> {
+  const db = getDb();
+  const [topics, people, links] = await Promise.all([
+    db.select({ slug: topic.slug, label: topic.label }).from(topic).orderBy(asc(topic.displayOrder)),
+    db.select().from(therapist).where(and(eq(therapist.published, true), eq(therapist.isDemo, false)))
+      .orderBy(asc(therapist.displayOrder), asc(therapist.name)),
+    db.select({ therapistId: therapistTopic.therapistId, slug: topic.slug })
+      .from(therapistTopic).innerJoin(topic, eq(topic.id, therapistTopic.topicId)),
+  ]);
+  return { topics, therapists: people.map((t) => toTherapist(t, links)) };
+}
+
+/** Everyone, also those not on the website. Never says what a patient chose or wrote. */
+export async function staffTherapists(): Promise<{ topics: TopicDto[]; therapists: StaffTherapistDto[]; onlineEnabled: boolean }> {
+  const db = getDb();
+  const [topics, people, links, upcoming] = await Promise.all([
+    db.select({ slug: topic.slug, label: topic.label }).from(topic).orderBy(asc(topic.displayOrder)),
+    db.select({ t: therapist, loginEmail: user.email, bookable: sql<boolean>`${isBookable(db)}` })
+      .from(therapist).leftJoin(user, eq(user.id, therapist.userId))
+      .orderBy(asc(therapist.displayOrder), asc(therapist.name)),
+    db.select({ therapistId: therapistTopic.therapistId, slug: topic.slug })
+      .from(therapistTopic).innerJoin(topic, eq(topic.id, therapistTopic.topicId)),
+    db.select({ therapistId: slot.therapistId, count: sql<number>`count(*)::int` })
+      .from(booking).innerJoin(slot, eq(slot.id, booking.slotId))
+      .where(and(eq(booking.status, "confirmed"), gt(slot.startsAt, sql`now()`)))
+      .groupBy(slot.therapistId),
+  ]);
+  return {
+    topics,
+    onlineEnabled: onlineEnabled(),
+    therapists: people.map(({ t, loginEmail, bookable }) => ({
+      ...toTherapist(t, links), published: t.published, bookable, loginEmail,
+      upcomingSessions: upcoming.find((u) => u.therapistId === t.id)?.count ?? 0,
+    })),
+  };
+}
+
+const MAX_PHOTO_BYTES = 400_000;
+/** A real JPEG starts with these bytes, which always look like this in base64. */
+const JPEG_START = "/9j/";
+
+const text = (most: number, empty: string) =>
+  z.string().trim().min(1, empty).max(most, `Use up to ${most} letters.`);
+const fee = z.number("Type the fee in rupees.").int("Type the fee in whole rupees.")
+  .min(100, "The fee must be at least ₹1.").max(10_000_000, "The fee can be up to ₹1,00,000.").nullable();
+
+const schema = z.object({
+  name: text(80, "Type the therapist's name."),
+  title: text(80, "Type a job title."),
+  qualifications: text(200, "Type the qualifications."),
+  registration: z.string().trim().max(80, "Use up to 80 letters."),
+  bio: text(1500, "Write a few lines about the therapist."),
+  languages: z.array(z.string().trim().min(1).max(30, "One of these is too long. Put a comma between languages."))
+    .min(1, "Type at least one language.").max(10, "Use up to 10 languages."),
+  topicSlugs: z.array(z.string().max(60)).min(1, "Choose at least one topic."),
+  sessionMinutes: z.number("Type the session length in minutes.").int("Type whole minutes.")
+    .min(15, "Use 15 to 180 minutes.").max(180, "Use 15 to 180 minutes."),
+  feeClinicPaise: fee,
+  feeOnlinePaise: fee,
+  photo: z.string()
+    .max(Math.ceil(MAX_PHOTO_BYTES / 3) * 4, "This photo is too large.")
+    .refine((value) => value.startsWith(JPEG_START) && z.base64().safeParse(value).success, "This photo could not be read.")
+    .nullable().optional(),
+}).refine((v) => v.feeClinicPaise !== null || v.feeOnlinePaise !== null, {
+  path: ["feeClinicPaise"], message: "Type a fee for the clinic, online or both.",
+});
+
+function slugOf(name: string) {
+  return name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "therapist";
+}
+
+async function freeSlug(tx: Tx, name: string) {
+  const start = slugOf(name);
+  const taken = new Set((await tx.select({ slug: therapist.slug }).from(therapist)).map((r) => r.slug));
+  let slug = start;
+  for (let n = 2; taken.has(slug); n++) slug = `${start}-${n}`;
+  return slug;
+}
+
+async function setTopics(tx: Tx, therapistId: string, slugs: string[]) {
+  const chosen = await tx.select({ id: topic.id }).from(topic).where(inArray(topic.slug, slugs));
+  if (chosen.length !== new Set(slugs).size) throw new AppError("INVALID_INPUT", { topicSlugs: "Please choose the topics again." });
+  await tx.delete(therapistTopic).where(eq(therapistTopic.therapistId, therapistId));
+  await tx.insert(therapistTopic).values(chosen.map((c) => ({ therapistId, topicId: c.id })));
+}
+
+/** The address changes with each new picture, so nobody sees an old one. */
+async function setPhoto(tx: Tx, therapistId: string, photo: string | null) {
+  if (photo === null) {
+    await tx.delete(therapistPhoto).where(eq(therapistPhoto.therapistId, therapistId));
+    await tx.update(therapist).set({ photoUrl: null }).where(eq(therapist.id, therapistId));
+    return;
+  }
+  await tx.insert(therapistPhoto).values({ therapistId, jpegBase64: photo })
+    .onConflictDoUpdate({ target: therapistPhoto.therapistId, set: { jpegBase64: photo } });
+  await tx.update(therapist).set({ photoUrl: `/therapist-photos/${therapistId}?v=${Date.now().toString(36)}` })
+    .where(eq(therapist.id, therapistId));
+}
+
+const record = (tx: Tx, therapistId: string, actorId: string, kind: typeof therapistEvent.$inferInsert.kind) =>
+  tx.insert(therapistEvent).values({ therapistId, actorId, kind });
+
+/** Locks the profile, so two people changing it at once cannot mix their changes. */
+async function locked(tx: Tx, id: string) {
+  const [row] = await tx.select().from(therapist).where(eq(therapist.id, id)).for("update");
+  if (!row) throw new AppError("NOT_FOUND");
+  return row;
+}
+
+/** New therapists start off the website, until the admin shows them. */
+export async function addTherapist(actorId: string, input: TherapistInput, isDemo: boolean) {
+  const { photo, topicSlugs, registration, ...data } = parse(schema, input);
+  return getDb().transaction(async (tx) => {
+    const [{ last }] = await tx.select({ last: sql<number>`coalesce(max(${therapist.displayOrder}), 0)::int` }).from(therapist);
+    const [row] = await tx.insert(therapist).values({
+      ...data, registration: registration || null, isDemo, published: false,
+      slug: await freeSlug(tx, data.name), displayOrder: last + 1,
+    }).returning({ id: therapist.id });
+    await setTopics(tx, row.id, topicSlugs);
+    if (photo) await setPhoto(tx, row.id, photo);
+    await record(tx, row.id, actorId, "added");
+    return { id: row.id };
+  });
+}
+
+/** The web address of a profile never changes, also when the name does. */
+export async function changeTherapist(actorId: string, id: string, input: TherapistInput) {
+  const { photo, topicSlugs, registration, ...data } = parse(schema, input);
+  return getDb().transaction(async (tx) => {
+    await locked(tx, id);
+    await tx.update(therapist).set({ ...data, registration: registration || null }).where(eq(therapist.id, id));
+    await setTopics(tx, id, topicSlugs);
+    if (photo !== undefined) await setPhoto(tx, id, photo);
+    await record(tx, id, actorId, "changed");
+    return { id };
+  });
+}
+
+/** Hiding stops new bookings. Sessions that are already booked stay as they are. */
+export async function showTherapist(actorId: string, id: string, shown: boolean) {
+  return getDb().transaction(async (tx) => {
+    const row = await locked(tx, id);
+    if (row.published !== shown) {
+      await tx.update(therapist).set({ published: shown }).where(eq(therapist.id, id));
+      await record(tx, id, actorId, shown ? "shown" : "hidden");
+    }
+    return { shown };
+  });
+}
+
+const loginEmail = z.string().trim().toLowerCase().pipe(z.email("Type a full email address, like name@example.com."));
+
+/** Whoever loses a login is logged out at once, everywhere. An admin stays one, and loses only the therapist area. */
+async function endLogin(tx: Tx, userId: string) {
+  const [ended] = await tx.update(user).set({ role: "patient", updatedAt: sql`now()` })
+    .where(and(eq(user.id, userId), eq(user.role, "clinician"))).returning({ id: user.id });
+  if (ended) await tx.delete(session).where(eq(session.userId, userId));
+}
+
+/** Lets this email open the therapist's schedule. An earlier email stops working. */
+export async function setTherapistLogin(actorId: string, id: string, rawEmail: string) {
+  const { email } = parse(z.object({ email: loginEmail }), { email: rawEmail });
+  const refuse = (message: string) => new AppError("INVALID_INPUT", { email: message });
+  return getDb().transaction(async (tx) => {
+    const row = await locked(tx, id);
+    await tx.insert(user).values({ id: crypto.randomUUID(), email, name: "", emailVerified: true })
+      .onConflictDoNothing({ target: user.email });
+    const [person] = await tx.select().from(user).where(eq(user.email, email)).for("update");
+    if (person.id === row.userId) return { email };
+    const [other] = await tx.select({ name: therapist.name }).from(therapist)
+      .where(and(eq(therapist.userId, person.id), ne(therapist.id, id)));
+    if (other) throw refuse(`This email is already the login of ${other.name}.`);
+    if (person.role === "patient") {
+      const [own] = await tx.select({ id: booking.id }).from(booking).where(eq(booking.patientId, person.id)).limit(1);
+      if (own) throw refuse("This email has bookings as a patient. Use another email, such as a work email.");
+    }
+    if (row.userId) {
+      await tx.update(therapist).set({ userId: null }).where(eq(therapist.id, id));
+      await endLogin(tx, row.userId);
+    }
+    // An admin who is also a therapist keeps the admin login, and gets both areas.
+    if (person.role !== "coordinator") {
+      await tx.update(user).set({ role: "clinician", updatedAt: sql`now()` }).where(eq(user.id, person.id));
+    }
+    await tx.update(therapist).set({ userId: person.id }).where(eq(therapist.id, id));
+    await record(tx, id, actorId, "login_set");
+    return { email };
+  });
+}
+
+export async function removeTherapistLogin(actorId: string, id: string) {
+  return getDb().transaction(async (tx) => {
+    const row = await locked(tx, id);
+    if (row.userId) {
+      await tx.update(therapist).set({ userId: null }).where(eq(therapist.id, id));
+      await endLogin(tx, row.userId);
+      await record(tx, id, actorId, "login_removed");
+    }
+    return { removed: true as const };
+  });
+}
+
+/** The profile that belongs to a therapist's own login. */
+export async function ownTherapist(userId: string) {
+  const [own] = await getDb().select().from(therapist).where(eq(therapist.userId, userId));
+  if (!own) throw new AppError("NOT_ALLOWED");
+  return own;
+}
+
+/** A photo, if the profile is on the website or a staff member asks. */
+export async function therapistJpeg(id: string, forStaff: boolean): Promise<Buffer | null> {
+  if (!z.uuid().safeParse(id).success) return null;
+  const [row] = await getDb().select({ jpeg: therapistPhoto.jpegBase64 }).from(therapistPhoto)
+    .innerJoin(therapist, eq(therapist.id, therapistPhoto.therapistId))
+    .where(and(eq(therapistPhoto.therapistId, id), isNotNull(therapist.photoUrl), forStaff ? undefined : eq(therapist.published, true)));
+  return row ? Buffer.from(row.jpeg, "base64") : null;
+}

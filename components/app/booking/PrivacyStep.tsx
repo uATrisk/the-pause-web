@@ -21,7 +21,7 @@ export function PrivacyStep({ agreed, signedIn, onAgree, onSignedIn }: {
   if (staff) {
     return (
       <div className="space-y-4">
-        <Notice tone="info">That email belongs to clinic staff. Booking needs a patient login, so log out and use a different email.</Notice>
+        <Notice tone="info">That email belongs to a therapist. Booking needs a patient login, so log out and use a different email.</Notice>
         <LogoutButton />
       </div>
     );
@@ -30,7 +30,7 @@ export function PrivacyStep({ agreed, signedIn, onAgree, onSignedIn }: {
     return (
       <>
         <h2 className="mb-4 text-2xl">Where should we send your booking?</h2>
-        <EmailLogin onDone={(role) => (role === "patient" ? onSignedIn() : setStaff(true))} />
+        <EmailLogin onDone={(role) => (role === "clinician" ? setStaff(true) : onSignedIn())} />
       </>
     );
   }

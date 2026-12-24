@@ -3,18 +3,26 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { CoordinatorSlotDto } from "@/lib/contracts";
-import { addDays, indiaDate, longDay, shortDay } from "@/lib/dates";
-import { formatDateTime, formatTime } from "@/lib/format";
-import { removeSlot } from "@/server/actions/coordinator";
-import { ActionError, type Failure } from "../ActionError";
+import { addDays, longDay, shortDay } from "@/lib/dates";
 import { Dialog } from "../Dialog";
 import { Empty } from "../Empty";
 import { Notice } from "../Notice";
-import { bar, dangerButton, field, label, outlineButton, primaryButton } from "../styles";
-import { useAction } from "../useAction";
+import { bar, field, primaryButton } from "../styles";
 import { AddTimes, type SlotTherapist } from "./AddTimes";
+import { BookForPatient } from "./BookForPatient";
+import { ChangeTime } from "./ChangeTime";
+import { WeekTimes } from "./WeekTimes";
 
-export function Availability({ week, today, now, therapists, onlineEnabled, slots }: {
+/**
+ * One week of times. With `one`, a single therapist's week, where every day has its own Add button.
+ * Otherwise everyone's, with a choice of therapist. `own` is a therapist changing their own times.
+ */
+export function Availability({ path, first = "", one = false, own = false, week, today, now, therapists, onlineEnabled, slots }: {
+  path: string;
+  /** The therapist to start with, or "" for everyone. */
+  first?: string;
+  one?: boolean;
+  own?: boolean;
   week: string;
   today: string;
   now: string;
@@ -23,126 +31,72 @@ export function Availability({ week, today, now, therapists, onlineEnabled, slot
   slots: CoordinatorSlotDto[];
 }) {
   const router = useRouter();
-  const remove = useAction();
-  const [who, setWho] = useState("");
-  const [adding, setAdding] = useState(false);
+  const [who, setWho] = useState(first);
+  const [adding, setAdding] = useState<string | null>(null);
+  const [changing, setChanging] = useState<CoordinatorSlotDto | null>(null);
+  const [booking, setBooking] = useState<CoordinatorSlotDto | null>(null);
   const [saving, setSaving] = useState(false);
-  const [removing, setRemoving] = useState<CoordinatorSlotDto | null>(null);
-  const [error, setError] = useState<Failure | null>(null);
   const [message, setMessage] = useState("");
 
-  // Someone who is no longer published can still have times.
-  const people = new Map([...therapists.map((t) => [t.id, t.name] as const), ...slots.map((s) => [s.therapistId, s.therapistName] as const)]);
-  const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
+  // Anyone who is not on the website shows only if they have times this week, or when chosen.
+  const matching = therapists.filter((t) => (who ? t.id === who : t.bookable || slots.some((s) => s.therapistId === t.id)));
+  const listed = one || matching.length === 0 ? therapists : matching;
+  const sessions = own ? "/clinician/sessions/" : "/coordinator/bookings/";
+  const start = week > today ? week : today;
 
-  async function confirmRemove() {
-    if (!removing) return;
-    setError(null);
-    const result = await remove.run(() => removeSlot({ slotId: removing.id }));
-    if (!result) return;
-    if (!result.ok) {
-      setError(result.error);
-      if (result.error.code === "WRONG_STATE" || result.error.code === "NOT_FOUND") router.refresh();
-      return;
-    }
-    setMessage(`Removed ${formatDateTime(removing.startsAt)}, ${removing.therapistName}.`);
-    setRemoving(null);
-    router.refresh();
+  function add(day: string) {
+    setMessage("");
+    setAdding(day);
+  }
+
+  function change(slot: CoordinatorSlotDto) {
+    setMessage("");
+    setChanging(slot);
+  }
+
+  /** Shows the week where the time is now. */
+  function done(text: string, date: string) {
+    setAdding(null);
+    setChanging(null);
+    setBooking(null);
+    setMessage(text);
+    if (date < week || date > addDays(week, 6)) router.push(`${path}?week=${date}`);
+    else router.refresh();
   }
 
   return (
     <>
-      <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-        <div className="max-sm:w-full">
-          <label className={label} htmlFor="who">Therapist</label>
-          <select id="who" className={`${field} sm:w-64`} value={who} onChange={(e) => setWho(e.target.value)}>
+      {!one && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <select aria-label="Therapist" className={`${field} max-sm:flex-1 sm:w-64`} value={who} onChange={(e) => setWho(e.target.value)}>
             <option value="">All therapists</option>
-            {[...people].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            {therapists.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
+          <button type="button" className={primaryButton} disabled={therapists.length === 0} onClick={() => add(start)}>Add times</button>
         </div>
-        <button type="button" className={primaryButton} disabled={therapists.length === 0} onClick={() => { setMessage(""); setAdding(true); }}>
-          Add times
-        </button>
-      </div>
-      {message && <div className="mt-4"><Notice tone="success">{message}</Notice></div>}
+      )}
+      <p className="mt-5 font-heading text-xl tracking-[-0.04em]">{shortDay(week)} to {shortDay(addDays(week, 6))}</p>
+      {message && <div className="mt-3"><Notice tone="success">{message}</Notice></div>}
+      {therapists.length === 0 && <Empty sketch="chair" title="No therapists yet" />}
+      {listed.map((t) => (
+        <section key={t.id} aria-label={t.name} className={one ? "mt-1" : "mt-6"}>
+          {!one && <h2 className={bar}>{t.name}</h2>}
+          <WeekTimes
+            name={one ? "" : t.name} week={week} today={today} now={now} sessions={sessions}
+            slots={slots.filter((s) => s.therapistId === t.id)}
+            onChange={change} onAdd={one ? add : undefined}
+          />
+        </section>
+      ))}
 
-      <p className="mt-6 font-heading text-xl tracking-[-0.04em]">{shortDay(week)} to {shortDay(days[6])}</p>
-      {people.size === 0 && <Empty sketch="chair" title="No therapists yet">Therapists have to be added and published first.</Empty>}
-      {[...people].filter(([id]) => !who || id === who).map(([id, name]) => {
-        const own = slots.filter((s) => s.therapistId === id);
-        return (
-          <section key={id} aria-label={name} className="mt-6">
-            <h2 className={bar}>{name}</h2>
-            {own.length === 0 ? (
-              <p className="px-3 py-4 text-muted-foreground">No times this week.</p>
-            ) : (
-              <ul className="mt-3 grid gap-x-3 gap-y-4 lg:grid-cols-7">
-                {days.map((day) => {
-                  const list = own.filter((s) => indiaDate(s.startsAt) === day);
-                  return (
-                    <li key={day} className={list.length === 0 ? "max-lg:hidden" : ""}>
-                      <h3 className={`font-sans text-sm font-bold ${day === today ? "text-accent" : ""}`}>
-                        {shortDay(day)}{day === today && ", today"}
-                      </h3>
-                      <ul className="mt-2 space-y-2">
-                        {list.map((s) => (
-                          <li key={s.id} className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2 lg:flex-col lg:items-start lg:gap-0 ${s.booked ? "bg-[#cfe3f4]" : "border bg-white"}`}>
-                            <span>
-                              <strong className="block">{formatTime(s.startsAt)}</strong>
-                              <span className="text-sm">{s.booked ? "Booked" : "Open"}, {s.format === "clinic" ? "clinic" : "online"}</span>
-                            </span>
-                            {!s.booked && s.startsAt > now && (
-                              <button
-                                type="button"
-                                aria-label={`Remove ${longDay(day)}, ${formatTime(s.startsAt)}, ${name}`}
-                                className="min-h-11 cursor-pointer text-sm font-bold underline decoration-1 underline-offset-4 hover:text-accent"
-                                onClick={() => { setError(null); setMessage(""); setRemoving(s); }}
-                              >
-                                Remove
-                              </button>
-                            )}
-                          </li>
-                        ))}
-                      </ul>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-        );
-      })}
-
-      <Dialog open={adding} onClose={() => setAdding(false)} title="Add times" busy={saving}>
-        <AddTimes
-          therapists={therapists}
-          onlineEnabled={onlineEnabled}
-          first={{ therapistId: who, date: week > today ? week : today }}
-          today={today}
-          setBusy={setSaving}
-          onDone={(text, date) => {
-            setAdding(false);
-            setMessage(text);
-            if (date < week || date > days[6]) router.push(`/coordinator/availability?week=${date}`);
-            else router.refresh();
-          }}
-        />
+      <Dialog open={adding !== null} onClose={() => setAdding(null)} title={one && adding ? longDay(adding) : "Add times"} busy={saving}>
+        <AddTimes therapists={one ? listed : therapists} own={own} fixedDate={one} onlineEnabled={onlineEnabled} first={{ therapistId: who, date: adding ?? start }} today={today} setBusy={setSaving} onDone={done} />
       </Dialog>
-      <Dialog open={removing !== null} onClose={() => setRemoving(null)} title="Remove this time?" busy={remove.pending}>
-        {removing && (
-          <>
-            <p className="mb-5">
-              <strong>{formatDateTime(removing.startsAt)}</strong>, {removing.therapistName}. Patients will no longer be able to book it.
-            </p>
-            <ActionError error={error} />
-            <div className="mt-5 flex flex-wrap gap-3">
-              <button type="button" className={dangerButton} disabled={remove.pending} onClick={confirmRemove}>
-                {remove.pending ? "Removing…" : "Remove time"}
-              </button>
-              <button type="button" className={outlineButton} disabled={remove.pending} onClick={() => setRemoving(null)}>Keep it</button>
-            </div>
-          </>
-        )}
+      <Dialog open={changing !== null} onClose={() => setChanging(null)} title="Change this time" busy={saving}>
+        {changing && <ChangeTime slot={changing} own={own} today={today} setBusy={setSaving} onDone={done} onClose={() => setChanging(null)} onBook={own ? undefined : () => { setBooking(changing); setChanging(null); }} />}
+      </Dialog>
+      <Dialog open={booking !== null} onClose={() => setBooking(null)} title="Book for a patient" busy={saving}>
+        {booking && <BookForPatient slot={booking} setBusy={setSaving} onDone={done} />}
       </Dialog>
     </>
   );

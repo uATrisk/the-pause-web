@@ -1,12 +1,14 @@
 import "server-only";
 import { and, asc, eq, gt, inArray, isNull, lt, notExists, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { getDb, type Tx } from "@/db";
+import { getDb, type Db, type Tx } from "@/db";
 import { booking, slot, therapist } from "@/db/schema";
 import type { CreateSlotsInput, SlotDto } from "@/lib/contracts";
-import { BOOKING_CUTOFF_HOURS, GAP_MINUTES, SLOT_WINDOW_DAYS } from "@/lib/policy";
+import { addDays } from "@/lib/dates";
+import { BOOKING_CUTOFF_HOURS, GAP_MINUTES, MAX_REPEAT_WEEKS, SLOT_WINDOW_DAYS } from "@/lib/policy";
 import { onlineEnabled } from "./env";
 import { AppError, parse, pgCode } from "./errors";
+import { isBookable } from "./therapists";
 
 /** Bookings that keep a slot busy right now. Holds that ran out do not count. */
 const occupies = or(
@@ -37,29 +39,30 @@ export function feeFor(
   return format === "clinic" ? t.feeClinicPaise : t.feeOnlinePaise;
 }
 
+/** The one rule for a time that patients can book now. The query must also join the therapist. */
+export function isOpen(db: Db | Tx) {
+  return and(
+    isNull(slot.removedAt),
+    gt(slot.startsAt, sql`now() + make_interval(hours => ${BOOKING_CUTOFF_HOURS})`),
+    lt(slot.startsAt, sql`now() + make_interval(days => ${SLOT_WINDOW_DAYS})`),
+    onlineEnabled() ? undefined : eq(slot.format, "clinic"),
+    sql`case ${slot.format} when 'clinic' then ${therapist.feeClinicPaise} else ${therapist.feeOnlinePaise} end is not null`,
+    notExists(db.select({ one: sql`1` }).from(booking).where(and(eq(booking.slotId, slot.id), occupies))),
+  );
+}
+
 /** null when there is no such published therapist. */
 export async function openSlots(slug: string): Promise<SlotDto[] | null> {
   const db = getDb();
   const [t] = await db.select().from(therapist)
-    .where(and(eq(therapist.slug, slug), eq(therapist.published, true)));
+    .where(and(eq(therapist.slug, slug), isBookable(db)));
   if (!t) return null;
-  const rows = await db.select().from(slot)
-    .where(and(
-      eq(slot.therapistId, t.id),
-      isNull(slot.removedAt),
-      gt(slot.startsAt, sql`now() + make_interval(hours => ${BOOKING_CUTOFF_HOURS})`),
-      lt(slot.startsAt, sql`now() + make_interval(days => ${SLOT_WINDOW_DAYS})`),
-      onlineEnabled() ? undefined : eq(slot.format, "clinic"),
-      notExists(db.select({ one: sql`1` }).from(booking).where(and(eq(booking.slotId, slot.id), occupies))),
-    ))
+  const rows = await db.select({ s: slot }).from(slot).innerJoin(therapist, eq(therapist.id, slot.therapistId))
+    .where(and(eq(slot.therapistId, t.id), isOpen(db)))
     .orderBy(asc(slot.startsAt));
-  return rows.flatMap((s) => {
-    const feePaise = feeFor(t, s.format);
-    return feePaise === null ? [] : [{
-      id: s.id, startsAt: s.startsAt.toISOString(), endsAt: s.endsAt.toISOString(),
-      format: s.format, feePaise,
-    }];
-  });
+  return rows.map(({ s }) => ({
+    id: s.id, startsAt: s.startsAt.toISOString(), endsAt: s.endsAt.toISOString(), format: s.format, feePaise: feeFor(t, s.format)!,
+  }));
 }
 
 const createSlotsSchema = z.object({
@@ -68,7 +71,15 @@ const createSlotsSchema = z.object({
   date: z.iso.date("Choose a date."),
   startTimes: z.array(z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a time like 19:00."))
     .min(1, "Add at least one time.").max(20),
+  weeks: z.number().int().min(1).max(MAX_REPEAT_WEEKS).default(1),
 });
+
+/** Start, end and the moment the therapist is free again. */
+function timesOf(date: string, time: string, sessionMinutes: number) {
+  const startsAt = new Date(`${date}T${time}:00+05:30`);
+  const endsAt = new Date(startsAt.getTime() + sessionMinutes * 60_000);
+  return { startsAt, endsAt, blockedUntil: new Date(endsAt.getTime() + GAP_MINUTES * 60_000) };
+}
 
 export async function createSlots(input: CreateSlotsInput) {
   const data = parse(createSlotsSchema, input);
@@ -78,15 +89,10 @@ export async function createSlots(input: CreateSlotsInput) {
   if (feeFor(t, data.format) === null) {
     throw new AppError("INVALID_INPUT", { format: "This therapist does not offer this format." });
   }
-  const minutes = (n: number) => n * 60_000;
-  const values = [...new Set(data.startTimes)].map((time) => {
-    const startsAt = new Date(`${data.date}T${time}:00+05:30`);
-    const endsAt = new Date(startsAt.getTime() + minutes(t.sessionMinutes));
-    return {
-      therapistId: t.id, format: data.format, startsAt, endsAt,
-      blockedUntil: new Date(endsAt.getTime() + minutes(GAP_MINUTES)),
-    };
-  });
+  const dates = Array.from({ length: data.weeks }, (_, week) => addDays(data.date, week * 7));
+  const values = dates.flatMap((date) => [...new Set(data.startTimes)].map((time) => ({
+    therapistId: t.id, format: data.format, ...timesOf(date, time, t.sessionMinutes),
+  })));
   if (values.some((v) => v.startsAt <= new Date())) {
     throw new AppError("INVALID_INPUT", { date: "Choose a time in the future." });
   }
@@ -99,13 +105,46 @@ export async function createSlots(input: CreateSlotsInput) {
   return { created: values.length };
 }
 
-export async function removeSlot(slotId: string) {
+/** Takes an open time away. With `therapistId`, only when it is that therapist's own. */
+async function takeAway(tx: Tx, slotId: string, therapistId?: string) {
+  const [s] = await tx.select().from(slot).where(eq(slot.id, slotId)).for("update");
+  if (!s || s.removedAt || (therapistId && s.therapistId !== therapistId)) throw new AppError("NOT_FOUND");
+  if (await hasActiveBooking(tx, slotId)) throw new AppError("WRONG_STATE", undefined, "This time is booked.");
+  await expireStaleHolds(tx, [slotId]);
+  await tx.update(slot).set({ removedAt: sql`now()` }).where(eq(slot.id, slotId));
+  return s;
+}
+
+export async function removeSlot(slotId: string, therapistId?: string) {
   return getDb().transaction(async (tx) => {
-    const [s] = await tx.select().from(slot).where(eq(slot.id, slotId)).for("update");
-    if (!s || s.removedAt) throw new AppError("NOT_FOUND");
-    if (await hasActiveBooking(tx, slotId)) throw new AppError("WRONG_STATE", undefined, "This time is booked.");
-    await expireStaleHolds(tx, [slotId]);
-    await tx.update(slot).set({ removedAt: sql`now()` }).where(eq(slot.id, slotId));
+    await takeAway(tx, slotId, therapistId);
     return { removed: true as const };
   });
+}
+
+const changeSlotSchema = z.object({
+  slotId: z.uuid(),
+  date: z.iso.date("Choose a date."),
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choose a time."),
+});
+
+/**
+ * Moves an open time. The old one is removed and a new one made, because cancelled bookings
+ * still point at the old one and must keep their date.
+ */
+export async function changeSlot(input: { slotId: string; date: string; time: string }, therapistId?: string) {
+  const data = parse(changeSlotSchema, input);
+  try {
+    return await getDb().transaction(async (tx) => {
+      const old = await takeAway(tx, data.slotId, therapistId);
+      const [t] = await tx.select().from(therapist).where(eq(therapist.id, old.therapistId));
+      const times = timesOf(data.date, data.time, t.sessionMinutes);
+      if (times.startsAt <= new Date()) throw new AppError("INVALID_INPUT", { time: "Choose a time in the future." });
+      await tx.insert(slot).values({ therapistId: old.therapistId, format: old.format, ...times });
+      return { startsAt: times.startsAt.toISOString() };
+    });
+  } catch (error) {
+    if (pgCode(error) === "23P01") throw new AppError("SLOT_OVERLAP");
+    throw error;
+  }
 }

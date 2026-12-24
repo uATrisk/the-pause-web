@@ -6,11 +6,11 @@ import { PendingLink } from "@/components/app/PendingLink";
 import { BookingActions } from "@/components/app/staff/BookingActions";
 import { paymentText } from "@/components/app/staff/BookingList";
 import { MAX_DAYS } from "@/components/app/staff/range";
-import { StatusTag } from "@/components/app/StatusTag";
+import { SoundChoice } from "@/components/app/SoundChoice";
+import { StatusText } from "@/components/app/StatusText";
 import { tapLink, textLink, wide } from "@/components/app/styles";
-import { PLACE } from "@/components/app/words";
 import { addDays, indiaDate, indiaToday } from "@/lib/dates";
-import { formatDate, formatTime } from "@/lib/format";
+import { formatDate, formatPhone, formatPlace, formatTime } from "@/lib/format";
 import { getCoordinatorBooking, getCoordinatorSlots, requireRole } from "@/server/queries";
 
 export const metadata: Metadata = { title: "Booking details — The Pause" };
@@ -33,39 +33,27 @@ export default async function BookingPage({ params }: PageProps<"/coordinator/bo
   return (
     <>
       <PageHeading wide title={booking.patientName}>
-        <span className="flex flex-wrap items-center gap-3">
-          {booking.reference} <StatusTag status={booking.status} short />
-        </span>
+        {booking.reference}, <StatusText status={booking.status} short />
       </PageHeading>
       <div className={`${wide} pt-1 pb-12`}>
         <PendingLink href={`/coordinator?day=${indiaDate(booking.startsAt)}`} className={tapLink}>
           See this day
         </PendingLink>
         <div className="mt-2 grid gap-10 lg:grid-cols-2 lg:gap-16">
-          <div className="space-y-8">
-            <section>
-              <h2 className="mb-3 text-2xl">Session</h2>
-              <Details
-                items={[
-                  ["Date", formatDate(booking.startsAt)],
-                  ["Time", `${formatTime(booking.startsAt)} to ${formatTime(booking.endsAt)}`],
-                  ["Therapist", booking.therapistName],
-                  ["Where", PLACE[booking.format]],
-                  ["Payment", paymentText(booking)],
-                  ["Private questions", booking.intakeSubmitted ? "Answered" : "Not answered"],
-                ]}
-              />
-            </section>
-            <section>
-              <h2 className="mb-3 text-2xl">Contact</h2>
-              <Details
-                items={[
-                  ["Mobile", <a key="tel" className={textLink} href={`tel:${booking.patientPhone}`}>{booking.patientPhone}</a>],
-                  ["Email", <a key="mail" className={textLink} href={`mailto:${booking.patientEmail}`}>{booking.patientEmail}</a>],
-                ]}
-              />
-            </section>
-          </div>
+          <Details
+            items={[
+              ["Date", formatDate(booking.startsAt)],
+              ["Time", `${formatTime(booking.startsAt)} to ${formatTime(booking.endsAt)}`],
+              ["Therapist", booking.therapistName],
+              ["Where", booking.format === "online" && booking.status === "confirmed" && booking.endsAt > now
+                ? <SoundChoice key="sound" staff bookingId={booking.id} audioOnly={booking.audioOnly} />
+                : formatPlace(booking)],
+              ["Payment", paymentText(booking)],
+              ["Private questions", booking.intakeSubmitted ? "Answered" : "Not answered"],
+              ["Mobile", <a key="tel" className={textLink} href={`tel:${booking.patientPhone}`}>{formatPhone(booking.patientPhone)}</a>],
+              ["Email", <a key="mail" className={textLink} href={`mailto:${booking.patientEmail}`}>{booking.patientEmail}</a>],
+            ]}
+          />
           <BookingActions booking={booking} openSlots={openSlots} now={now} />
         </div>
       </div>

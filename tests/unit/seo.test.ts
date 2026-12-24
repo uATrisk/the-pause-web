@@ -28,7 +28,7 @@ describe("what search engines and AI tools read", () => {
     const text = pages.map((page) => JSON.stringify(pageData(page, unsure))).join() + llmsText(unsure);
     expect(text).not.toMatch(/Placeholder Person|To be confirmed|unconfirmed|Infinity|NaN|null/);
     expect(text).not.toMatch(/aggregateRating|"review"|openingHours/);
-    if (siteContent.services.every((s) => s.feeClinicPaise.status === "unconfirmed")) {
+    if (siteContent.services.every((s) => s.feePaise.status === "unconfirmed")) {
       expect(text).not.toMatch(/priceRange|"price"/);
     }
   });
@@ -36,7 +36,7 @@ describe("what search engines and AI tools read", () => {
   it("adds therapists and fees once they are confirmed", () => {
     const sure: SiteContent = {
       ...siteContent,
-      services: siteContent.services.map((s) => ({ ...s, feeClinicPaise: confirmed(11100) })),
+      services: siteContent.services.map((s) => ({ ...s, feePaise: confirmed({ from: 11100, to: 11100 }) })),
       team: [{ ...siteContent.team[0], name: "Made Up", title: confirmed("Example title"), qualifications: confirmed("Example degree") }],
     };
     expect(ofType("team", "Person", sure)).toMatchObject([{ name: "Made Up", jobTitle: "Example title" }]);
@@ -61,7 +61,7 @@ describe("the switch that hides the site", () => {
     ]);
     const rules = await config.default.headers!();
     return {
-      robots: robots.default(), sitemap: sitemap.default(), llms: llms.GET(), defaultRobots: env.defaultRobots,
+      robots: robots.default(), sitemap: sitemap.default(), llms: await llms.GET(), defaultRobots: env.defaultRobots,
       hidden: rules.filter((r) => r.headers.some((h) => h.key === "X-Robots-Tag")).map((r) => r.source),
     };
   }

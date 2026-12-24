@@ -1,12 +1,14 @@
 import { pageData, type PublicPage } from "@/lib/seo";
+import { getSiteContent } from "@/server/site-content";
 
 /** Facts about the clinic and this page, in the form search engines and AI tools read. */
-export function StructuredData({ page }: { page: PublicPage }) {
+export async function StructuredData({ page }: { page: PublicPage }) {
+  const content = await getSiteContent();
   return (
     <script
       type="application/ld+json"
       dangerouslySetInnerHTML={{
-        __html: JSON.stringify(pageData(page)).replace(/</g, "\\u003c"),
+        __html: JSON.stringify(pageData(page, content)).replace(/</g, "\\u003c"),
       }}
     />
   );

@@ -3,10 +3,10 @@ import { notFound } from "next/navigation";
 import { Details } from "@/components/app/Details";
 import { PageHeading } from "@/components/app/PageHeading";
 import { PendingLink } from "@/components/app/PendingLink";
+import { MeetingLink } from "@/components/app/staff/MeetingLink";
 import { ClinicianOutcome } from "@/components/app/staff/ClinicianOutcome";
-import { primaryButton, tapLink, textLink, wide } from "@/components/app/styles";
-import { PLACE } from "@/components/app/words";
-import { formatDate, formatDateTime, formatTime } from "@/lib/format";
+import { tapLink, textLink, wide } from "@/components/app/styles";
+import { formatDate, formatDateTime, formatPhone, formatPlace, formatTime } from "@/lib/format";
 import { getClinicianSession, requireRole } from "@/server/queries";
 
 export const metadata: Metadata = { title: "Session details — The Pause" };
@@ -32,24 +32,19 @@ export default async function SessionPage({ params }: PageProps<"/clinician/sess
         <PendingLink href="/clinician" className={tapLink}>Back to my schedule</PendingLink>
         <div className="mt-2 grid gap-10 lg:grid-cols-[2fr_3fr] lg:gap-16">
           <div className="space-y-8">
-            <section aria-labelledby="session">
-              <h2 id="session" className="mb-3 text-2xl">Session</h2>
+            <section aria-label="Session">
               <Details
                 items={[
                   ["Date", formatDate(session.startsAt)],
                   ["Time", `${formatTime(session.startsAt)} to ${formatTime(session.endsAt)}`],
-                  ["Where", PLACE[session.format]],
+                  ["Where", formatPlace(session)],
                   ["Topic", session.topicLabel],
-                  ["Patient's city", session.patientCity],
+                  ["Patient's city", session.patientCity || "Not asked"],
+                  ["Earlier sessions", session.earlier.last ? `${session.earlier.count}, last on ${formatDate(session.earlier.last)}` : "None"],
                 ]}
               />
-              {session.format === "online" && session.status === "confirmed" &&
-                (session.meetingUrl ? (
-                  <a href={session.meetingUrl} target="_blank" rel="noopener noreferrer" className={`${primaryButton} mt-5`}>Open session link</a>
-                ) : (
-                  <p className="mt-5">The session link is not added yet. The coordinator adds it.</p>
-                ))}
             </section>
+            {session.format === "online" && session.status === "confirmed" && <MeetingLink own booking={session} />}
             <ClinicianOutcome bookingId={session.id} status={session.status} startsAt={session.startsAt} now={new Date().toISOString()} />
           </div>
           <section aria-labelledby="answers">
@@ -66,13 +61,13 @@ export default async function SessionPage({ params }: PageProps<"/clinician/sess
                   <h3 className="font-sans font-bold">Emergency contact</h3>
                   <p className="mt-1 text-lg">
                     {intake.emergencyContactName},{" "}
-                    <a className={textLink} href={`tel:${intake.emergencyContactPhone}`}>{intake.emergencyContactPhone}</a>
+                    <a className={textLink} href={`tel:${intake.emergencyContactPhone}`}>{formatPhone(intake.emergencyContactPhone)}</a>
                   </p>
                 </div>
                 <p className="text-sm text-muted-foreground">Sent {formatDateTime(intake.submittedAt)}</p>
               </div>
             ) : (
-              <p className="text-muted-foreground">The patient has not answered the private questions yet.</p>
+              <p className="text-muted-foreground">Not answered yet.</p>
             )}
           </section>
         </div>

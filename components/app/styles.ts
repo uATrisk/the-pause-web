@@ -4,7 +4,6 @@ const button =
 
 export const primaryButton = `${button} app-navy text-[#fffefa] hover:not-disabled:bg-[#234d79] hover:not-disabled:bg-none`;
 export const outlineButton = `${button} border border-primary text-primary hover:not-disabled:bg-primary hover:not-disabled:text-primary-foreground`;
-export const dangerButton = `${button} bg-destructive text-destructive-foreground hover:not-disabled:bg-[#862222]`;
 export const quietButton =
   "inline-flex min-h-11 cursor-pointer items-center gap-1.5 font-bold underline decoration-1 underline-offset-4 hover:text-accent disabled:cursor-default disabled:no-underline disabled:opacity-70 disabled:hover:text-inherit";
 export const textLink = "font-bold text-foreground underline decoration-1 underline-offset-4 hover:text-accent";
@@ -14,8 +13,8 @@ export const tapLink = `${textLink} relative inline-flex min-h-11 items-center`;
 export const field =
   "block min-h-12 w-full rounded-lg border border-[#7d8fa0] bg-white px-3 py-2 text-base text-foreground aria-invalid:border-destructive";
 export const label = "mb-1.5 block font-bold";
-/** The coloured line above one day or one person in a list. */
-export const bar = "rounded-lg bg-secondary px-3 py-2 text-lg";
+/** The heading above one day or one person in a list. */
+export const bar = "border-b border-[#7d8fa0] pb-1.5 text-xl";
 export const panel = "rounded-3xl bg-secondary px-5 py-6 sm:p-7";
 /** Page width: one narrow column for patients, a wide one for staff. */
 export const narrow = "mx-auto max-w-[42.5rem] px-5";

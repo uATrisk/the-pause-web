@@ -24,8 +24,8 @@ export default async function TodayPage({ searchParams }: PageProps<"/coordinato
 
   return (
     <>
-      <PageHeading wide sketch="calendar" title={day === today ? "Today" : longDay(day)}>
-        {day === today ? longDay(day) : "India time"}
+      <PageHeading wide title={day === today ? "Today" : longDay(day)}>
+        {day === today && longDay(day)}
       </PageHeading>
       <div className={`${wide} pt-4 pb-12`}>
         <ToDoList items={toDos(nearby)} />
@@ -37,7 +37,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/coordinato
           {active.length > 0 ? (
             <BookingList bookings={active} />
           ) : (
-            <Empty sketch="cup" title="No sessions on this day" />
+            <Empty sketch="chair" title="No sessions on this day" />
           )}
         </section>
         {dropped.length > 0 && (

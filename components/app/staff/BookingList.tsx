@@ -1,9 +1,9 @@
 import type { CoordinatorBookingDto } from "@/lib/contracts";
-import { formatFee, formatTime } from "@/lib/format";
+import { formatFee, formatPlace, formatTime } from "@/lib/format";
 import { PendingLink } from "../PendingLink";
-import { StatusTag } from "../StatusTag";
+import { StatusText } from "../StatusText";
 import { tapLink } from "../styles";
-import { PAYMENT, PLACE } from "../words";
+import { PAYMENT } from "../words";
 
 /** Beside the name on a phone, or under everything on a very small one. */
 export const STATUS_CELL = "max-lg:pt-1.5 max-[379px]:col-start-2 min-[380px]:max-lg:col-start-3 min-[380px]:max-lg:row-start-1 min-[380px]:max-lg:pt-2";
@@ -25,16 +25,16 @@ export function BookingList({ bookings }: { bookings: CoordinatorBookingDto[] })
             >
               {b.patientName}
             </PendingLink>
-            <span className="block text-sm text-muted-foreground">{b.reference}</span>
+            <span className="block text-sm text-muted-foreground max-lg:hidden">{b.reference}</span>
           </span>
           <span className="break-words max-lg:col-start-2 max-lg:col-end-[-1]">{b.therapistName}</span>
           <span className="max-lg:col-start-2 max-lg:col-end-[-1]">
-            {PLACE[b.format]}
+            {formatPlace(b)}
             <span className="text-muted-foreground lg:hidden"> · {paymentText(b)}</span>
           </span>
           <span className="max-lg:hidden">{paymentText(b)}</span>
           <span className={STATUS_CELL}>
-            <StatusTag status={b.status} short />
+            {b.status !== "confirmed" && <StatusText status={b.status} short />}
           </span>
         </li>
       ))}

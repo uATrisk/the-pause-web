@@ -14,8 +14,9 @@
     "db:seed": "tsx scripts/seed.ts",
     "staff:add": "tsx scripts/add-staff.ts",
     "test:unit": "vitest run",
-    "test:e2e": "playwright test",
-    "check": "npm run lint && npm run typecheck && npm run build && npm run test:unit && npm run test:e2e"
+    "test:e2e": "tsx scripts/check.ts e2e",
+    "test:clean": "tsx scripts/clean-tests.ts",
+    "check": "tsx scripts/check.ts"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.31",

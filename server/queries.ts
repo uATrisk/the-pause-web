@@ -4,9 +4,11 @@ import { connection } from "next/server";
 import type { CurrentUserDto, UserRole } from "@/lib/contracts";
 import {
   bookingOptions, clinicianSchedule, clinicianSession, coordinatorBooking, coordinatorBookings,
-  coordinatorSlots, patientBookings, type DateRange,
+  patientBookings, staffSlots, type DateRange,
 } from "./core/reads";
-import { viewer } from "./viewer";
+import { emailReachesEveryone, onlineEnabled } from "./core/env";
+import { ownTherapist, staffTherapists } from "./core/therapists";
+import { actingAs, viewer } from "./viewer";
 
 /** Reads for Server Components. See CONTRACT.md for what each one returns. */
 
@@ -18,12 +20,11 @@ export async function getCurrentUser(): Promise<CurrentUserDto | null> {
   return viewer();
 }
 
-/** Sends people to log in, or to their own area when the role is wrong. */
+/** Sends people to log in, or to their own area when their login cannot open this one. */
 export async function requireRole(role: UserRole): Promise<CurrentUserDto> {
   const current = await viewer();
   if (!current) redirect("/login");
-  if (current.role !== role) redirect(HOME[current.role]);
-  return current;
+  return actingAs(current, role) ?? redirect(HOME[current.role]);
 }
 
 export async function getBookingOptions() {
@@ -55,7 +56,29 @@ export async function getCoordinatorBooking(id: string) {
 
 export async function getCoordinatorSlots(dates: DateRange) {
   await requireRole("coordinator");
-  return coordinatorSlots(dates);
+  return staffSlots(dates);
+}
+
+/** Times with the names of the people who booked them. */
+export async function getSchedule(dates: DateRange, therapistId?: string) {
+  const { id } = await requireRole("coordinator");
+  return staffSlots(dates, { therapistId, names: true, actorId: id });
+}
+
+/** A therapist's own profile and times. */
+export async function getMyTimes(dates: DateRange) {
+  const own = await ownTherapist((await requireRole("clinician")).id);
+  return { therapist: own, onlineEnabled: onlineEnabled(), slots: await staffSlots(dates, { therapistId: own.id, names: true }) };
+}
+
+export async function getStaffTherapists() {
+  await requireRole("coordinator");
+  return staffTherapists();
+}
+
+/** Whether a login code can reach any email address, or only the owner of the email account. */
+export function loginCodesReachEveryone() {
+  return emailReachesEveryone();
 }
 
 export async function getClinicianSchedule(dates: DateRange) {

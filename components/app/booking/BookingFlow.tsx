@@ -11,7 +11,7 @@ import { confirmPayment, startBooking } from "@/server/actions/patient";
 import { CallClinic } from "../CallClinic";
 import { Notice } from "../Notice";
 import { PageHeading } from "../PageHeading";
-import type { SketchName } from "../Sketch";
+import type { InkName } from "../Ink";
 import { quietButton, textLink } from "../styles";
 import { useAction } from "../useAction";
 import { DetailsStep } from "./DetailsStep";
@@ -21,17 +21,22 @@ import { TherapistStep } from "./TherapistStep";
 import { TimeStep } from "./TimeStep";
 import { TopicStep } from "./TopicStep";
 
-const HEADINGS: Record<Step, [string, string, SketchName]> = {
-  topic: ["What do you need help with?", "Pick the closest one. You can say more in your session.", "tangle"],
-  therapist: ["Choose a therapist", "Everyone here helps with what you chose.", "chair"],
-  time: ["Choose a time", "Times are in India time.", "clock"],
-  privacy: ["Your privacy", "Please read this before you share anything.", "lock"],
-  details: ["Your details", "We need these to arrange your session.", "notebook"],
-  pay: ["Check and pay", "Have a last look before you pay.", "calendar"],
+const HEADINGS: Record<Step, [string, InkName]> = {
+  topic: ["What do you need help with?", "talker"],
+  therapist: ["Choose a therapist", "choosing"],
+  time: ["Choose a time", "clock"],
+  privacy: ["Your privacy", "lock"],
+  details: ["Your details", "writing"],
+  pay: ["Check and pay", "receipt"],
 };
 
 /** All answers live here and nowhere else, so refreshing the page starts again. */
-export function BookingFlow({ options, user }: { options: BookingOptionsDto; user: CurrentUserDto | null }) {
+export function BookingFlow({ options, user, wanted = null }: {
+  options: BookingOptionsDto;
+  user: CurrentUserDto | null;
+  /** The therapist chosen on another page. That step is then skipped when they help with the topic. */
+  wanted?: string | null;
+}) {
   const router = useRouter();
   const [state, send] = useReducer(nextState, user !== null, firstState);
   const { pending, run } = useAction();
@@ -74,18 +79,14 @@ export function BookingFlow({ options, user }: { options: BookingOptionsDto; use
     });
   }
 
-  const [title, line, sketch] = HEADINGS[state.step];
+  const preferred = options.therapists.find((t) => t.slug === wanted);
+  const [title, sketch] = HEADINGS[state.step];
   const locked = pending || state.payment !== "ready";
   return (
     <div ref={top}>
       <PageHeading title={title} sketch={sketch}>
-        <p>{line}</p>
-        <p className="mt-3 text-base">Step {stepNumber(state.step)} of {STEPS.length}</p>
-        <div aria-hidden="true" className="mt-2 flex max-w-60 gap-1.5">
-          {STEPS.map((step, i) => (
-            <span key={step} className={`h-1 flex-1 rounded-full transition-colors duration-200 ${i < stepNumber(state.step) ? "bg-primary" : "bg-border"}`} />
-          ))}
-        </div>
+        {state.step === "topic" && preferred && <p>With {preferred.name}</p>}
+        <p className="mt-2 text-base">Step {stepNumber(state.step)} of {STEPS.length}</p>
       </PageHeading>
       <div key={state.step} className="app-step mx-auto max-w-[42.5rem] px-5 pt-3 pb-14">
         {state.step !== "topic" && state.payment === "ready" ? (
@@ -100,7 +101,7 @@ export function BookingFlow({ options, user }: { options: BookingOptionsDto; use
           <div className="my-4">
             <Notice tone={state.payment === "checking" ? "info" : "error"}>
               {state.problem.message}{" "}
-              {state.problem.help === "account" && <a className={textLink} href="/account">My sessions</a>}
+              {state.problem.help === "account" && <a className={textLink} href="/account">My profile</a>}
               {state.problem.help === "clinic" && <CallClinic before="If it keeps happening, call us on" />}
               {state.payment === "checking" && <span className="mt-1 block"><CallClinic before="Questions? Call us on" /></span>}
             </Notice>
@@ -108,7 +109,10 @@ export function BookingFlow({ options, user }: { options: BookingOptionsDto; use
         )}
         <div className="mt-3">
           {state.step === "topic" && (
-            <TopicStep topics={options.topics} value={state.topic} onNext={(value) => send({ type: "topic", topic: value })} />
+            <TopicStep topics={options.topics} value={state.topic} onNext={(value) => {
+              send({ type: "topic", topic: value });
+              if (preferred?.topicSlugs.includes(value) && state.therapist === null) send({ type: "therapist", therapist: preferred.slug });
+            }} />
           )}
           {state.step === "therapist" && (
             <TherapistStep
@@ -126,7 +130,8 @@ export function BookingFlow({ options, user }: { options: BookingOptionsDto; use
               version={state.slotsVersion}
               value={state.slot}
               own={state.checkout ? state.slot : null}
-              onNext={(slot) => send({ type: "slot", slot })}
+              audioOnly={state.audioOnly}
+              onNext={(slot, audioOnly) => send({ type: "slot", slot, audioOnly })}
               onOtherTherapist={() => send({ type: "back" })}
             />
           )}
@@ -154,7 +159,7 @@ export function BookingFlow({ options, user }: { options: BookingOptionsDto; use
             ))}
           {state.step === "pay" && therapist && topic && state.slot && (
             <PayStep
-              therapist={therapist} slot={state.slot} topic={topic.label}
+              therapist={therapist} slot={state.slot} audioOnly={state.audioOnly} topic={topic.label}
               holdExpiresAt={state.checkout?.holdExpiresAt ?? null}
               pending={pending} payment={state.payment} onPay={() => void pay()}
             />

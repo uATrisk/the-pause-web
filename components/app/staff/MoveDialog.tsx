@@ -54,21 +54,20 @@ function MoveForm({ booking, slots, onDone, setBusy }: Props & { setBusy: (busy:
     return (
       <p>
         {booking.therapistName} has no open times for this kind of session ({PLACE[booking.format].toLowerCase()}). Add one under
-        Availability first.
+        Times first.
       </p>
     );
   }
   return (
     <>
       <p className="mb-5">
-        Now: <strong>{formatDateTime(booking.startsAt)}</strong>. Only times with {booking.therapistName},{" "}
-        {PLACE[booking.format].toLowerCase()}, are shown.
+        Now: <strong>{formatDateTime(booking.startsAt)}</strong>
       </p>
       <SlotPicker slots={slots} value={slot} onChange={setSlot} />
       <div className="mt-6 space-y-4">
         <p role="status">
           {slot
-            ? `The session moves to ${formatDateTime(slot.startsAt)}, and the patient gets an email.${booking.meetingUrl ? " You will need to add a new session link." : ""}`
+            ? `New time: ${formatDateTime(slot.startsAt)}. The patient gets an email.${booking.meetingUrl ? " Add a new session link after." : ""}`
             : "Choose a day and a time."}
         </p>
         <ActionError error={error} wording={{ BOOKING_CLASH: "The patient already has another session at that time. Choose a different one." }} />

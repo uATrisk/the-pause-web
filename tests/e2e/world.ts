@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, randomInt, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, test as base, type BrowserContext, type Page } from "@playwright/test";
-import { and, eq, inArray, like } from "drizzle-orm";
+import { and, eq, inArray, like, sql } from "drizzle-orm";
 import {
   accessLog, booking, bookingEvent, consent, emailJob, intake, patientProfile, payment, session, slot, therapist,
   therapistTopic, topic, user,
@@ -28,8 +28,14 @@ export class World {
   }
 
   async open() {
+    const { rows: [{ name }] } = await this.db.execute<{ name: string }>(sql`select current_database() as name`);
+    if (!name.endsWith("_tests")) {
+      throw new Error("These tests only run on their own database. Use npm run test:e2e or npm run check.");
+    }
     const real = await this.db.select({ id: therapist.id }).from(therapist).where(eq(therapist.isDemo, false)).limit(1);
-    if (real.length > 0) throw new Error("This database has real therapists. The tests stopped and changed nothing.");
+    if (real.length > 0) {
+      throw new Error("The test database has real therapists. The tests stopped and changed nothing.");
+    }
     this.clinician = await this.person("clinician");
     this.coordinator = await this.person("coordinator");
     this.therapist = await this.addTherapist("Main", this.clinician);
@@ -89,7 +95,7 @@ export class World {
     }).returning();
     await this.db.insert(payment).values({
       bookingId: b.id, provider: "mock", amountPaise: 11_100, status: status === "held" ? "created" : "paid",
-      orderId: `mock_order_${b.id}`, paymentId: status === "held" ? null : `mock_pay_${b.id}`,
+      orderId: `mock_order_${b.id}`, paymentId: status === "held" ? null : `mock_pay_${b.id}`, paidAt: status === "held" ? null : new Date(),
     });
     if (answers) {
       await this.db.insert(intake).values({
@@ -120,8 +126,24 @@ export class World {
     }]);
   }
 
-  /** Removes only what this test made. */
-  async remove() {
+  /** One that a test added on the admin page. */
+  async therapistNamed(name: string) {
+    const [row] = await this.db.select().from(therapist).where(eq(therapist.name, name));
+    return row;
+  }
+
+  /** Removes only what this test made. A page that was still loading can write a last row, so it tries again. */
+  async remove(triesLeft = 3): Promise<void> {
+    try {
+      await this.removeRows();
+    } catch (error) {
+      if (triesLeft === 0) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await this.remove(triesLeft - 1);
+    }
+  }
+
+  private async removeRows() {
     const people = (await this.db.select({ id: user.id }).from(user).where(like(user.email, `e2e-${this.tag}-%@example.com`))).map((r) => r.id);
     const therapists = (await this.db.select({ id: therapist.id }).from(therapist).where(like(therapist.slug, `e2e-${this.tag}-%`))).map((r) => r.id);
     const slots = therapists.length ? (await this.db.select({ id: slot.id }).from(slot).where(inArray(slot.therapistId, therapists))).map((r) => r.id) : [];

@@ -3,12 +3,12 @@ import { notFound } from "next/navigation";
 import { AppShell } from "@/components/app/AppShell";
 import { CallClinic } from "@/components/app/CallClinic";
 import { Details } from "@/components/app/Details";
+import { Ink } from "@/components/app/Ink";
 import { PageHeading } from "@/components/app/PageHeading";
 import { PendingLink } from "@/components/app/PendingLink";
 import { narrow, outlineButton, panel, primaryButton, textLink } from "@/components/app/styles";
-import { PLACE } from "@/components/app/words";
 import { CLINIC_MAPS_HREF, CLINIC_STREET_ADDRESS } from "@/content/site";
-import { formatDate, formatTime } from "@/lib/format";
+import { formatDate, formatPlace, formatTime } from "@/lib/format";
 import { JOIN_EARLY_MINUTES } from "@/lib/policy";
 import { getMyBooking, requireRole } from "@/server/queries";
 
@@ -32,27 +32,35 @@ export default async function ConfirmedPage({ params }: PageProps<"/book/confirm
   }
   return (
     <AppShell role="patient">
-      <PageHeading title="Your session is confirmed" sketch="cup">The details are on their way to your email.</PageHeading>
-      <div className={`${narrow} pt-5 pb-14`}>
+      <PageHeading title="Your session is confirmed" >We’ve emailed you the details.</PageHeading>
+      <div className={`${narrow} pt-3 pb-14`}>
+        <Ink
+          name={booking.format === "clinic" ? "relief" : booking.audioOnly ? "walking" : "sofa"}
+          className="mx-auto mb-5 h-44 w-auto max-w-full md:h-60"
+        />
         <Details
           items={[
-            ["Reference", booking.reference],
             ["Therapist", booking.therapist.name],
             ["Date", formatDate(booking.startsAt)],
-            ["Time", `${formatTime(booking.startsAt)} to ${formatTime(booking.endsAt)}, India time`],
+            ["Time", `${formatTime(booking.startsAt)} to ${formatTime(booking.endsAt)}`],
             ["Where", booking.format === "clinic"
               ? <a key="map" className={textLink} href={CLINIC_MAPS_HREF} target="_blank" rel="noopener noreferrer">{CLINIC_STREET_ADDRESS}</a>
-              : `${PLACE.online}. Join from My sessions, from ${JOIN_EARLY_MINUTES} minutes before the start.`],
+              : formatPlace(booking)],
+            ["Reference", booking.reference],
           ]}
         />
+        {booking.format === "online" && <p className="mt-4">Join from My profile, from {JOIN_EARLY_MINUTES} minutes before.{booking.audioOnly && " Keep your camera off."}</p>}
         <div className={`${panel} mt-7`}>
           <h2 className="text-2xl">One last thing</h2>
-          <p className="mt-1 mb-5">Please answer a few private questions before your session. Only your therapist reads them.</p>
+          <p className="mt-1 mb-5">A few private questions. Only your therapist reads your answers.</p>
           <PendingLink href={`/account/bookings/${booking.id}/intake`} className={`${primaryButton} relative`}>
             {booking.intakeSubmitted ? "Change my answers" : "Answer the questions"}
           </PendingLink>
         </div>
-        <PendingLink href="/account" className={`${outlineButton} relative mt-6`}>My sessions</PendingLink>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <a href={`/account/bookings/${booking.id}/calendar`} className={outlineButton} download>Add to my calendar</a>
+          <PendingLink href="/account" className={`${outlineButton} relative`}>My profile</PendingLink>
+        </div>
       </div>
     </AppShell>
   );
