@@ -75,7 +75,7 @@ export function JoinForm({ token, start }: { token: string; start: OpenApplicati
   if (sent) {
     return (
       <div ref={top}>
-        <PageHeading title="Thank you" sketch="flower">Your profile is with the clinic. They’ll be in touch.</PageHeading>
+        <PageHeading title="Thank you" sketch="flower-open">Your profile is with the clinic. They’ll be in touch.</PageHeading>
         <div className="pb-14" />
       </div>
     );

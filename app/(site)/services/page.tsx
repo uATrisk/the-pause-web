@@ -139,7 +139,7 @@ export default async function ServicesPage() {
           <div className="wrap sp-band-grid">
             <div className="sp-band-lead">
               <h2 id="next-steps-title">What happens next</h2>
-              <img className="sp-ink" src="/ink/untangling.webp" alt="" width={960} height={456} loading="lazy" decoding="async" />
+              <img className="sp-ink" src="/ink/untangling.webp" srcSet="/ink/untangling-720.webp 720w, /ink/untangling.webp 960w" sizes="(max-width: 760px) 320px, 480px" alt="" width={960} height={456} loading="lazy" decoding="async" />
             </div>
             <div>
               <ol className="sp-steps">

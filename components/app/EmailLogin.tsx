@@ -23,8 +23,39 @@ function codeError(code?: string, status?: number) {
   return "We could not log you in. Please try again.";
 }
 
+const SENT = "pause-code-sent";
+const CODE_LASTS_MS = 5 * 60_000;
+
+/**
+ * Phones often unload a page while someone looks for the code in their email. This tab then remembers
+ * where the code went, only until it is used or too old, so they come back to the box for the code.
+ */
+function keepSent(email: string | null) {
+  try {
+    if (email) sessionStorage.setItem(SENT, JSON.stringify({ email, at: Date.now() }));
+    else sessionStorage.removeItem(SENT);
+  } catch {
+    // Storage can be switched off. They then ask for a new code.
+  }
+}
+
+function lastSent(): string | null {
+  try {
+    const { email, at } = JSON.parse(sessionStorage.getItem(SENT) ?? "{}");
+    if (typeof email === "string" && Date.now() - at < CODE_LASTS_MS) return email;
+  } catch {
+    // The same.
+  }
+  keepSent(null);
+  return null;
+}
+
 /** Email first, then the 6-digit code. It never says whether an account exists. */
-export function EmailLogin({ onDone }: { onDone: (role: UserRole) => void }) {
+export function EmailLogin({ onDone, remember = false }: {
+  onDone: (role: UserRole) => void;
+  /** Off while booking, where a reload starts the whole booking again. */
+  remember?: boolean;
+}) {
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -40,6 +71,12 @@ export function EmailLogin({ onDone }: { onDone: (role: UserRole) => void }) {
     const timer = setTimeout(() => setWait(wait - 1), 1000);
     return () => clearTimeout(timer);
   }, [wait]);
+
+  useEffect(() => {
+    if (!remember) return;
+    const timer = setTimeout(() => setSentTo((now) => now ?? lastSent()));
+    return () => clearTimeout(timer);
+  }, [remember]);
 
   useEffect(() => {
     if (sentTo) codeField.current?.focus();
@@ -61,6 +98,7 @@ export function EmailLogin({ onDone }: { onDone: (role: UserRole) => void }) {
       const { error: failed } = await authClient.emailOtp.sendVerificationOtp({ email: address, type: "sign-in" });
       if (failed) return sendError(failed.status);
       setSentTo(address);
+      if (remember) keepSent(address);
       setCode("");
       setWait(RESEND_SECONDS);
       return "";
@@ -86,6 +124,7 @@ export function EmailLogin({ onDone }: { onDone: (role: UserRole) => void }) {
         codeField.current?.focus();
         return codeError(failed.code, failed.status);
       }
+      if (remember) keepSent(null);
       onDone((data.user as { role?: UserRole }).role ?? "patient");
       return "";
     });
@@ -96,7 +135,7 @@ export function EmailLogin({ onDone }: { onDone: (role: UserRole) => void }) {
       <form onSubmit={submitEmail} noValidate>
         <label className={label} htmlFor="email">Email</label>
         <input
-          ref={emailField} id="email" type="email" autoComplete="email" inputMode="email" className={field}
+          ref={emailField} id="email" type="email" autoComplete="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="send" className={field}
           value={email} onChange={(e) => setEmail(e.target.value)}
           aria-invalid={Boolean(error)} aria-describedby="email-help email-error"
         />
@@ -128,7 +167,7 @@ export function EmailLogin({ onDone }: { onDone: (role: UserRole) => void }) {
         <button type="button" className={quietButton} disabled={busy || wait > 0} onClick={() => void send(sentTo)}>
           {wait > 0 ? `Send a new code in ${wait}s` : "Send a new code"}
         </button>
-        <button type="button" className={quietButton} disabled={busy} onClick={() => { setSentTo(null); setError(""); setWait(0); }}>
+        <button type="button" className={quietButton} disabled={busy} onClick={() => { setSentTo(null); if (remember) keepSent(null); setError(""); setWait(0); }}>
           Use a different email
         </button>
       </div>

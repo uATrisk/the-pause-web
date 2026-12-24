@@ -4,6 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BOOKING_OPEN } from "@/lib/flags";
+import { askToInstall, useInstall } from "@/components/phone/useInstall";
+import { useBackButton } from "@/components/phone/useBackButton";
+import { useSettled } from "@/components/phone/useSettled";
 import { Logo } from "./Logo";
 import { SiteAccount } from "./SiteAccount";
 import { useSiteModal } from "./SiteModalProvider";
@@ -21,8 +24,11 @@ interface SiteHeaderProps {
 
 export function SiteHeader({ className }: SiteHeaderProps) {
   const pathname = usePathname();
-  const { openContact } = useSiteModal();
+  const { openContact, openInstall } = useSiteModal();
+  const install = useInstall();
+  const ahead = useSettled() ? null : false;
   const [menuOpen, setMenuOpen] = useState(false);
+  useBackButton(menuOpen, () => setMenuOpen(false));
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
 
@@ -60,7 +66,7 @@ export function SiteHeader({ className }: SiteHeaderProps) {
 
   return (
     <header className={className}>
-      <Link className="logo" href="/">
+      <Link className="logo" href="/" prefetch={ahead}>
         <Logo />
       </Link>
       <nav
@@ -75,6 +81,7 @@ export function SiteHeader({ className }: SiteHeaderProps) {
             <Link
               key={link.href}
               href={link.href}
+              prefetch={ahead}
               aria-current={isCurrent ? "page" : undefined}
               onClick={() => setMenuOpen(false)}
             >
@@ -95,6 +102,20 @@ export function SiteHeader({ className }: SiteHeaderProps) {
         >
           Get in touch
         </button>
+        {install && (
+          <button
+            type="button"
+            className="nav-contact"
+            onClick={() => {
+              setMenuOpen(false);
+              menuButtonRef.current?.focus();
+              if (install === "ask") void askToInstall();
+              else openInstall();
+            }}
+          >
+            Add to home screen
+          </button>
+        )}
       </nav>
       <button
         type="button"

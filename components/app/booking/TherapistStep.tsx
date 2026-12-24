@@ -8,6 +8,7 @@ import { CallClinic } from "../CallClinic";
 import { Empty } from "../Empty";
 import { Portrait } from "../Portrait";
 import { outlineButton } from "../styles";
+import { warmSlots } from "../useSlots";
 import { Choice } from "./Choice";
 import { ContinueBar } from "./ContinueBar";
 
@@ -38,7 +39,7 @@ export function TherapistStep({ therapists, value, onNext, onOtherTopic }: {
         <legend className="sr-only">Choose a therapist</legend>
         {therapists.map((t) => (
           <div key={t.id}>
-            <Choice name="therapist" checked={slug === t.slug} onChange={() => setSlug(t.slug)}>
+            <Choice name="therapist" checked={slug === t.slug} onChange={() => { setSlug(t.slug); warmSlots(t.slug); }}>
               <span className="min-w-0">
                 <span className="block font-heading text-2xl tracking-[-0.04em]">{t.name}</span>
                 {t.isDemo && <span className="block text-muted-foreground">Test profile</span>}

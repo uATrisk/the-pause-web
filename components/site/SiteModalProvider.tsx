@@ -21,22 +21,26 @@ import {
   getWhatsAppHref,
 } from "@/content/site";
 import { BOOKING_OPEN } from "@/lib/flags";
+import { InstallSteps } from "@/components/phone/InstallSteps";
+import { SHEET_OUT_MS, useSheet } from "@/components/phone/useSheet";
 import { LabelIcon } from "./LabelIcon";
 
 type ModalState =
   | { kind: "book" }
   | { kind: "contact" }
+  | { kind: "install" }
   | { kind: "art"; src: string; alt: string; mirrored?: boolean }
   | null;
 
 interface SiteModalContextValue {
   openBook: () => void;
   openContact: () => void;
+  openInstall: () => void;
   openArt: (art: { src: string; alt: string; mirrored?: boolean }) => void;
   closeModal: () => void;
 }
 
-const CLOSE_FADE_MS = 160;
+const CLOSE_FADE_MS = SHEET_OUT_MS;
 
 const SiteModalContext = createContext<SiteModalContextValue | null>(null);
 
@@ -92,6 +96,8 @@ export function SiteModalProvider({ children }: { children: ReactNode }) {
     }, CLOSE_FADE_MS);
   }, [finishClose]);
 
+  useSheet(dialogRef, closeModal);
+
   const show = useCallback((next: Exclude<ModalState, null>) => {
     if (closeTimerRef.current !== null) {
       clearTimeout(closeTimerRef.current);
@@ -122,6 +128,7 @@ export function SiteModalProvider({ children }: { children: ReactNode }) {
 
   const openBook = useCallback(() => show({ kind: "book" }), [show]);
   const openContact = useCallback(() => show({ kind: "contact" }), [show]);
+  const openInstall = useCallback(() => show({ kind: "install" }), [show]);
   const openArt = useCallback(
     (art: { src: string; alt: string; mirrored?: boolean }) =>
       show({ kind: "art", ...art }),
@@ -149,13 +156,13 @@ export function SiteModalProvider({ children }: { children: ReactNode }) {
 
   return (
     <SiteModalContext.Provider
-      value={{ openBook, openContact, openArt, closeModal }}
+      value={{ openBook, openContact, openInstall, openArt, closeModal }}
     >
       {children}
       <dialog
         id="modal"
         ref={dialogRef}
-        className={closing ? "is-closing" : undefined}
+        className={closing ? "sheet is-closing" : "sheet"}
         aria-labelledby="title"
         onClick={handleDialogClick}
         onCancel={handleCancel}
@@ -201,6 +208,15 @@ export function SiteModalProvider({ children }: { children: ReactNode }) {
               <a className="outline" href={CLINIC_PHONE_HREF}>
                 Call {CLINIC_PHONE_DISPLAY}
               </a>
+            </>
+          )}
+          {modalState?.kind === "install" && (
+            <>
+              <h2 id="title" ref={headingRef} tabIndex={-1}>
+                Keep it close
+              </h2>
+              <p>Put The Pause on your home screen, beside your other apps.</p>
+              <InstallSteps />
             </>
           )}
           {modalState?.kind === "contact" && (

@@ -1,11 +1,17 @@
 import type { Metadata, Viewport } from "next";
 import { preload } from "react-dom";
+import { FetchAhead } from "@/components/phone/FetchAhead";
+import { PhoneBar } from "@/components/phone/PhoneBar";
+import { PhoneSetup } from "@/components/phone/PhoneSetup";
+import { WaitScreen } from "@/components/phone/WaitScreen";
 import { LoginHint } from "@/components/site/LoginHint";
 import { Opening } from "@/components/site/Opening";
 import { SectionReveals } from "@/components/site/SectionReveals";
 import { SiteModalProvider } from "@/components/site/SiteModalProvider";
 import { SiteSymbols } from "@/components/site/SiteSymbols";
+import { appMetadata, PAPER } from "@/lib/app-name";
 import { defaultRobots } from "@/lib/env";
+import { BOOKING_OPEN } from "@/lib/flags";
 import { SITE_URL } from "@/lib/seo";
 import "./site.css";
 import "./pages.css";
@@ -14,10 +20,11 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#c5d9e8",
+  themeColor: PAPER,
 };
 
 export const metadata: Metadata = {
+  ...appMetadata,
   metadataBase: new URL(SITE_URL),
   robots: defaultRobots,
 };
@@ -27,14 +34,14 @@ export default function SiteLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  preload("/home/Fraunces_400Regular.woff", {
+  preload("/home/Fraunces_400Regular.woff2", {
     as: "font",
-    type: "font/woff",
+    type: "font/woff2",
     crossOrigin: "anonymous",
   });
-  preload("/home/Manrope_400Regular.woff", {
+  preload("/home/Manrope_400Regular.woff2", {
     as: "font",
-    type: "font/woff",
+    type: "font/woff2",
     crossOrigin: "anonymous",
   });
 
@@ -46,7 +53,11 @@ export default function SiteLayout({
         <SiteModalProvider>
           <SiteSymbols />
           <SectionReveals />
+          <PhoneSetup />
+          {BOOKING_OPEN && <FetchAhead />}
           {children}
+          {BOOKING_OPEN && <PhoneBar place="site" />}
+          <WaitScreen />
         </SiteModalProvider>
       </body>
     </html>

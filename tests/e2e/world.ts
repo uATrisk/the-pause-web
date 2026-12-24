@@ -213,10 +213,16 @@ export async function loginCode(email: string, notBefore = 0): Promise<string> {
   return codes[codes.length - 1];
 }
 
+/**
+ * Playwright prints this into the page itself, because playwright.config.ts turns service workers off in WebKit.
+ * No visitor can ever see it. Only this exact line is left out.
+ */
+const FROM_PLAYWRIGHT = "Service Worker registration blocked by Playwright";
+
 /** Everything the page printed, asked for or got back from this site. */
 export function record(page: Page) {
   const seen = { console: [] as string[], urls: [] as string[], bodies: [] as Promise<string>[] };
-  page.on("console", (m) => seen.console.push(m.text()));
+  page.on("console", (m) => { if (m.text() !== FROM_PLAYWRIGHT) seen.console.push(m.text()); });
   page.on("pageerror", (e) => seen.console.push(`page error: ${e.message}`));
   page.on("request", (r) => seen.urls.push(r.url()));
   page.on("response", (r) => {

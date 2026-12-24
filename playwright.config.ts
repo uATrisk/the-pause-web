@@ -24,8 +24,9 @@ export default defineConfig({
     },
     {
       name: "webkit",
-      testMatch: /(site|booking|staff|admin)\.spec\.ts/,
-      use: { ...devices["Desktop Safari"] },
+      testMatch: /(site|booking|staff|admin|phone)\.spec\.ts/,
+      // public/sw.js is tested in Chromium. Playwright can not cut the internet of a service worker here.
+      use: { ...devices["Desktop Safari"], serviceWorkers: "block" },
     },
   ],
   webServer: {

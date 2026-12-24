@@ -1,0 +1,63 @@
+/* What makes the site feel like an app on a phone. One look on the public pages and in the app, which otherwise share no styles.
+   Nothing here changes a laptop. */
+.phone-bar,.phone-icon,.phone-wait{display:none}
+.phone-bar-visitor ul{margin:0;padding:0;list-style:none}
+/* The public pages are the same file for everyone, so the note in the browser decides between "Profile" and "Log in". */
+html[data-member] .phone-bar [data-only=guest],html:not([data-member]) .phone-bar [data-only=member]{display:none}
+.install-steps{margin:0;padding:0;list-style:none;text-align:left}
+.install-steps li{display:flex;align-items:center;gap:12px;min-height:44px}
+.install-steps svg{flex:none;width:26px;height:26px;fill:none;stroke:#2256ac;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+@media(max-width:760px){
+  .phone-bar{position:fixed;inset:auto 0 0;z-index:25;display:block;width:auto;margin:0;padding:0 max(6px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(6px,env(safe-area-inset-left));translate:none;transform:none;opacity:1;border-radius:0;background:#fcfbf6 url(/home/paper-cream.webp);background-size:512px;box-shadow:0 -1px 0 #1029491f,0 -8px 24px #102e3412;view-transition-name:phone-bar}
+  .phone-bar ul{display:flex;gap:0}
+  .phone-bar li{flex:1 1 0;min-width:0}
+  .phone-bar a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:60px;padding:5px 2px 6px;border:0;color:#3c5064;font-size:.75rem;font-weight:700;line-height:1.2;letter-spacing:-.01em;white-space:nowrap;text-decoration:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .phone-bar a:after{display:none}
+  .phone-bar a:focus-visible{outline-offset:-3px}
+  .phone-icon{display:block;width:29px;height:29px;overflow:visible;fill:none;stroke:#16181d;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s cubic-bezier(.19,1,.22,1)}
+  .phone-icon .tint{fill:#fffefa;transition:fill .15s ease}
+  .phone-bar a:active .phone-icon{transform:scale(.88)}
+  /* The page that is open, or the one that was just tapped: the bar answers before the page does. */
+  .phone-bar a:is([data-open],[data-tapped]),.phone-bar a:has(.app-wait){color:#2256ac}
+  .phone-bar a:is([data-open],[data-tapped]) .tint,.phone-bar a:has(.app-wait) .tint{fill:#7fb2ff}
+  .phone-bar:is([data-leaving],:has(.app-wait)) a[data-open]:not([data-tapped],:has(.app-wait)){color:#3c5064}
+  .phone-bar:is([data-leaving],:has(.app-wait)) a[data-open]:not([data-tapped],:has(.app-wait)) .tint{fill:#fffefa}
+  .phone-bar .app-wait{display:none}
+  body:has(.phone-bar){padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+  html:has(.phone-bar){scroll-padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+  /* Out of the way of the quiet minute and of the keyboard. */
+  .still .phone-bar{display:none}
+  body:has(.phone-bar):has(:is(input:not([type=checkbox],[type=radio],[type=date]),textarea):focus) .phone-bar{display:none}
+
+  .phone-wait{position:fixed;inset:0;z-index:24;display:block;padding:26px 20px;overflow:hidden;background:#fcfbf6 url(/home/paper-cream.webp);background-size:512px;animation:phone-wait-in .16s ease .14s both}
+  .phone-wait i{display:block;border-radius:18px;background:#10294912;animation:phone-breathe 1.5s ease-in-out infinite alternate}
+  .phone-wait i:first-child{width:58%;height:38px;margin-bottom:14px;border-radius:12px}
+  .phone-wait i:nth-child(2){width:38%;height:16px;margin-bottom:26px;border-radius:8px}
+  .phone-wait i:nth-child(n+3){height:92px;margin-bottom:14px}
+  .phone-wait i:nth-child(4){animation-delay:.15s}
+  .phone-wait i:nth-child(5){animation-delay:.3s}
+
+  /* Buttons are for tapping, not for selecting their words. */
+  button,summary{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+}
+@keyframes phone-wait-in{from{opacity:0}}
+@keyframes phone-breathe{to{opacity:.45}}
+
+/* Pop-ups rise from the bottom, near the thumb. The drag is in useSheet.ts. */
+@media(max-width:600px){
+  dialog.sheet:not(:has(.art-view)){position:fixed;inset:auto 0 0;width:100%;max-width:none;max-height:90dvh;margin:0;padding-top:34px;padding-bottom:calc(24px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;overscroll-behavior:contain;box-shadow:0 -12px 60px #16241f33}
+  dialog.sheet:not(:has(.art-view))[open]{animation:sheet-in .3s cubic-bezier(.2,.9,.25,1) both}
+  dialog.sheet:not(:has(.art-view)).is-closing{animation:sheet-out .18s ease-in both}
+  dialog.sheet:not(:has(.art-view)):before{content:"";position:absolute;top:11px;left:50%;width:42px;height:5px;margin-left:-21px;border-radius:9px;background:#1029492e}
+  /* A blurred page behind a moving sheet makes cheaper phones stutter. */
+  dialog.sheet::backdrop{background:#101e1873;backdrop-filter:none}
+  dialog.sheet.is-closing::backdrop{opacity:0;transition:opacity .18s ease}
+  html:has(dialog[open]){overflow:hidden}
+}
+@keyframes sheet-in{from{transform:translateY(100%)}}
+@keyframes sheet-out{to{transform:translateY(100%)}}
+@media(prefers-reduced-motion:reduce){
+  .phone-wait,.phone-wait i,dialog.sheet[open],dialog.sheet.is-closing{animation:none!important}
+}
+@media print{.phone-bar,.phone-wait{display:none!important}body:has(.phone-bar){padding-bottom:0}}

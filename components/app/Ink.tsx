@@ -13,7 +13,9 @@ const DRAWINGS = {
   video: ["video.svg", 200, 200],
   audio: ["audio.svg", 200, 200],
   papers: ["papers.svg", 200, 200],
+  /* Drooping, only for the topic "Burnout". Good moments get the open one. */
   flower: ["flower.svg", 200, 200],
+  "flower-open": ["flower-open.svg", 200, 200],
   tangle: ["tangle.svg", 200, 200],
   cloud: ["cloud.svg", 200, 200],
   moon: ["moon.svg", 200, 200],
@@ -32,6 +34,11 @@ const DRAWINGS = {
 } satisfies Record<string, [file: string, width: number, height: number]>;
 
 export type InkName = keyof typeof DRAWINGS;
+
+/** Gets a drawing ready before the screen that shows it. */
+export function fetchInk(name: InkName) {
+  new Image().src = `/ink/${DRAWINGS[name][0]}`;
+}
 
 /** Always beside words that say the same, so it has no text of its own. */
 export function Ink({ name, className }: { name: InkName; className: string }) {

@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteModalProvider } from "@/components/site/SiteModalProvider";
 import { SiteSymbols } from "@/components/site/SiteSymbols";
+import { PAPER } from "@/lib/app-name";
 import "./(site)/site.css";
 import "./(site)/pages.css";
 
@@ -13,7 +14,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#c5d9e8",
+  themeColor: PAPER,
 };
 
 export const metadata: Metadata = {

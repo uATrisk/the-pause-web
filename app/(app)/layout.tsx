@@ -1,37 +1,21 @@
-import type { Metadata } from "next";
-import localFont from "next/font/local";
+import type { Metadata, Viewport } from "next";
+import { preload } from "react-dom";
+import { PhoneSetup } from "@/components/phone/PhoneSetup";
+import { WaitScreen } from "@/components/phone/WaitScreen";
+import { appMetadata, PAPER } from "@/lib/app-name";
 import "./app.css";
 
-const manrope = localFont({
-  src: [
-    {
-      path: "../fonts/Manrope_400Regular.woff",
-      weight: "400",
-      style: "normal",
-    },
-    {
-      path: "../fonts/Manrope_700Bold.woff",
-      weight: "700",
-      style: "normal",
-    },
-  ],
-  variable: "--font-manrope",
-  display: "swap",
-});
-
-const fraunces = localFont({
-  src: [
-    {
-      path: "../fonts/Fraunces_400Regular.woff",
-      weight: "400",
-      style: "normal",
-    },
-  ],
-  variable: "--font-fraunces",
-  display: "swap",
-});
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: PAPER,
+  // On Android a pop-up with a field moves up with the keyboard instead of hiding behind it.
+  interactiveWidget: "resizes-content",
+};
 
 export const metadata: Metadata = {
+  ...appMetadata,
   title: "The Pause — Booking",
   description: "Booking and staff screens for The Pause.",
   // Booking, login, account and staff screens never appear in search, not even after launch.
@@ -43,9 +27,17 @@ export default function AppLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // The same files as on the public pages, so nobody downloads them twice.
+  for (const font of ["Fraunces_400Regular", "Manrope_400Regular", "Manrope_700Bold"]) {
+    preload(`/home/${font}.woff2`, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+  }
   return (
-    <html lang="en" className={`${manrope.variable} ${fraunces.variable}`}>
-      <body>{children}</body>
+    <html lang="en">
+      <body>
+        <PhoneSetup />
+        {children}
+        <WaitScreen />
+      </body>
     </html>
   );
 }

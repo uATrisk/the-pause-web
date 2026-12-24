@@ -5,6 +5,8 @@ import { ComingSessions, PastSessions, SessionNow } from "@/components/app/accou
 import { Ink } from "@/components/app/Ink";
 import { PageHeading } from "@/components/app/PageHeading";
 import { RefreshAt } from "@/components/app/RefreshAt";
+import { InstallRow } from "@/components/phone/InstallRow";
+import { RefreshWhenBack } from "@/components/phone/RefreshWhenBack";
 import { narrow, primaryButton } from "@/components/app/styles";
 import { indiaToday } from "@/lib/dates";
 import { sortSessions } from "@/lib/sessions";
@@ -21,6 +23,7 @@ export default async function AccountPage() {
     <>
       <PageHeading title="My profile" sketch={upcoming.length > 0 ? "window" : undefined} />
       <div className={`${narrow} space-y-9 pt-4 pb-14`}>
+        <RefreshWhenBack />
         <RefreshAt time={changesAt} now={time} />
         {now.map((b) => <SessionNow key={b.id} booking={b} started={Date.parse(b.startsAt) <= time} />)}
         <ProfileCard fullName={me.fullName} phone={me.phone} email={me.email} />
@@ -34,6 +37,7 @@ export default async function AccountPage() {
           )}
           <Link href="/book" prefetch={false} className={`${primaryButton} mt-4 max-sm:w-full`}>Book a session</Link>
         </section>
+        <InstallRow />
         {past.length > 0 && (
           <section aria-labelledby="past">
             <h2 id="past" className="mb-3 text-2xl">Past</h2>

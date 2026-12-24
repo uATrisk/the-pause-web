@@ -5,6 +5,7 @@ import { PendingLink } from "@/components/app/PendingLink";
 import { MAX_DAYS, onDay } from "@/components/app/staff/range";
 import { RefreshOnReturn } from "@/components/app/staff/RefreshOnReturn";
 import { SessionList } from "@/components/app/staff/SessionList";
+import { RefreshWhenBack } from "@/components/phone/RefreshWhenBack";
 import { bar, tapLink, wide } from "@/components/app/styles";
 import { addDays, groupByDay, indiaDate, indiaToday, longDay } from "@/lib/dates";
 import type { ClinicianSessionDto } from "@/lib/contracts";
@@ -33,6 +34,7 @@ export default async function SchedulePage({ searchParams }: PageProps<"/clinici
         <PageHeading wide title="Past sessions">Last {MAX_DAYS - 1} days</PageHeading>
         <div className={`${wide} pt-4 pb-12`}>
           <RefreshOnReturn />
+        <RefreshWhenBack />
           <PendingLink href="/clinician" className={tapLink}>Today and coming up</PendingLink>
           {sessions.length === 0 ? <Empty sketch="notebook" title="No past sessions" /> : <Days sessions={sessions.reverse()} />}
         </div>
@@ -49,6 +51,7 @@ export default async function SchedulePage({ searchParams }: PageProps<"/clinici
       <PageHeading wide title="My schedule" />
       <div className={`${wide} pt-4 pb-12`}>
         <RefreshOnReturn />
+        <RefreshWhenBack />
         <section aria-label="Today">
           <h2 className={bar}>Today, {longDay(today)}</h2>
           {now.length === 0 ? <p className="px-3 py-4 text-muted-foreground">No sessions today.</p> : <SessionList sessions={now} />}

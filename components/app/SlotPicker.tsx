@@ -34,11 +34,15 @@ export function SlotPicker<T extends PickableSlot>({ slots, value, onChange }: {
     <div>
       <fieldset>
         <legend className="mb-2 font-bold">Day</legend>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-5 gap-1.5 max-[359px]:grid-cols-4 sm:grid-cols-4 sm:gap-2">
           {days.map(([d]) => (
-            <label key={d} className={choice}>
+            <label key={d} className={`${choice} max-sm:min-h-14 max-sm:px-1`}>
               <input type="radio" name="slot-day" className="sr-only" checked={d === day} onChange={() => setAsked(d)} />
-              {shortDay(d)}
+              {/* On a phone the weekday stands above the date, so two weeks fit in three rows. */}
+              <span className="max-sm:sr-only">{shortDay(d)}</span>
+              <span aria-hidden="true" className="leading-tight sm:hidden">
+                {shortDay(d).split(", ").map((part, i) => <span key={part} className={`block whitespace-nowrap ${i === 0 ? "text-[0.8rem] font-normal opacity-80" : "text-[0.95rem]"}`}>{part}</span>)}
+              </span>
             </label>
           ))}
         </div>

@@ -1,0 +1,177 @@
+import type { Page } from "@playwright/test";
+import { at, expect, test } from "./world";
+
+const bar = (page: Page) => page.getByRole("navigation", { name: "Quick links" });
+
+/** A finger that goes down over an open pop-up. Made by hand, because a desktop browser has no touch events. */
+async function swipeDown(page: Page, distance: number, ms: number) {
+  await page.locator("dialog[open]").evaluate(async (sheet, { distance, ms }) => {
+    await Promise.all(sheet.getAnimations().map((a) => a.finished));
+    const send = (type: string, y: number) => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.assign(event, { touches: type === "touchend" ? [] : [{ clientX: 180, clientY: y }] });
+      (sheet.querySelector("h2") ?? sheet).dispatchEvent(event);
+    };
+    const wait = (time: number) => new Promise((done) => setTimeout(done, time));
+    send("touchstart", 400);
+    for (let i = 1; i <= 5; i++) {
+      await wait(ms / 5);
+      send("touchmove", 400 + (distance * i) / 5);
+    }
+    send("touchend", 0);
+  }, { distance, ms });
+}
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("the bar leads to the main places, shows where you are and knows who is logged in", async ({ page, world, context, baseURL }) => {
+    await page.goto("/");
+    await expect(bar(page).getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+    await bar(page).getByRole("link", { name: "Services" }).click();
+    await expect(page).toHaveURL(/\/services$/);
+    await expect(bar(page).getByRole("link", { name: "Services" })).toHaveAttribute("aria-current", "page");
+    await expect(bar(page).getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current", "page");
+    await expect(bar(page).getByRole("link", { name: "Profile" })).toBeHidden();
+    await bar(page).getByRole("link", { name: "Log in" }).click();
+    await expect(page.getByRole("heading", { name: "Log in" })).toBeVisible();
+
+    await world.logIn(context, await world.patient("Asha Example"), baseURL!);
+    await page.goto("/account");
+    await expect(bar(page).getByRole("link", { name: "Profile" })).toHaveAttribute("aria-current", "page");
+    await expect(bar(page).getByRole("link", { name: "Log in" })).toHaveCount(0);
+    await bar(page).getByRole("link", { name: "Our team" }).click();
+    await expect(page).toHaveURL(/\/team$/);
+    await expect(bar(page).getByRole("link", { name: "Profile" })).toBeVisible();
+    await expect(bar(page).getByRole("link", { name: "Log in" })).toBeHidden();
+    // Booking has its own button at the bottom.
+    await bar(page).getByRole("link", { name: "Book" }).click();
+    await expect(page.getByText("Step 1 of 6")).toBeVisible();
+    await expect(bar(page)).toHaveCount(0);
+  });
+
+  test("the end of every page can be read above the bar", async ({ page, world, context, baseURL }) => {
+    await world.logIn(context, world.coordinator, baseURL!);
+    for (const path of ["/", "/fees", "/account", "/coordinator"]) {
+      await page.goto(path);
+      const last = page.locator('footer a[href="tel:14416"]');
+      await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+      const [text, tabs] = [await last.boundingBox(), await page.locator(".phone-bar").boundingBox()];
+      expect(text!.y + text!.height, path).toBeLessThanOrEqual(tabs!.y);
+    }
+  });
+
+  test("a pop-up rises from the bottom, comes back after a small pull and closes after a long one", async ({ page, world, context, baseURL }) => {
+    await page.goto("/services");
+    await page.locator("#menu").click();
+    await page.getByRole("button", { name: "Get in touch" }).first().click();
+    const sheet = page.locator("#modal");
+    await expect(sheet).toBeVisible();
+    await swipeDown(page, 50, 400);
+    await expect(sheet).toBeVisible();
+    await expect.poll(async () => Math.round((await sheet.boundingBox())!.y + (await sheet.boundingBox())!.height)).toBe(844);
+    await swipeDown(page, 220, 200);
+    await expect(sheet).toBeHidden();
+
+    // The same in the app, where pop-ups are another component.
+    await world.logIn(context, world.clinician, baseURL!);
+    await page.goto("/clinician/times");
+    await page.getByRole("button", { name: "Add times" }).first().click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await swipeDown(page, 220, 200);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.getByRole("button", { name: "Add times" }).first().click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+  });
+
+  test("the browser's Back goes one booking step back and keeps the answers", async ({ page, world }) => {
+    await world.slot(at(3, "19:00"), "clinic");
+    await page.goto("/fees");
+    await page.goto("/book");
+    const next = () => page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page.getByRole("radio", { name: "Burnout" }).check();
+    await next();
+    await page.getByRole("radio", { name: new RegExp(world.therapist.name) }).check();
+    await next();
+    await expect(page.getByText("Step 3 of 6")).toBeVisible();
+    await page.goBack();
+    await expect(page.getByText("Step 2 of 6")).toBeVisible();
+    await expect(page.getByRole("radio", { name: new RegExp(world.therapist.name) })).toBeChecked();
+    // The Back button on the page and the browser's own agree with each other.
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await expect(page.getByText("Step 1 of 6")).toBeVisible();
+    await expect(page.getByRole("radio", { name: "Burnout" })).toBeChecked();
+    await next();
+    await expect(page.getByText("Step 2 of 6")).toBeVisible();
+    await page.goBack();
+    await expect(page.getByText("Step 1 of 6")).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/fees$/);
+  });
+
+  test("a slow private page shows its outline at once", async ({ page, world, context, baseURL }) => {
+    await world.logIn(context, world.coordinator, baseURL!);
+    await page.goto("/coordinator");
+    let answer = () => {};
+    const asked = new Promise<void>((done) => { answer = done; });
+    await page.route("**/coordinator/therapists**", async (route) => { await asked; await route.continue(); });
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Therapists" }).click();
+    await expect(page.locator(".phone-wait")).toBeVisible();
+    answer();
+    await expect(page.getByRole("heading", { name: "Therapists", level: 1 })).toBeVisible();
+    await expect(page.locator(".phone-wait")).toHaveCount(0);
+  });
+
+  test("the box for the login code is still there after the phone unloads the page", async ({ page, world }) => {
+    await page.goto("/login");
+    await page.getByLabel("Email").fill(world.email("away"));
+    await page.getByRole("button", { name: "Send code" }).click();
+    await expect(page.getByLabel("6-digit code")).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel("6-digit code")).toBeVisible();
+    await page.getByRole("button", { name: "Use a different email" }).click();
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Send code" })).toBeVisible();
+    expect(await page.evaluate(() => sessionStorage.getItem("pause-code-sent"))).toBeNull();
+  });
+
+  test("without internet a page says so, nothing else is kept, and it opens again by itself", async ({ page, context, browserName }) => {
+    test.skip(browserName !== "chromium", "Playwright can only cut the internet of a service worker in Chromium.");
+    await page.goto("/fees");
+    await page.evaluate(() => navigator.serviceWorker.ready.then((r) => new Promise<void>((done) => {
+      if (r.active?.state === "activated") done();
+      else r.active?.addEventListener("statechange", () => done());
+    })));
+    await page.goto("/team");
+    await context.setOffline(true);
+    await page.goto("/services").catch(() => {});
+    await expect(page.getByRole("heading", { name: "No internet right now" })).toBeVisible();
+    const kept = await page.evaluate(async () => {
+      const names = await caches.keys();
+      return (await Promise.all(names.map(async (name) => (await (await caches.open(name)).keys()).map((r) => new URL(r.url).pathname)))).flat();
+    });
+    expect(kept).toEqual(["/offline.html"]);
+    await context.setOffline(false);
+    await expect(page.getByRole("heading", { name: "Bring whatever’s weighing on you" })).toBeVisible();
+  });
+});
+
+test("a laptop has no bar, and pop-ups stay in the middle", async ({ page, browserName }) => {
+  await page.goto("/services");
+  // Only Chrome waits for the tap before it gets the booking page ahead.
+  await expect(page.locator('script[type="speculationrules"]')).toHaveCount(browserName === "chromium" ? 1 : 0);
+  await expect(page.locator(".phone-bar")).toBeHidden();
+  await page.locator("header").getByRole("button", { name: "Get in touch" }).click();
+  const box = (await page.locator("#modal").boundingBox())!;
+  expect(box.y).toBeGreaterThan(40);
+  expect(box.width).toBeLessThan(500);
+});
+
+test("the site can be put on a phone's home screen", async ({ page, request }) => {
+  await page.goto("/");
+  const manifest = await (await request.get((await page.locator('link[rel="manifest"]').getAttribute("href"))!)).json();
+  expect(manifest).toMatchObject({ name: "The Pause", display: "standalone", start_url: "/" });
+  for (const { src } of manifest.icons) expect((await request.get(src)).status(), src).toBe(200);
+  await page.goto("/login");
+  await expect(page.locator('link[rel="manifest"]')).toHaveCount(1);
+});

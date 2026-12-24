@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { PhoneBar } from "@/components/phone/PhoneBar";
 import { AccountMenu } from "@/components/account/AccountMenu";
 import { Logo } from "@/components/site/Logo";
 import { PIN } from "@/components/site/SiteSymbols";
@@ -14,7 +15,12 @@ import { RememberLogin } from "./RememberLogin";
 import { ShellNav } from "./ShellNav";
 
 /** Header and footer for every booking, account and staff screen. */
-export async function AppShell({ role, children }: { role: UserRole | null; children: ReactNode }) {
+export async function AppShell({ role, bar = true, children }: {
+  role: UserRole | null;
+  /** The bar with the main places, on phones. Off where one thing has to be finished, such as a booking. */
+  bar?: boolean;
+  children: ReactNode;
+}) {
   const staff = role === "coordinator" || role === "clinician";
   // Before booking opens, the site may have no database to ask.
   const current = role || BOOKING_OPEN ? await viewer() : null;
@@ -41,7 +47,7 @@ export async function AppShell({ role, children }: { role: UserRole | null; chil
         )}
         {staff && <ShellNav role={role} />}
         {current && (
-          <div className={staff ? "order-1 md:order-3" : ""}>
+          <div className={staff ? "order-3" : ""}>
             <AccountMenu account={{ fullName: current.fullName, email: current.email, areas: current.areas }} current={role} />
           </div>
         )}
@@ -50,6 +56,7 @@ export async function AppShell({ role, children }: { role: UserRole | null; chil
         {children}
       </main>
       <Footer staff={staff} />
+      {!staff && bar && BOOKING_OPEN && <PhoneBar place="app" member={current !== null} />}
     </div>
   );
 }

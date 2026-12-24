@@ -5,6 +5,7 @@ import { BookingList } from "@/components/app/staff/BookingList";
 import { DayPicker } from "@/components/app/staff/DayPicker";
 import { nearbyDays, onDay, toDos } from "@/components/app/staff/range";
 import { ToDoList } from "@/components/app/staff/ToDoList";
+import { RefreshWhenBack } from "@/components/phone/RefreshWhenBack";
 import { wide } from "@/components/app/styles";
 import { isDate, longDay } from "@/lib/dates";
 import { getApplications, getCoordinatorBookings, requireRole } from "@/server/queries";
@@ -28,6 +29,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/coordinato
         {day === today && longDay(day)}
       </PageHeading>
       <div className={`${wide} pt-4 pb-12`}>
+        <RefreshWhenBack />
         <ToDoList items={toDos(nearby)} forms={applications.filter((a) => a.state === "sent")} />
         <DayPicker path="/coordinator" by="day" value={day} today={today} />
         <section className="mt-6" aria-label={`Bookings on ${longDay(day)}`}>

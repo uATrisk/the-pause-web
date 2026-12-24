@@ -358,6 +358,8 @@ test("an online session on a phone, from booking to the end", async ({ page, wor
   await page.goto(`/account/bookings/${b.id}`);
   await page.getByRole("button", { name: "Change time" }).click();
   const dialog = page.getByRole("dialog");
+  // On a phone the pop-up first slides up from the bottom.
+  await dialog.evaluate((sheet) => Promise.all(sheet.getAnimations().map((a) => a.finished)));
   await dialog.getByRole("radio", { name: /^\w+, \d+ \w+$/ }).last().check({ force: true });
   await expect(dialog.getByRole("radio", { name: "7:30 pm" })).toHaveCount(0);
   await dialog.getByRole("radio", { name: "6:00 pm" }).check({ force: true });

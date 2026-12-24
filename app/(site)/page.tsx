@@ -18,7 +18,8 @@ export const metadata: Metadata = pageMetadata("home");
 export default function HomePage() {
   preload("/home/wall.webp", { as: "image", media: "(min-width: 761px)" });
   preload("/home/wall-phone.webp", { as: "image", media: "(max-width: 760px)" });
-  preload("/home/heard-brush.webp", { as: "image" });
+  preload("/home/heard-brush.webp", { as: "image", media: "(min-width: 761px)" });
+  preload("/home/heard-brush-phone.webp", { as: "image", media: "(max-width: 760px)" });
 
   return (
     <>
@@ -120,6 +121,9 @@ export default function HomePage() {
               <img
                 className="conversation"
                 src="/home/talking.webp"
+                srcSet="/home/talking-720.webp 720w, /home/talking.webp 960w"
+                sizes="(max-width: 760px) 288px, 400px"
+                loading="lazy"
                 width={960}
                 height={400}
                 decoding="async"

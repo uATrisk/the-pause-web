@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useBackButton } from "@/components/phone/useBackButton";
+import { PAPER } from "@/lib/app-name";
 import {
   createNatureSound,
   type NatureSoundController,
@@ -106,7 +108,7 @@ export function HomeExperience({ children }: HomeExperienceProps) {
     setIsResting(false);
     document.body.classList.remove("still");
     silence();
-    setThemeColor("#c5d9e8");
+    setThemeColor(PAPER);
     window.scrollTo({ top: previousScrollRef.current, behavior: "instant" });
     getPageParts().forEach((section) => {
       section.inert = false;
@@ -187,6 +189,8 @@ export function HomeExperience({ children }: HomeExperienceProps) {
   );
 
   // Lifecycle: sound, quiet trigger, escape key, logo click, idle prefetch, scroll reveal, swifts canvas.
+  useBackButton(isResting, endRest);
+
   useEffect(() => {
     const nature = createNatureSound();
     natureRef.current = nature;
@@ -220,11 +224,12 @@ export function HomeExperience({ children }: HomeExperienceProps) {
     document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener("pagehide", onPageHide);
 
-    // Idle prefetch for first landscape only (never blocks initial load).
+    // Prefetch for the first landscape only, once the page has everything of its own.
     const win = window as IdleCallbackWindow;
     let idleId: number | undefined;
     let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
-    if (!win.navigator.connection?.saveData) {
+    const prefetchWhenIdle = () => {
+      if (win.navigator.connection?.saveData) return;
       if (typeof win.requestIdleCallback === "function") {
         idleId = win.requestIdleCallback(
           () => prefetchFirstLandscape(),
@@ -233,7 +238,9 @@ export function HomeExperience({ children }: HomeExperienceProps) {
       } else {
         fallbackTimer = setTimeout(() => prefetchFirstLandscape(), 2500);
       }
-    }
+    };
+    if (document.readyState === "complete") prefetchWhenIdle();
+    else win.addEventListener("load", prefetchWhenIdle, { once: true });
 
     // Scroll reveals are handled uniformly across public pages by <SectionReveals />.
 
@@ -361,6 +368,7 @@ export function HomeExperience({ children }: HomeExperienceProps) {
         clearInterval(intervalRef.current);
         intervalRef.current = null;
       }
+      win.removeEventListener("load", prefetchWhenIdle);
       if (idleId !== undefined && typeof win.cancelIdleCallback === "function") {
         win.cancelIdleCallback(idleId);
       }
@@ -371,7 +379,7 @@ export function HomeExperience({ children }: HomeExperienceProps) {
       flyRef.current = null;
       restingRef.current = false;
       document.body.classList.remove("still");
-      setThemeColor("#c5d9e8");
+      setThemeColor(PAPER);
       getPageParts().forEach((section) => {
         section.inert = false;
       });

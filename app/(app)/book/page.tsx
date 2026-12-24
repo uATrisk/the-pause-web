@@ -33,7 +33,7 @@ export default async function BookPage({ searchParams }: PageProps<"/book">) {
     );
   }
   return (
-    <AppShell role={user ? "patient" : null}>
+    <AppShell role={user ? "patient" : null} bar={false}>
       <BookingFlow options={options} user={user} wanted={typeof therapist === "string" ? therapist : null} />
     </AppShell>
   );

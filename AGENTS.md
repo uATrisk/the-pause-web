@@ -37,6 +37,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Public page content: content/site.ts. Real therapists, session lengths and fees come from the admin page (server/site-content.ts).
 - The public pages are the same file for everyone. Their header asks /api/me who is logged in (components/account).
 - Who may do what: server/viewer.ts. One login can open several areas, and has only the rights of the area it is in.
+- What makes phones feel like an app is in components/phone: the bottom bar, pop-ups that slide up (useSheet), the outline while a page loads (wait.ts) and phone.css. public/sw.js only shows public/offline.html without internet. It must never keep a page or an answer.
+- node scripts/make-phone-files.mjs makes offline.html, the home screen icons and the smaller phone pictures.
 - Use Server Components by default. Add client code only where interaction needs it.
 - Money is stored as whole paise. Times are stored in UTC and shown in Asia/Kolkata.
 

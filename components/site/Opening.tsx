@@ -5,12 +5,14 @@ const THREAD =
 /**
  * The first page of a visit opens with the thread and the name, on the paper of the site.
  * It runs before anything is painted and needs nothing else to load, so it can always take itself away:
- * as soon as the fonts and the first pictures are there, and after 2.5 seconds whatever happens.
- * It is not shown again in the same tab, nor to people who asked their device for less motion.
+ * as soon as the fonts and the first pictures are there, and after 1.6 seconds whatever happens.
+ * It is not shown again in the same tab, nor to people who asked their device for less motion,
+ * nor by an installed app on Android, which has an opening of its own.
  */
 const SCRIPT = `(function () {
   try {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches || sessionStorage.getItem("opened")) return;
+    if (matchMedia("(display-mode: standalone)").matches && !("standalone" in navigator)) return;
     sessionStorage.setItem("opened", "1");
   } catch (e) { return; }
   var box = document.createElement("div");
@@ -27,7 +29,7 @@ const SCRIPT = `(function () {
       return new Promise(function (done) { i.addEventListener("load", done); i.addEventListener("error", done); });
     })));
   });
-  Promise.race([Promise.all([ready, wait(900)]), wait(2500)]).then(function () {
+  Promise.race([Promise.all([ready, wait(800)]), wait(1600)]).then(function () {
     box.classList.add("opening-away");
     document.dispatchEvent(new Event("opening-away"));
     setTimeout(function () { box.remove(); }, 300);

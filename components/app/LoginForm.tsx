@@ -6,5 +6,5 @@ import { HOME } from "./words";
 
 export function LoginForm({ next }: { next: string | null }) {
   const router = useRouter();
-  return <EmailLogin onDone={(role) => router.replace(next ?? HOME[role])} />;
+  return <EmailLogin remember onDone={(role) => router.replace(next ?? HOME[role])} />;
 }

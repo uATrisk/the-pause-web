@@ -11,7 +11,7 @@ import { confirmPayment, startBooking } from "@/server/actions/patient";
 import { CallClinic } from "../CallClinic";
 import { Notice } from "../Notice";
 import { PageHeading } from "../PageHeading";
-import type { InkName } from "../Ink";
+import { fetchInk, type InkName } from "../Ink";
 import { quietButton, textLink } from "../styles";
 import { useAction } from "../useAction";
 import { DetailsStep } from "./DetailsStep";
@@ -20,6 +20,7 @@ import { PrivacyStep } from "./PrivacyStep";
 import { TherapistStep } from "./TherapistStep";
 import { TimeStep } from "./TimeStep";
 import { TopicStep } from "./TopicStep";
+import { useStepHistory } from "./useStepHistory";
 
 const HEADINGS: Record<Step, [string, InkName]> = {
   topic: ["What do you need help with?", "talker"],
@@ -50,6 +51,16 @@ export function BookingFlow({ options, user, wanted = null }: {
     window.scrollTo(0, 0);
     top.current?.querySelector("h1")?.focus({ preventScroll: true });
   }, [state.step]);
+
+  useStepHistory(stepNumber(state.step) - 1, pending, () => send({ type: "back" }));
+
+  // The drawing of the next step is there before the step is.
+  const upcoming = STEPS[stepNumber(state.step)];
+  useEffect(() => {
+    if (!upcoming) return;
+    const timer = setTimeout(() => fetchInk(HEADINGS[upcoming][1]), 800);
+    return () => clearTimeout(timer);
+  }, [upcoming]);
 
   const therapist = options.therapists.find((t) => t.slug === state.therapist);
   const topic = options.topics.find((t) => t.slug === state.topic);
@@ -87,6 +98,12 @@ export function BookingFlow({ options, user, wanted = null }: {
       <PageHeading title={title} sketch={sketch}>
         {state.step === "topic" && preferred && <p>With {preferred.name}</p>}
         <p className="mt-2 text-base">Step {stepNumber(state.step)} of {STEPS.length}</p>
+        <div aria-hidden="true" className="mt-2.5 h-1 w-40 overflow-hidden rounded-full bg-[#10294920] sm:hidden">
+          <div
+            className="h-full origin-left rounded-full bg-accent transition-transform duration-300 ease-out"
+            style={{ transform: `scaleX(${stepNumber(state.step) / STEPS.length})` }}
+          />
+        </div>
       </PageHeading>
       <div key={state.step} className="app-step mx-auto max-w-[42.5rem] px-5 pt-3 pb-14">
         {state.step !== "topic" && state.payment === "ready" ? (
