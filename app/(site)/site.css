@@ -247,7 +247,6 @@ dialog small{display:block;font-size:.88rem;color:#56625b;margin-top:22px;letter
   *,*::before,*::after{animation:none!important;transition:none!important}
   .reveal{opacity:1!important;transform:none!important}
   .writing .heard-final{opacity:1!important}
-  .writing .heard-window{display:none!important}
   .wall .intro p,.wall .actions,.wall .print{opacity:1!important;transform:none!important;translate:none!important}
 }
 @media(min-width:601px){
@@ -280,59 +279,11 @@ nav a[aria-current=page]{color:#2256ac}
 .wall-grid{display:grid;grid-template-columns:47% 53%;align-items:center;min-height:clamp(570px,48.3vw,837px);padding-block:clamp(55px,5.5vw,97px)}
 h1{font:400 clamp(3rem,6.98vw,116px)/.99 Fraunces,Georgia,serif;letter-spacing:-.063em;white-space:nowrap}
 
-/* Dry-brush lettering — full 1350x450 RGBA with exact inverted grey tones, revealed in 4 pure-compositor pieces */
+/* Dry-brush lettering — full 1350x450 RGBA with exact inverted grey tones */
 .writing{display:block;width:4.45em;margin:.035em 0 0 -.065em;color:#164baa;position:relative}
 .writing-stage{display:block;position:relative;width:100%;aspect-ratio:3/1}
 .heard-img{display:block;width:100%;height:100%;object-fit:fill;user-select:none;-webkit-user-drag:none}
 .heard-final{position:relative;z-index:1}
-.heard-window{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
-.heard-curtain,.heard-counter{display:block;position:absolute;inset:0;will-change:transform}
-.heard-curtain{overflow:hidden}
-.heard-w-feel{clip-path:polygon(0 0,44.1% 0,44.1% 40%,42.4% 40%,42.4% 100%,0 100%)}
-.heard-w-heard{clip-path:polygon(44.1% 0,95.85% 0,95.85% 74%,84% 72.5%,73% 71%,64% 72%,56% 74.5%,50% 80.5%,42.4% 82%,42.4% 40%,44.1% 40%)}
-.heard-w-dot{clip-path:polygon(95.85% 50%,100% 50%,100% 78%,95.85% 78%)}
-.heard-w-line{clip-path:polygon(42.4% 82%,50% 80.5%,56% 74.5%,64% 72%,73% 71%,84% 72.5%,95.85% 74%,95.85% 100%,42.4% 100%)}
-
-.writing[data-writing="waiting"] .heard-final,
-.writing[data-writing="playing"] .heard-final{opacity:0}
-.writing[data-writing="waiting"] .heard-c-feel{transform:translate3d(-100%,0,0)}
-.writing[data-writing="waiting"] .heard-k-feel{transform:translate3d(100%,0,0)}
-.writing[data-writing="waiting"] .heard-c-heard{transform:translate3d(-58%,0,0)}
-.writing[data-writing="waiting"] .heard-k-heard{transform:translate3d(58%,0,0)}
-.writing[data-writing="waiting"] .heard-c-dot{opacity:0}
-.writing[data-writing="waiting"] .heard-c-line{transform:translate3d(-58%,0,0)}
-.writing[data-writing="waiting"] .heard-k-line{transform:translate3d(58%,0,0)}
-
-.writing[data-writing="playing"] .heard-c-feel{animation:sweep-feel-in .74s cubic-bezier(.32,.04,.24,1) both}
-.writing[data-writing="playing"] .heard-k-feel{animation:sweep-feel-k .74s cubic-bezier(.32,.04,.24,1) both}
-.writing[data-writing="playing"] .heard-c-heard{animation:sweep-heard-in .88s cubic-bezier(.32,.04,.24,1) .64s both}
-.writing[data-writing="playing"] .heard-k-heard{animation:sweep-heard-k .88s cubic-bezier(.32,.04,.24,1) .64s both}
-.writing[data-writing="playing"] .heard-c-dot{animation:dot-in .18s ease-out 1.48s both}
-.writing[data-writing="playing"] .heard-c-line{animation:sweep-line-in .58s cubic-bezier(.32,.04,.24,1) 1.62s both}
-.writing[data-writing="playing"] .heard-k-line{animation:sweep-line-k .58s cubic-bezier(.32,.04,.24,1) 1.62s both}
-
-@keyframes sweep-feel-in{from{transform:translate3d(-100%,0,0)}to{transform:translate3d(-55%,0,0)}}
-@keyframes sweep-feel-k{from{transform:translate3d(100%,0,0)}to{transform:translate3d(55%,0,0)}}
-@keyframes sweep-heard-in{from{transform:translate3d(-58%,0,0)}to{transform:translate3d(-3.8%,0,0)}}
-@keyframes sweep-heard-k{from{transform:translate3d(58%,0,0)}to{transform:translate3d(3.8%,0,0)}}
-@keyframes sweep-line-in{from{transform:translate3d(-58%,0,0)}to{transform:translate3d(-5%,0,0)}}
-@keyframes sweep-line-k{from{transform:translate3d(58%,0,0)}to{transform:translate3d(5%,0,0)}}
-@keyframes dot-in{from{opacity:0}to{opacity:1}}
-
-/* Keep hero text visible without JS or under reduced motion; while writing plays, everything else stays quiet. */
-@media (scripting:enabled) and (prefers-reduced-motion:no-preference){
-  .writing[data-writing="waiting"] .heard-final{opacity:0}
-  .wall[data-hero-stage="writing"] .intro p,
-  .wall[data-hero-stage="writing"] .actions{opacity:0;transform:translateY(8px)}
-  .wall[data-hero-stage="writing"] .print{opacity:0;translate:0 10px}
-  .wall[data-hero-stage="settled"] .intro p{animation:hero-settle .55s var(--ease) both}
-  .wall[data-hero-stage="settled"] .actions{animation:hero-settle .55s var(--ease) .1s both}
-  .wall[data-hero-stage="settled"] .print.mind{animation:print-settle .6s var(--ease) .18s both}
-  .wall[data-hero-stage="settled"] .print.lake{animation:print-settle .65s var(--ease) .34s both}
-  .wall[data-hero-stage="settled"] .print.sun{animation:print-settle .6s var(--ease) .5s both}
-}
-@keyframes hero-settle{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@keyframes print-settle{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
 
 .intro p{margin-top:clamp(22px,2.05vw,38px);max-width:22em;font-size:clamp(1.05rem,1.44vw,1.55rem);line-height:1.5;letter-spacing:-.018em;text-wrap:balance}
 .actions{margin-top:clamp(27px,2.55vw,45px);gap:clamp(22px,2.2vw,42px)}
@@ -398,8 +349,6 @@ dialog:has(.art-view) .close{top:-16px;right:-10px;background:var(--paper);box-s
 }
 .mind img, .art-view.mirrored{transform:scaleX(-1)}
 .mind{left:2.5%}
-.writing rect{animation:finish-ink 1.67s step-end backwards}
-@keyframes finish-ink{from{opacity:0}to{opacity:1}}
 @media(max-width:370px){.actions{gap:11px}.actions .solid{padding-inline:.92em}}
 @media(max-width:340px){.logo{font-size:1.25rem}}
 

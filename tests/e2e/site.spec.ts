@@ -401,10 +401,11 @@ test("homepage lettering uses full dry-brush image with no SVG mask and plays on
   await expect(img).toHaveAttribute("src", "/home/heard-brush.webp");
   await expect(page.locator("#ink")).toHaveCount(0);
 
-  // Wait for the writing to complete.
-  await expect(page.locator(".writing")).toHaveAttribute("data-writing", "done", {
-    timeout: 5000,
-  });
+  // Finished lettering is visible right away with no writing animation layers.
+  await expect(img).toBeVisible();
+  await expect(img).toHaveCSS("opacity", "1");
+  await expect(page.locator("[data-writing]")).toHaveCount(0);
+  await expect(page.locator(".heard-window")).toHaveCount(0);
 
   // Returning to Home via client-side nav should show finished lettering immediately.
   await page
@@ -417,7 +418,10 @@ test("homepage lettering uses full dry-brush image with no SVG mask and plays on
     .getByRole("link", { name: "Home" })
     .click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.locator(".writing")).toHaveAttribute("data-writing", "done");
+  await expect(img).toBeVisible();
+  await expect(img).toHaveCSS("opacity", "1");
+  await expect(page.locator("[data-writing]")).toHaveCount(0);
+  await expect(page.locator(".heard-window")).toHaveCount(0);
 });
 
 test("clinic address and Google Maps link appear in clinic section, footer and Get in touch modal", async ({
@@ -651,9 +655,10 @@ for (const route of PUBLIC_ROUTES) {
   }) => {
     await page.goto(route, { waitUntil: "networkidle" });
     if (route === "/") {
-      await expect(page.locator(".writing")).toHaveAttribute("data-writing", "done", {
-        timeout: 5000,
-      });
+      await expect(page.locator(".writing img.heard-final")).toBeVisible();
+      await expect(page.locator(".writing img.heard-final")).toHaveCSS("opacity", "1");
+      await expect(page.locator("[data-writing]")).toHaveCount(0);
+      await expect(page.locator(".heard-window")).toHaveCount(0);
     }
     await page.evaluate(async () => {
       document.querySelectorAll(".reveal").forEach((el) => el.classList.add("in"));
