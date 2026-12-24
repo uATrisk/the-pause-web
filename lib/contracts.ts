@@ -95,6 +95,13 @@ export interface SlotDto {
 
 // ---------- Patient ----------
 
+/** What the profile icon shows. */
+export interface AccountDto {
+  fullName: string | null;
+  email: string;
+  areas: UserRole[];
+}
+
 export interface CurrentUserDto {
   /** Every area this login may open. The first one is its home. */
   areas: UserRole[];

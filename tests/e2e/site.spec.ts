@@ -156,6 +156,16 @@ test("header navigation marks current page and mobile menu works with Escape", a
   await expect(menuButton).toHaveAttribute("aria-expanded", "false");
   await expect(menuButton).toBeFocused();
 
+  // The phone header holds only the logo and the menu. "Get in touch" is in the menu.
+  await expect(page.locator("header [data-contact]")).toBeHidden();
+  await menuButton.click();
+  await nav.getByRole("button", { name: "Get in touch" }).click();
+  await expect(page.locator("#modal #title")).toHaveText("Get in touch");
+  await expect(nav).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#modal")).toBeHidden();
+  await expect(menuButton).toBeFocused();
+
   // Outside click closes menu. The open menu starts 20px from the edge, so click beside it.
   await menuButton.click();
   await expect(menuButton).toHaveAttribute("aria-expanded", "true");
@@ -619,7 +629,7 @@ test("phone tap targets are at least 44px tall at 390px", async ({ page }) => {
   await page.waitForTimeout(260);
   const heights = await page.evaluate(() => {
     const els = [
-      document.querySelector("header .contact"),
+      document.querySelector("header .nav-contact"),
       document.querySelector("#menu"),
       ...document.querySelectorAll("header nav a"),
       ...document.querySelectorAll("footer nav.footer-links a"),

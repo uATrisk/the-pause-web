@@ -1,26 +1,26 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { AccountMenu } from "@/components/account/AccountMenu";
 import { Logo } from "@/components/site/Logo";
 import { PIN } from "@/components/site/SiteSymbols";
 import {
   CLINIC_MAPS_HREF, CLINIC_PHONE_DISPLAY, CLINIC_PHONE_HREF, CLINIC_STREET_ADDRESS,
 } from "@/content/site";
 import type { UserRole } from "@/lib/contracts";
+import { BOOKING_OPEN } from "@/lib/flags";
 import { demoPayments } from "@/server/core/env";
 import { viewer } from "@/server/viewer";
-import { AreaSwitch } from "./AreaSwitch";
-import { LogoutButton } from "./LogoutButton";
 import { RememberLogin } from "./RememberLogin";
 import { ShellNav } from "./ShellNav";
 
 /** Header and footer for every booking, account and staff screen. */
 export async function AppShell({ role, children }: { role: UserRole | null; children: ReactNode }) {
   const staff = role === "coordinator" || role === "clinician";
-  const current = role ? await viewer() : null;
-  const areas = current?.areas ?? [];
+  // Before booking opens, the site may have no database to ask.
+  const current = role || BOOKING_OPEN ? await viewer() : null;
   return (
     <div className="flex min-h-dvh flex-col">
-      {current && <RememberLogin role={areas[0] ?? current.role} />}
+      <RememberLogin loggedIn={current !== null} />
       <a href="#main" className="sr-only z-10 rounded-lg bg-white p-3 font-bold focus:not-sr-only focus:absolute focus:top-2 focus:left-2">
         Skip to main content
       </a>
@@ -29,20 +29,20 @@ export async function AppShell({ role, children }: { role: UserRole | null; chil
           Test site: no real payments or sessions. Please don&rsquo;t enter health details.
         </p>
       )}
-      <header className="flex print:hidden w-full flex-wrap items-center gap-x-6 px-5 pt-[env(safe-area-inset-top)] md:min-h-22 md:px-[5.25vw]">
+      <header className="relative z-30 flex print:hidden w-full flex-wrap items-center gap-x-4 px-5 md:gap-x-6 pt-[env(safe-area-inset-top)] md:min-h-22 md:px-[5.25vw]">
         <Link href="/" prefetch={false} className="mr-auto flex min-h-16 items-center">
           <Logo className="-ml-[3px] h-6 w-auto min-[360px]:h-7 md:h-[clamp(1.89rem,2.34vw,2.96rem)]" />
         </Link>
+        {/* On phones the number is in the footer, so the top stays calm. */}
         {!staff && (
-          <a href={CLINIC_PHONE_HREF} className="flex min-h-11 flex-col justify-center text-right text-sm leading-snug hover:text-accent">
+          <a href={CLINIC_PHONE_HREF} className="hidden min-h-11 flex-col justify-center text-right text-sm leading-snug hover:text-accent md:flex">
             <span>Need help? Call us</span> <strong>{CLINIC_PHONE_DISPLAY}</strong>
           </a>
         )}
-        {role && <ShellNav role={role} />}
-        {role && (
-          <div className={`flex items-center gap-x-5 ${staff ? "order-1 md:order-3" : "order-3 max-md:-mt-1"}`}>
-            {areas.length > 1 && <AreaSwitch areas={areas} current={role} />}
-            <LogoutButton />
+        {staff && <ShellNav role={role} />}
+        {current && (
+          <div className={staff ? "order-1 md:order-3" : ""}>
+            <AccountMenu account={{ fullName: current.fullName, email: current.email, areas: current.areas }} current={role} />
           </div>
         )}
       </header>

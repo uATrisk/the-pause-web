@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { preload } from "react-dom";
+import { LoginHint } from "@/components/site/LoginHint";
 import { Opening } from "@/components/site/Opening";
 import { SectionReveals } from "@/components/site/SectionReveals";
 import { SiteModalProvider } from "@/components/site/SiteModalProvider";
@@ -38,8 +39,9 @@ export default function SiteLayout({
   });
 
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body>
+        <LoginHint />
         <Opening />
         <SiteModalProvider>
           <SiteSymbols />

@@ -1,0 +1,21 @@
+/* One look on the public pages and in the app, which otherwise share no styles. */
+.account{position:relative;flex:none;z-index:30}
+.account-button{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;cursor:pointer}
+.account-button svg{width:40px;height:40px;border-radius:50%;background:#fffefa;box-shadow:inset 0 0 0 1.5px #102949;transition:background-color .2s ease}
+.account-button[aria-expanded=true] svg{background:#e6f1fa}
+.account-button path{stroke:#16181d;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.account-body{fill:#3355cf}
+.account-head{fill:#fffefa}
+.account-menu{position:absolute;top:calc(100% + 8px);right:0;width:max-content;min-width:13rem;max-width:min(19rem,calc(100vw - 40px));padding:8px;border-radius:18px;background:#fcfbf6;color:#102949;box-shadow:0 16px 35px #102e3426,0 0 0 1px #10294914;font-size:1.02rem;line-height:1.4;text-align:left;animation:account-in .2s ease-out}
+.account-menu ul{margin:0;padding:0;list-style:none}
+.account-who{margin:0 0 6px;padding:8px 12px 12px;border-bottom:1px solid #bdcad5}
+.account-who strong,.account-who span{display:block;overflow-wrap:anywhere}
+.account-who span{color:#3c5064;font-size:.92rem}
+.account-menu li>*{display:flex;align-items:center;width:100%;min-height:46px;padding:8px 12px;border-radius:11px;color:inherit;font-weight:700;text-align:left;cursor:pointer;transition:background-color .2s ease}
+.account-menu li>[aria-current]{color:#2256ac}
+.account-menu button:disabled{opacity:.6;cursor:default}
+.account-menu li>:focus-visible{outline-offset:-3px}
+@media(hover:hover){.account-button:hover svg,.account-menu li>:hover{background:#e6f1fa}}
+@keyframes account-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.account-menu{animation:none}}
+@media print{.account{display:none}}

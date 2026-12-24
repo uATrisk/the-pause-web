@@ -17,7 +17,7 @@ import { queueEmail } from "./email";
 import { onlineEnabled, paymentConfig } from "./env";
 import { AppError, parse, pgCode } from "./errors";
 import { ensureOrder, processRefunds } from "./payments";
-import { expireStaleHolds, feeFor } from "./slots";
+import { expireStaleHolds, feeFor, windowEnd } from "./slots";
 import { isBookable } from "./therapists";
 
 const HOUR = 3_600_000;
@@ -90,7 +90,7 @@ export async function startBooking(
         .where(and(eq(booking.patientId, patient.id), eq(booking.status, "held")));
       const locked = await lockSlots(tx, [data.slotId, ...oldHolds.map((h) => h.slotId)]);
       const s = locked.find((row) => row.id === data.slotId);
-      if (!s || s.removedAt || s.startsAt.getTime() < Date.now() + BOOKING_CUTOFF_HOURS * HOUR) {
+      if (!s || s.removedAt || s.startsAt.getTime() < Date.now() + BOOKING_CUTOFF_HOURS * HOUR || s.startsAt >= windowEnd()) {
         throw new AppError("SLOT_TAKEN");
       }
       if (s.format === "online" && !onlineEnabled()) throw new AppError("SLOT_TAKEN");
@@ -300,6 +300,7 @@ export async function rescheduleBooking(actor: Actor, bookingId: string, newSlot
       if (self && b.selfReschedules >= MAX_RESCHEDULES) throw new AppError("LIMIT_REACHED");
       const earliest = Date.now() + (self ? BOOKING_CUTOFF_HOURS * HOUR : 0);
       if (!to || to.removedAt || to.startsAt.getTime() < earliest) throw new AppError("SLOT_TAKEN");
+      if (self && to.startsAt >= windowEnd()) throw new AppError("SLOT_TAKEN");
       if (to.therapistId !== from.therapistId || to.format !== from.format) {
         throw new AppError("INVALID_INPUT", { newSlotId: "Choose a time with the same therapist and format." });
       }

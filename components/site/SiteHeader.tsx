@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BOOKING_OPEN } from "@/lib/flags";
-import { loginLabel, watchLogin } from "@/lib/login-hint";
 import { Logo } from "./Logo";
+import { SiteAccount } from "./SiteAccount";
 import { useSiteModal } from "./SiteModalProvider";
 
 const NAV_LINKS = [
@@ -22,7 +22,6 @@ interface SiteHeaderProps {
 export function SiteHeader({ className }: SiteHeaderProps) {
   const pathname = usePathname();
   const { openContact } = useSiteModal();
-  const account = useSyncExternalStore(watchLogin, loginLabel, () => "Log in");
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
@@ -83,7 +82,19 @@ export function SiteHeader({ className }: SiteHeaderProps) {
             </Link>
           );
         })}
-        {BOOKING_OPEN && <a href="/login">{account}</a>}
+        {BOOKING_OPEN && <a className="login-link" href="/login">Log in</a>}
+        {/* On phones, in place of the button beside the menu. The focus goes back to the menu button afterwards. */}
+        <button
+          type="button"
+          className="nav-contact"
+          onClick={() => {
+            setMenuOpen(false);
+            menuButtonRef.current?.focus();
+            openContact();
+          }}
+        >
+          Get in touch
+        </button>
       </nav>
       <button
         type="button"
@@ -96,6 +107,7 @@ export function SiteHeader({ className }: SiteHeaderProps) {
         </svg>
         Get in touch
       </button>
+      {BOOKING_OPEN && <SiteAccount />}
       <button
         ref={menuButtonRef}
         type="button"

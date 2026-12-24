@@ -41,7 +41,11 @@ nav a:hover:after,nav a:focus-visible:after{transform:scaleX(1)}
 .contact,.outline,.rest button{border:1px solid currentColor}
 .contact{min-height:46px;font-size:.96rem}
 @media(hover:hover){.contact:hover,.outline:hover,.rest button:hover{background:var(--ink);color:white;border-color:var(--ink);transform:translateY(-2px)}}
-#menu{display:none}
+#menu,.nav-contact{display:none}
+/* Logged in: the profile icon stands where "Log in" was. lib/login-hint.ts sets data-member. */
+header .contact{margin-left:auto}
+html:not([data-member]) .site-account,html[data-member] .login-link{display:none}
+.site-account{margin-left:clamp(12px,1.2vw,22px)}
 @keyframes arrive{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:none}}
 .foot-controls{position:absolute;bottom:clamp(26px,5.1vh,65px);left:0;right:0;color:white;z-index:2}
 .sound{gap:13px;font-size:.94rem;font-weight:700;text-shadow:0 1px 5px #111a0ebe}
@@ -168,8 +172,8 @@ dialog small{display:block;font-size:.88rem;color:#56625b;margin-top:22px;letter
   :root{--side:20px}
   .wrap{width:calc(100% - 40px)}
   header{padding-top:max(18px,env(safe-area-inset-top))}
-  header .contact{margin-left:auto;min-height:44px;padding-inline:1.12em;font-size:.94rem}
-  header .contact svg{display:none}
+  /* Only the logo, the profile icon and the menu. "Get in touch" is in the menu. */
+  header .contact{display:none}
   nav{display:none;gap:0;position:absolute;top:calc(100% + 12px);width:100%;padding:8px 22px;background:var(--paper);border-radius:18px;box-shadow:0 16px 35px #102e3426;left:0;transform:none;translate:0 -8px;opacity:0;z-index:30;transition:opacity .22s ease,translate .22s var(--ease),display .22s allow-discrete}
   nav.open{display:grid;opacity:1;translate:0 0}
   @starting-style{
@@ -178,6 +182,8 @@ dialog small{display:block;font-size:.88rem;color:#56625b;margin-top:22px;letter
   nav a{display:flex;align-items:center;min-height:48px;padding:12px 0;font-size:1.05rem}
   nav a:not(:last-child){border-bottom:1px solid var(--line)}
   nav a:after{display:none}
+  .nav-contact{display:flex;align-items:center;min-height:48px;padding:12px 0;font-size:1.05rem;font-weight:700;letter-spacing:-.022em}
+  .site-account{margin-left:auto;margin-right:10px}
   #menu{display:grid;gap:6px;align-content:center;justify-content:end;width:44px;height:44px;flex:none}
   #menu span{width:23px;height:1.75px;background:currentColor;transition:transform .3s var(--ease)}
   #menu[aria-expanded=true] span:first-child{transform:translateY(3.875px) rotate(45deg)}
@@ -220,12 +226,10 @@ dialog small{display:block;font-size:.88rem;color:#56625b;margin-top:22px;letter
 @media(max-width:388px){
   .logo{font-size:1.48rem}
   #menu{width:44px}
-  header .contact{font-size:.88rem;padding-inline:.95em}
   .sound{font-size:.83rem}
   .scenes button{width:41px;height:39px}
 }
 @media(max-width:346px){
-  header .contact{padding-inline:.85em}
   .logo{font-size:1.4rem}
   .topics summary{font-size:1.24rem}
 }
@@ -397,7 +401,7 @@ dialog:has(.art-view) .close{top:-16px;right:-10px;background:var(--paper);box-s
 .writing rect{animation:finish-ink 1.67s step-end backwards}
 @keyframes finish-ink{from{opacity:0}to{opacity:1}}
 @media(max-width:370px){.actions{gap:11px}.actions .solid{padding-inline:.92em}}
-@media(max-width:340px){.logo{font-size:1.25rem}header .contact{font-size:.8rem}}
+@media(max-width:340px){.logo{font-size:1.25rem}}
 
 /* Pre-baked cotton paper and limewash plaster tiles — zero live background-blend-mode for fast Safari rendering. */
 :root{--paper-cream:url(/home/paper-cream.webp);--paper-yellow:url(/home/paper-yellow.webp);--paper-dark:url(/home/paper-dark.webp);--paper:#fcfbf6}

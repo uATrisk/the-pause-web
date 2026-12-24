@@ -1,30 +1,23 @@
-import type { UserRole } from "./contracts";
-
+/** The name is older than its use. Only whether it is there counts. */
 const KEY = "pause-area";
-const LABEL: Record<UserRole, string> = { patient: "My profile", clinician: "My schedule", coordinator: "Admin" };
 
 /**
- * A note in this browser that says which menu label to show on the public pages. It holds no name
- * and opens nothing: the link goes through /login, which checks the real login on the server.
+ * A note in this browser that someone is logged in, so the public pages can show the profile icon at once
+ * instead of "Log in". It says nothing about the person and opens nothing. The header then asks the server,
+ * which is right when the note is not: see useAccount.
  */
-export function rememberLogin(role: UserRole | null) {
+export function rememberLogin(loggedIn: boolean) {
+  document.documentElement.toggleAttribute("data-member", loggedIn);
   try {
-    if (role) localStorage.setItem(KEY, role);
+    if (loggedIn) localStorage.setItem(KEY, "1");
     else localStorage.removeItem(KEY);
   } catch {
-    // Storage can be switched off. The menu then keeps saying "Log in", which still works.
+    // Storage can be switched off. The icon then waits for the server's answer.
   }
 }
 
-export function loginLabel(): string {
-  try {
-    return LABEL[localStorage.getItem(KEY) as UserRole] ?? "Log in";
-  } catch {
-    return "Log in";
-  }
-}
+/** Runs before the page is painted, so "Log in" never flashes past someone who is logged in. */
+export const LOGIN_HINT_SCRIPT = `try{localStorage.getItem("${KEY}")&&document.documentElement.setAttribute("data-member","")}catch(e){}`;
 
-export function watchLogin(changed: () => void) {
-  window.addEventListener("storage", changed);
-  return () => window.removeEventListener("storage", changed);
-}
+/** Another tab logged in or out. */
+export const isLoginChange = (event: StorageEvent) => event.key === KEY || event.key === null;

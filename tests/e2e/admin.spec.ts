@@ -19,10 +19,12 @@ async function fillProfile(page: Page, name: string) {
   await page.getByLabel("Online ₹").fill("101");
 }
 
-async function openArea(page: Page, name: "Admin" | "Therapist" | "Patient") {
-  await page.getByRole("button", { name: /Change area$/ }).click();
-  await page.getByRole("dialog").getByRole("link", { name: new RegExp(`^${name}`) }).click();
-  await expect(page.getByRole("button", { name: `${name} area. Change area` })).toBeVisible();
+const PLACES = { "Admin": "/coordinator", "My schedule": "/clinician", "My profile": "/account" };
+
+async function openArea(page: Page, name: keyof typeof PLACES) {
+  await page.getByRole("button", { name: "My account" }).click();
+  await page.locator("#account-menu").getByRole("link", { name }).click();
+  await expect(page).toHaveURL(PLACES[name]);
 }
 
 test("one login runs the whole clinic: add a therapist, add a time, book it, pay, add the link, see the session", async ({ page, world, context, baseURL }) => {
@@ -82,7 +84,7 @@ test("one login runs the whole clinic: add a therapist, add a time, book it, pay
   await expect(shown).toBeChecked();
   await expect.poll(async () => (await fetch(`${baseURL}${added.photoUrl}`)).status).toBe(200);
 
-  await openArea(page, "Patient");
+  await openArea(page, "My profile");
   await expect(page).toHaveURL("/account");
   await page.goto("/book");
   const next = () => page.getByRole("button", { name: "Continue", exact: true }).click();
@@ -111,7 +113,7 @@ test("one login runs the whole clinic: add a therapist, add a time, book it, pay
   await page.getByRole("button", { name: "Save link" }).click();
   await expect(page.getByRole("button", { name: "Change link" })).toBeVisible();
 
-  await openArea(page, "Therapist");
+  await openArea(page, "My schedule");
   await expect(page).toHaveURL("/clinician");
   await expect(page.getByRole("main").getByText("Asha Admin").first()).toBeVisible();
   await page.goto("/account");

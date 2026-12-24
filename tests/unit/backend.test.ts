@@ -7,6 +7,7 @@ import {
 } from "@/db/schema";
 import type { StartBookingInput } from "@/lib/contracts";
 import { secureAddress } from "@/db/connection";
+import { addDays, indiaToday } from "@/lib/dates";
 import { createTestDb } from "./setup-db";
 
 const holder = vi.hoisted(() => ({ db: undefined as unknown }));
@@ -121,6 +122,26 @@ describe("public data", () => {
     expect((await openSlots("doc"))!.map((s) => s.id)).toEqual([free]);
     expect(await openSlots("hidden")).toBeNull();
     expect(await openSlots("nobody")).toBeNull();
+  });
+
+  it("lets patients book and move up to 2 weeks ahead, and the clinic further", async () => {
+    const on = async (days: number, time: string) => {
+      const startsAt = new Date(`${addDays(indiaToday(), days)}T${time}:00+05:30`);
+      return addSlot((startsAt.getTime() - Date.now()) / HOUR);
+    };
+    const near = await on(3, "18:00");
+    const last = await on(14, "23:00");
+    const beyond = await on(15, "00:15");
+    const far = await on(40, "18:00");
+    expect((await openSlots("doc"))!.map((s) => s.id)).toEqual([near, last]);
+    await expect(bookings.startBooking(ann, details(beyond))).rejects.toMatchObject({ code: "SLOT_TAKEN" });
+    const { bookingId: b } = await booked(near);
+    await expect(bookings.rescheduleBooking(asPatient(ann), b, beyond)).rejects.toMatchObject({ code: "SLOT_TAKEN" });
+    await bookings.rescheduleBooking(asPatient(ann), b, last);
+    // The clinic moves it further ahead. It stays valid, and the patient still sees it and can move it back.
+    await bookings.rescheduleBooking(desk, b, far);
+    expect((await reads.patientBookings("ann"))[0]).toMatchObject({ id: b, status: "confirmed", canReschedule: true });
+    await bookings.rescheduleBooking(asPatient(ann), b, near);
   });
 });
 
@@ -511,7 +532,7 @@ describe("emails, reminders and limits", () => {
 
   it("keeps trying for days, waiting longer each time", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    await booked(await addSlot(24 * 20));
+    await booked(await addSlot(24 * 10));
     vi.stubEnv("RESEND_API_KEY", "key");
     const fetch = vi.fn(async () => new Response("{}", { status: 403 }));
     vi.stubGlobal("fetch", fetch);

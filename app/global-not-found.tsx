@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { ContactButton } from "@/components/site/ContactButton";
+import { LoginHint } from "@/components/site/LoginHint";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteModalProvider } from "@/components/site/SiteModalProvider";
@@ -22,8 +23,9 @@ export const metadata: Metadata = {
 
 export default function GlobalNotFound() {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body>
+        <LoginHint />
         <SiteModalProvider>
           <SiteSymbols />
           <a className="skip" href="#main-content">

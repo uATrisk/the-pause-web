@@ -53,13 +53,13 @@ export function ProfileCard({ fullName, phone, email }: ProfileCardProps) {
 
   return (
     <section aria-label="My details">
-      <div className="flex items-center gap-4 rounded-2xl border border-[#7d8fa0] bg-white px-5 py-4">
-        <div className="min-w-0 flex-1 leading-snug">
-          {fullName && <p className="font-heading text-2xl leading-tight tracking-[-0.04em] break-words">{fullName}</p>}
-          {phone && <p className="text-muted-foreground">{formatPhone(phone)}</p>}
-          <p className="break-all text-muted-foreground">{email}</p>
+      <div className="rounded-2xl border border-[#7d8fa0] bg-white px-5 pt-3 pb-4 leading-snug">
+        <div className="flex items-start justify-between gap-4">
+          <p className="min-w-0 pt-2 font-heading text-2xl leading-tight tracking-[-0.04em] break-words">{fullName ?? "My details"}</p>
+          <button type="button" className={`${quietButton} shrink-0`} onClick={edit}>{fullName ? "Edit" : "Add name"}</button>
         </div>
-        <button type="button" className={`${quietButton} shrink-0 self-start`} onClick={edit}>{fullName ? "Edit" : "Add name"}</button>
+        {phone && <p className="text-muted-foreground">{formatPhone(phone)}</p>}
+        <p className="wrap-anywhere text-muted-foreground">{email}</p>
       </div>
       {saved && <div className="mt-3"><Notice tone="success">Saved.</Notice></div>}
       <Dialog open={open} onClose={() => setOpen(false)} title="My details" busy={pending}>

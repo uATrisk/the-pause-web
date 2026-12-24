@@ -4,8 +4,8 @@ import { usePathname } from "next/navigation";
 import type { UserRole } from "@/lib/contracts";
 import { PendingLink } from "./PendingLink";
 
-const LINKS: Record<UserRole, { href: string; label: string; under?: string }[]> = {
-  patient: [{ href: "/account", label: "My profile", under: "/account/bookings/" }],
+/** The staff pages. A patient has one page, which the profile icon opens. */
+const LINKS: Record<Exclude<UserRole, "patient">, { href: string; label: string; under?: string }[]> = {
   clinician: [
     { href: "/clinician", label: "My schedule", under: "/clinician/sessions/" },
     { href: "/clinician/times", label: "My times" },
@@ -18,11 +18,10 @@ const LINKS: Record<UserRole, { href: string; label: string; under?: string }[]>
   ],
 };
 
-export function ShellNav({ role }: { role: UserRole }) {
+export function ShellNav({ role }: { role: keyof typeof LINKS }) {
   const pathname = usePathname();
-  const staff = role !== "patient";
   return (
-    <nav aria-label="Main" className={`order-2 -mx-2 md:mx-0 ${staff ? "w-full md:w-auto" : "max-md:-mt-1 max-md:mr-auto"}`}>
+    <nav aria-label="Main" className="order-2 -mx-2 w-full md:mx-0 md:w-auto">
       <ul className="flex gap-1 max-[359px]:gap-0">
         {LINKS[role].map(({ href, label, under }) => {
           const current = pathname === href || (under !== undefined && pathname.startsWith(under));

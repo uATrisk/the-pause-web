@@ -437,16 +437,20 @@ test("the profile shows the session now, the next ones and the past ones, and sa
   await dialog.getByLabel("Full name").fill("Asha New");
   await dialog.getByLabel("Mobile number").fill("98765 43210");
   await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Asha New")).toBeVisible();
+  await expect(page.getByRole("main").getByText("Asha New")).toBeVisible();
   await expect(page.getByText("+91 98765 43210")).toBeVisible();
 
   await page.getByRole("region", { name: "Your session now" }).getByRole("link", { name: "Join session" }).click();
   await expect(page).toHaveURL(`/account/bookings/${now.id}`);
   // The public pages lead back here, and say "Log in" again after logging out.
   await page.goto("/fees");
-  await page.getByRole("button", { name: "Open menu" }).click();
-  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "My profile" }).click();
+  await page.getByRole("button", { name: "My account" }).click();
+  const menu = page.locator("#account-menu");
+  await expect(menu.getByText("Asha New")).toBeVisible();
+  await expect(menu.getByRole("link")).toHaveText(["My profile"]);
+  await menu.getByRole("link", { name: "My profile" }).click();
   await expect(page).toHaveURL("/account");
+  await page.getByRole("button", { name: "My account" }).click();
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page).toHaveURL("/login");
   await page.goto("/fees");
@@ -499,6 +503,7 @@ test("login sends each person to the right place and ignores outside addresses",
   await expect(page.getByRole("heading", { name: "My profile" })).toBeVisible();
   await expect(page).toHaveURL("/account");
   await expect(page.getByText("Nothing booked yet")).toBeVisible();
+  await page.getByRole("button", { name: "My account" }).click();
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page).toHaveURL("/login");
   await page.goto("/account");
@@ -513,6 +518,64 @@ test("login sends each person to the right place and ignores outside addresses",
   await expect(page).toHaveURL("/clinician");
   await page.goto("/book");
   await expect(page.getByRole("heading", { name: "Booking needs a patient login" })).toBeVisible();
+});
+
+test("the public pages ask the server who is logged in, whatever the browser remembers", async ({ page, world, context, baseURL }) => {
+  const account = page.getByRole("button", { name: "My account" });
+  const logIn = page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Log in" });
+  await page.goto("/");
+  await expect(logIn).toBeVisible();
+  await expect(account).toBeHidden();
+  expect(await (await page.request.get("/api/me")).json()).toEqual({ account: null });
+
+  // Logged in, though this browser has no note of it.
+  await world.logIn(context, world.coordinator, baseURL!);
+  for (const path of ["/", "/services", "/team", "/fees", "/nowhere"]) {
+    await page.goto(path);
+    await expect(account, path).toBeVisible();
+    await expect(logIn, path).toBeHidden();
+  }
+  await account.click();
+  const menu = page.locator("#account-menu");
+  await expect(menu.getByText(world.email("coordinator"))).toBeVisible();
+  await expect(menu.getByRole("link")).toHaveText(["My profile", "Admin"]);
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(account).toBeFocused();
+  await account.click();
+  await page.locator("h1").click();
+  await expect(menu).toBeHidden();
+  const answer = await page.request.get("/api/me");
+  expect(answer.headers()["cache-control"]).toBe("private, no-store");
+
+  // The login has ended, though this browser still remembers it.
+  await context.clearCookies();
+  await page.goto("/fees");
+  await expect(logIn).toBeVisible();
+  await expect(account).toBeHidden();
+});
+
+test("the profile icon fits beside the other buttons at every width", async ({ page, world, context, baseURL }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await world.logIn(context, world.coordinator, baseURL!);
+  for (const path of ["/", "/fees", "/account", "/coordinator", "/book"]) {
+    await page.goto(path);
+    await expect(page.getByRole("button", { name: "My account" })).toBeVisible();
+    await noSidewaysScroll(page, [320, 360, 390, 768, 900, 1024, 1440]);
+    for (const width of [320, 360, 390, 768, 900, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const overlaps = await page.evaluate(() => {
+        const boxes = [...document.querySelectorAll("header :is(a, button)")].filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect());
+        return boxes.some((a, i) => boxes.slice(i + 1).some((b) =>
+          a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1));
+      });
+      expect(overlaps, `${path} at ${width}px`).toBe(false);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "My account" }).click();
+    const { violations } = await new AxeBuilder({ page }).include("header").analyze();
+    expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id), path).toEqual([]);
+  }
 });
 
 test("one patient cannot open another patient's booking", async ({ page, world, context, baseURL }) => {

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getDb, type Db, type Tx } from "@/db";
 import { booking, slot, therapist } from "@/db/schema";
 import type { CreateSlotsInput, SlotDto } from "@/lib/contracts";
-import { addDays } from "@/lib/dates";
+import { addDays, indiaToday } from "@/lib/dates";
 import { BOOKING_CUTOFF_HOURS, GAP_MINUTES, MAX_REPEAT_WEEKS, SLOT_WINDOW_DAYS } from "@/lib/policy";
 import { onlineEnabled } from "./env";
 import { AppError, parse, pgCode } from "./errors";
@@ -39,12 +39,17 @@ export function feeFor(
   return format === "clinic" ? t.feeClinicPaise : t.feeOnlinePaise;
 }
 
+/** The first moment patients cannot book yet. Whole days in India, so the last day is never half full. */
+export function windowEnd() {
+  return new Date(`${addDays(indiaToday(), SLOT_WINDOW_DAYS + 1)}T00:00:00+05:30`);
+}
+
 /** The one rule for a time that patients can book now. The query must also join the therapist. */
 export function isOpen(db: Db | Tx) {
   return and(
     isNull(slot.removedAt),
     gt(slot.startsAt, sql`now() + make_interval(hours => ${BOOKING_CUTOFF_HOURS})`),
-    lt(slot.startsAt, sql`now() + make_interval(days => ${SLOT_WINDOW_DAYS})`),
+    lt(slot.startsAt, windowEnd()),
     onlineEnabled() ? undefined : eq(slot.format, "clinic"),
     sql`case ${slot.format} when 'clinic' then ${therapist.feeClinicPaise} else ${therapist.feeOnlinePaise} end is not null`,
     notExists(db.select({ one: sql`1` }).from(booking).where(and(eq(booking.slotId, slot.id), occupies))),

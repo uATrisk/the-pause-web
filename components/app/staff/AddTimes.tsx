@@ -2,7 +2,7 @@
 
 import { useId, useState, type FormEvent } from "react";
 import type { SessionFormat, StaffTherapistDto } from "@/lib/contracts";
-import { GAP_MINUTES, MAX_REPEAT_WEEKS } from "@/lib/policy";
+import { GAP_MINUTES, MAX_REPEAT_WEEKS, SLOT_WINDOW_DAYS } from "@/lib/policy";
 import { createMySlots } from "@/server/actions/clinician";
 import { createSlots } from "@/server/actions/coordinator";
 import { ActionError, type Failure } from "../ActionError";
@@ -120,6 +120,7 @@ export function AddTimes({ therapists, own, fixedDate, onlineEnabled, first, tod
           <option value={1}>Only this day</option>
           {[4, 8, MAX_REPEAT_WEEKS].map((n) => <option key={n} value={n}>Every week, {n} weeks</option>)}
         </select>
+        <p className="mt-1.5 text-sm text-muted-foreground">Patients see times up to {SLOT_WINDOW_DAYS / 7} weeks ahead.</p>
       </div>
       {!(error?.code === "INVALID_INPUT" && error.fields) && (
         <ActionError
