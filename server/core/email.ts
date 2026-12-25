@@ -1,13 +1,15 @@
 import "server-only";
 import { and, asc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { getDb, type Tx } from "@/db";
-import { booking, emailJob, slot, user } from "@/db/schema";
+import { booking, bookingEvent, emailJob, slot, user } from "@/db/schema";
+import { calendarEntry, type Invite } from "@/lib/calendar";
 import { formatDateTime, formatPlace } from "@/lib/format";
+import { clinicFacts } from "./clinic";
 import { appUrl, emailConfig } from "./env";
 import { logError } from "./errors";
 
 type Kind = (typeof emailJob.$inferInsert)["kind"];
-interface Message { to: string; subject: string; text: string; idempotencyKey: string }
+interface Message { to: string; subject: string; text: string; idempotencyKey: string; calendar?: { file: string; method: Invite["method"] } }
 
 /** Waits 2, 10 and 50 minutes, then hours, up to a day. Together the tries cover about three days. */
 const MAX_ATTEMPTS = 8;
@@ -16,7 +18,7 @@ const retryAfter = sql`least(interval '2 minutes' * power(5, ${emailJob.attempts
 async function deliver(message: Message) {
   const config = emailConfig();
   if (config.mode === "console") {
-    console.info(`\n--- TEST EMAIL to ${message.to} ---\n${message.subject}\n\n${message.text}\n---\n`);
+    console.info(`\n--- TEST EMAIL to ${message.to} ---\n${message.subject}\n\n${message.text}\n${message.calendar ? `[calendar: ${message.calendar.method}]\n` : ""}---\n`);
     return;
   }
   const response = await fetch("https://api.resend.com/emails", {
@@ -28,6 +30,12 @@ async function deliver(message: Message) {
     },
     body: JSON.stringify({
       from: config.from, to: [message.to], subject: message.subject, text: message.text,
+      ...(message.calendar && {
+        attachments: [{
+          filename: "appointment.ics", content: Buffer.from(message.calendar.file).toString("base64"),
+          content_type: `text/calendar; charset=utf-8; method=${message.calendar.method}`,
+        }],
+      }),
     }),
     signal: AbortSignal.timeout(10_000),
   });
@@ -63,7 +71,7 @@ export function bookingEmail(
   const details = `Booking ${b.reference}\n${when} (India time)\n${formatPlace(b)}`;
   const body: Record<Kind, [string, string]> = {
     confirmed: ["Your booking is confirmed",
-      `Your booking is confirmed.\n\n${details}\n\nPlease fill in the short form in your account before your visit.`],
+      `Your booking is confirmed.\n\n${details}\n\nIf you like, answer a few questions in your account before your visit. This is optional.`],
     rescheduled: ["Your booking has a new time", `Your booking has moved.\n\n${details}`],
     cancelled: ["Your booking is cancelled",
       `Booking ${b.reference} is cancelled. If a refund is due, its status is in your account.`],
@@ -76,6 +84,25 @@ export function bookingEmail(
   const [subject, text] = body[kind];
   return { subject: `${subject} | The Pause`, text: `${text}\n\n${account}` };
 }
+
+/** The calendar entry in an email: new, moved or cancelled. Emails without news about the time carry none. */
+export function bookingInvite(
+  kind: Kind, b: { bookingId: string; reference: string; startsAt: Date; endsAt: Date; format: "clinic" | "online"; to: string; changes: number }, address: string, from: string,
+): Message["calendar"] {
+  if (kind !== "confirmed" && kind !== "rescheduled" && kind !== "cancelled") return undefined;
+  const method = kind === "cancelled" ? "CANCEL" : "REQUEST";
+  const file = calendarEntry(
+    { id: b.bookingId, reference: b.reference, startsAt: b.startsAt.toISOString(), endsAt: b.endsAt.toISOString(), format: b.format },
+    address, `${appUrl()}/account`, new Date().toISOString(), { method, from, to: b.to, sequence: b.changes },
+  );
+  return { file, method };
+}
+
+/** The bare address in "The Pause <hello@example.com>". */
+const senderAddress = () => {
+  const config = emailConfig();
+  return config.mode === "resend" ? (/<([^>]+)>/.exec(config.from)?.[1] ?? config.from).trim() : "test@example.com";
+};
 
 /** Sends whatever is waiting. Failed emails are tried again later. */
 export async function sendQueuedEmails(limit = 20) {
@@ -93,7 +120,9 @@ export async function sendQueuedEmails(limit = 20) {
   const jobs = await db
     .select({
       id: emailJob.id, kind: emailJob.kind, to: user.email,
-      reference: booking.reference, startsAt: slot.startsAt, format: slot.format, audioOnly: booking.audioOnly,
+      reference: booking.reference, startsAt: slot.startsAt, endsAt: slot.endsAt, format: slot.format, audioOnly: booking.audioOnly,
+      bookingId: booking.id,
+      changes: sql<number>`(select count(*)::int from ${bookingEvent} where ${bookingEvent.bookingId} = ${booking.id} and ${bookingEvent.kind} in ('rescheduled', 'cancelled'))`,
     })
     .from(emailJob)
     .innerJoin(booking, eq(booking.id, emailJob.bookingId))
@@ -103,6 +132,8 @@ export async function sendQueuedEmails(limit = 20) {
     .orderBy(asc(emailJob.createdAt))
     .limit(limit);
 
+  if (jobs.length === 0) return 0;
+  const { address } = await clinicFacts();
   let sent = 0;
   for (const job of jobs) {
     // Claim it first, so two runs at the same moment cannot both send it.
@@ -112,7 +143,7 @@ export async function sendQueuedEmails(limit = 20) {
       .returning({ id: emailJob.id });
     if (claimed.length === 0) continue;
     try {
-      await deliver({ to: job.to, ...bookingEmail(job.kind, job), idempotencyKey: job.id });
+      await deliver({ to: job.to, ...bookingEmail(job.kind, job), idempotencyKey: job.id, calendar: bookingInvite(job.kind, job, address, senderAddress()) });
       await db.update(emailJob).set({ sentAt: sql`now()` }).where(eq(emailJob.id, job.id));
       sent++;
     } catch (error) {
@@ -120,4 +151,11 @@ export async function sendQueuedEmails(limit = 20) {
     }
   }
   return sent;
+}
+
+/** Emails that every try has failed for, about sessions that are still to come. */
+export async function failedEmails() {
+  return getDb().selectDistinct({ bookingId: booking.id, reference: booking.reference }).from(emailJob)
+    .innerJoin(booking, eq(booking.id, emailJob.bookingId)).innerJoin(slot, eq(slot.id, booking.slotId))
+    .where(and(isNull(emailJob.sentAt), gt(emailJob.attempts, 2), eq(booking.status, "confirmed"), gt(slot.startsAt, sql`now()`)));
 }

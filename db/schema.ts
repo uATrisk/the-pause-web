@@ -5,6 +5,8 @@ import {
 } from "drizzle-orm/pg-core";
 
 type ApplicationDraft = import("../lib/contracts").ApplicationDraft;
+type ProfileDraft = import("../lib/contracts").ProfileDraft;
+type ClinicFacts = import("../lib/contracts").ClinicFacts;
 
 const at = (name: string) => timestamp(name, { withTimezone: true });
 const createdAt = () => at("created_at").notNull().defaultNow();
@@ -119,7 +121,7 @@ export const therapistEvent = pgTable("therapist_event", {
   id: uuid("id").primaryKey().defaultRandom(),
   therapistId: uuid("therapist_id").notNull().references(() => therapist.id, { onDelete: "cascade" }),
   kind: text("kind", {
-    enum: ["added", "approved", "changed", "shown", "hidden", "made_test", "made_real", "login_set", "login_removed"],
+    enum: ["added", "approved", "changed", "shown", "hidden", "made_test", "made_real", "login_set", "login_removed", "edit_approved", "edit_returned"],
   }).notNull(),
   actorId: text("actor_id").notNull().references(() => user.id),
   createdAt: createdAt(),
@@ -150,11 +152,37 @@ export const therapistApplication = pgTable("therapist_application", {
   updatedAt: at("updated_at").notNull().defaultNow(),
 }, (t) => [index("therapist_application_status_idx").on(t.status)]);
 
+/**
+ * What a therapist wants to change in their own profile. The website keeps the old words until the admin approves.
+ * Only what is different is kept, so it never undoes something the admin changed in the meantime.
+ */
+export const therapistEdit = pgTable("therapist_edit", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  therapistId: uuid("therapist_id").notNull().references(() => therapist.id, { onDelete: "cascade" }),
+  status: text("status", { enum: ["waiting", "approved", "returned", "withdrawn"] }).notNull().default("waiting"),
+  /** Emptied once it is approved or withdrawn. */
+  draft: jsonb("draft").$type<ProfileDraft>(),
+  photo: text("photo", { enum: ["keep", "new", "remove"] }).notNull().default("keep"),
+  photoBase64: text("photo_base64"),
+  /** Why the admin sent it back. */
+  note: text("note"),
+  requestedBy: text("requested_by").notNull().references(() => user.id),
+  decidedBy: text("decided_by").references(() => user.id),
+  decidedAt: at("decided_at"),
+  createdAt: createdAt(),
+  updatedAt: at("updated_at").notNull().defaultNow(),
+}, (t) => [
+  index("therapist_edit_therapist_idx").on(t.therapistId),
+  uniqueIndex("therapist_edit_one_waiting").on(t.therapistId).where(sql`${t.status} = 'waiting'`),
+]);
+
 export const topic = pgTable("topic", {
   id: uuid("id").primaryKey().defaultRandom(),
   slug: text("slug").notNull().unique(),
   label: text("label").notNull(),
   displayOrder: integer("display_order").notNull().default(0),
+  /** Not offered any more. Old bookings still say it. */
+  hidden: boolean("hidden").notNull().default(false),
 });
 
 export const therapistTopic = pgTable("therapist_topic", {
@@ -193,9 +221,11 @@ export const booking = pgTable("booking", {
   reference: text("reference").notNull().unique(),
   patientId: text("patient_id").notNull().references(() => user.id),
   slotId: uuid("slot_id").notNull().references(() => slot.id),
+  /** The first topic. All of them are in booking_topic. */
   topicId: uuid("topic_id").notNull().references(() => topic.id),
   status: bookingStatus("status").notNull().default("held"),
   holdExpiresAt: at("hold_expires_at"),
+  /** Asked only when the patient joins an online session. Empty until then. */
   patientCity: text("patient_city").notNull(),
   /** Set when the patient confirms, just before joining, that they are in India. */
   locationConfirmedAt: at("location_confirmed_at"),
@@ -213,6 +243,20 @@ export const booking = pgTable("booking", {
   check("booking_hold_has_expiry", sql`${t.status} <> 'held' or ${t.holdExpiresAt} is not null`),
 ]);
 
+/** Up to three topics of one booking, in the order the patient chose them. */
+export const bookingTopic = pgTable("booking_topic", {
+  bookingId: uuid("booking_id").notNull().references(() => booking.id, { onDelete: "cascade" }),
+  topicId: uuid("topic_id").notNull().references(() => topic.id),
+  position: integer("position").notNull().default(0),
+}, (t) => [primaryKey({ columns: [t.bookingId, t.topicId] })]);
+
+/** Private. The reason for coming in the patient's own words. Only the assigned clinician may read it. */
+export const bookingWords = pgTable("booking_words", {
+  bookingId: uuid("booking_id").primaryKey().references(() => booking.id, { onDelete: "cascade" }),
+  words: text("words").notNull(),
+  createdAt: createdAt(),
+});
+
 export const payment = pgTable("payment", {
   id: uuid("id").primaryKey().defaultRandom(),
   bookingId: uuid("booking_id").notNull().unique().references(() => booking.id),
@@ -226,6 +270,25 @@ export const payment = pgTable("payment", {
   refundedAt: at("refunded_at"),
   createdAt: createdAt(),
 }, (t) => [check("payment_amount_positive", sql`${t.amountPaise} >= 100`)]);
+
+/** Money the clinic took itself, such as cash or UPI at the desk. Kept apart from online payments. */
+export const clinicPayment = pgTable("clinic_payment", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  bookingId: uuid("booking_id").notNull().references(() => booking.id),
+  amountPaise: integer("amount_paise").notNull(),
+  method: text("method", { enum: ["cash", "upi", "card", "bank"] }).notNull(),
+  /** The day the money arrived, in India. */
+  receivedOn: date("received_on").notNull(),
+  recordedBy: text("recorded_by").notNull().references(() => user.id),
+  /** Taken back because it was a mistake. The row stays, so the record is complete. */
+  removedAt: at("removed_at"),
+  createdAt: createdAt(),
+}, (t) => [
+  index("clinic_payment_booking_idx").on(t.bookingId),
+  index("clinic_payment_received_idx").on(t.receivedOn),
+  uniqueIndex("clinic_payment_one_per_booking").on(t.bookingId).where(sql`${t.removedAt} is null`),
+  check("clinic_payment_amount_positive", sql`${t.amountPaise} >= 100`),
+]);
 
 /** What happened to a booking, and who did it. */
 export const bookingEvent = pgTable("booking_event", {
@@ -281,5 +344,27 @@ export const accessLog = pgTable("access_log", {
   bookingId: uuid("booking_id").references(() => booking.id),
   rangeFrom: date("range_from"),
   rangeTo: date("range_to"),
+  patientId: text("patient_id").references(() => user.id),
   createdAt: createdAt(),
-}, (t) => [index("access_log_booking_idx").on(t.bookingId)]);
+}, (t) => [index("access_log_booking_idx").on(t.bookingId), index("access_log_created_idx").on(t.createdAt)]);
+
+/** Facts the admin can change on the Settings page. One row. What is missing comes from content/site.ts and lib/policy.ts. */
+export const clinicSetting = pgTable("clinic_setting", {
+  id: integer("id").primaryKey().default(1),
+  facts: jsonb("facts").$type<Partial<ClinicFacts>>().notNull(),
+  updatedBy: text("updated_by").references(() => user.id),
+  updatedAt: at("updated_at").notNull().defaultNow(),
+}, (t) => [check("clinic_setting_one_row", sql`${t.id} = 1`)]);
+
+/** Changes that no other table remembers: times, settings, topics, patients and downloads. Never private words. */
+export const activity = pgTable("activity", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  actorId: text("actor_id").references(() => user.id),
+  kind: text("kind").notNull(),
+  /** A few plain words, such as the name of a topic or "24 to 48 hours". Never about anyone's health. */
+  detail: text("detail"),
+  therapistId: uuid("therapist_id").references(() => therapist.id, { onDelete: "set null" }),
+  bookingId: uuid("booking_id").references(() => booking.id, { onDelete: "set null" }),
+  patientId: text("patient_id").references(() => user.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("activity_created_idx").on(t.createdAt)]);

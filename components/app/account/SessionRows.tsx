@@ -1,19 +1,22 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { CLINIC_MAPS_HREF } from "@/content/site";
+import { useState } from "react";
 import type { PatientBookingDto } from "@/lib/contracts";
-import { addDays, indiaDate, shortDay } from "@/lib/dates";
+import { addDays, indiaDate, longDay, shortDay } from "@/lib/dates";
 import { formatPlace, formatTime } from "@/lib/format";
+import { useClinic } from "../ClinicProvider";
 import { PendingLink } from "../PendingLink";
 import { Portrait } from "../Portrait";
 import { StatusText } from "../StatusText";
-import { primaryButton, quietButton, tapLink } from "../styles";
+import { outlineButton, primaryButton, quietButton, tapLink } from "../styles";
+import { DayTile } from "./DayTile";
 
 const FIRST_PAST = 5;
+const lightButton = "relative inline-flex min-h-12 items-center justify-center rounded-full bg-[#fffaf0] px-6 font-bold text-primary transition-colors duration-200 hover:bg-white max-sm:w-full";
 
 /** The session that is on, or about to begin. It stands above everything else. */
 export function SessionNow({ booking: b, started }: { booking: PatientBookingDto; started: boolean }) {
+  const { mapsLink } = useClinic();
   const page = `/account/bookings/${b.id}`;
   return (
     <section aria-label={started ? "Your session now" : "Your session starts soon"} className="app-navy rounded-3xl p-5 text-[#fffaf0] sm:p-7">
@@ -28,15 +31,9 @@ export function SessionNow({ booking: b, started }: { booking: PatientBookingDto
         </div>
       </div>
       <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
-        {b.format === "online" ? (
-          <PendingLink href={page} className="relative inline-flex min-h-12 items-center justify-center rounded-full bg-[#fffaf0] px-6 font-bold text-primary transition-colors duration-200 hover:bg-white max-sm:w-full">
-            Join session
-          </PendingLink>
-        ) : (
+        {b.format === "online" ? <PendingLink href={page} className={lightButton}>Join session</PendingLink> : (
           <>
-            <a href={CLINIC_MAPS_HREF} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#fffaf0] px-6 font-bold text-primary transition-colors duration-200 hover:bg-white max-sm:w-full">
-              Open in Google Maps
-            </a>
+            <a href={mapsLink} target="_blank" rel="noopener noreferrer" className={lightButton}>Open in Google Maps</a>
             <PendingLink href={page} className="relative inline-flex min-h-11 items-center font-bold underline decoration-1 underline-offset-4">Details</PendingLink>
           </>
         )}
@@ -45,53 +42,77 @@ export function SessionNow({ booking: b, started }: { booking: PatientBookingDto
   );
 }
 
-/** The one thing to do next for a coming session, if there is one. */
-function NextThing({ booking: b }: { booking: PatientBookingDto }) {
-  const page = `/account/bookings/${b.id}`;
-  if (b.status === "held" && b.holdExpiresAt) {
-    return <PendingLink href={page} className={`${primaryButton} relative mt-4 w-full`}>Finish paying by {formatTime(b.holdExpiresAt)}</PendingLink>;
-  }
-  if (b.status === "confirmed" && !b.intakeSubmitted) {
-    return <PendingLink href={`${page}/intake`} className={`${tapLink} -mb-2 mt-1`}>Answer a few questions first</PendingLink>;
-  }
-  return null;
-}
-
-function Row({ booking: b, tag, day, children }: { booking: PatientBookingDto; tag: boolean; day: string; children?: ReactNode }) {
-  return (
-    <>
-      <div className="flex items-center gap-4">
-        {b.therapist.photoUrl && <Portrait photoUrl={b.therapist.photoUrl} className="w-12" />}
-        <div className="min-w-0 flex-1">
-          <PendingLink href={`/account/bookings/${b.id}`} className={`${tapLink} app-open -my-1.5 text-lg leading-snug`}>
-            {day}, {formatTime(b.startsAt)}
-          </PendingLink>
-          <p className="text-muted-foreground">{b.therapist.name}, {formatPlace(b).toLowerCase()}</p>
-          {tag && <p><StatusText status={b.status} /></p>}
-        </div>
-      </div>
-      {children}
-    </>
-  );
-}
+const named = (startsAt: string, today: string) => {
+  const day = indiaDate(startsAt);
+  return day === today ? "Today" : day === addDays(today, 1) ? "Tomorrow" : null;
+};
 
 /** Today and tomorrow in words, everything else as a date. The year only when it is not this one. */
 function nameOfDay(startsAt: string, today: string) {
   const day = indiaDate(startsAt);
-  if (day === today) return "Today";
-  if (day === addDays(today, 1)) return "Tomorrow";
-  return day.slice(0, 4) === today.slice(0, 4) ? shortDay(day) : `${shortDay(day)} ${day.slice(0, 4)}`;
+  return named(startsAt, today) ?? (day.slice(0, 4) === today.slice(0, 4) ? shortDay(day) : `${shortDay(day)} ${day.slice(0, 4)}`);
 }
 
-export function ComingSessions({ bookings, today }: { bookings: PatientBookingDto[]; today: string }) {
+/** The next session, large enough to read at a glance, with the one thing to do about it. */
+function NextSession({ booking: b, today }: { booking: PatientBookingDto; today: string }) {
+  const page = `/account/bookings/${b.id}`;
+  const near = named(b.startsAt, today);
   return (
-    <ul className="space-y-3">
-      {bookings.map((b) => (
-        <li key={b.id} className="app-tap app-card rounded-2xl border border-[#7d8fa0] bg-white p-4">
-          <Row booking={b} tag={b.status === "held"} day={nameOfDay(b.startsAt, today)}><NextThing booking={b} /></Row>
-        </li>
-      ))}
-    </ul>
+    <div className="rounded-3xl border border-line bg-white p-5 sm:p-7">
+      <p className="font-heading text-[1.7rem] leading-[1.1] tracking-[-0.04em]">{near ? `${near}, ${shortDay(indiaDate(b.startsAt)).split(", ")[1]}` : longDay(indiaDate(b.startsAt))}</p>
+      <p className="mt-1 text-lg font-bold">{formatTime(b.startsAt)} to {formatTime(b.endsAt)}</p>
+      <div className="mt-4 flex items-center gap-3.5 border-t pt-4">
+        {b.therapist.photoUrl && <Portrait photoUrl={b.therapist.photoUrl} className="w-12" />}
+        <div className="min-w-0">
+          <p className="font-bold break-words">{b.therapist.name}</p>
+          <p className="text-muted-foreground">{formatPlace(b)}</p>
+          {b.status === "held" && <p><StatusText status={b.status} /></p>}
+        </div>
+      </div>
+      <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-1">
+        {b.status === "held" && b.holdExpiresAt
+          ? <PendingLink href={page} className={`${primaryButton} relative`}>Finish paying by {formatTime(b.holdExpiresAt)}</PendingLink>
+          : <PendingLink href={page} className={`${outlineButton} relative`}>See this session</PendingLink>}
+        {b.status === "confirmed" && !b.intakeSubmitted && (
+          <PendingLink href={`${page}/intake`} className={`${tapLink} max-sm:mx-auto max-sm:-mb-2`}>Questions before it (optional)</PendingLink>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const list = "divide-y overflow-hidden rounded-2xl border border-line bg-white";
+
+function Row({ booking: b, today, tag }: { booking: PatientBookingDto; today: string; tag: boolean }) {
+  const near = named(b.startsAt, today);
+  const day = nameOfDay(b.startsAt, today);
+  return (
+    <li className="app-tap flex gap-4 p-4">
+      <DayTile date={indiaDate(b.startsAt)} />
+      <div className="min-w-0 flex-1 self-center leading-snug">
+        <PendingLink href={`/account/bookings/${b.id}`} className={`${tapLink} app-open -my-2.5 text-lg`}>
+          {/* The leaf beside it shows the date. */}
+          <span><span className={near ? "" : "sr-only"}>{day}, </span>{formatTime(b.startsAt)}</span>
+        </PendingLink>
+        <p className="mt-0.5 break-words">{b.therapist.name}</p>
+        <p className="text-muted-foreground">{formatPlace(b)}</p>
+        {tag && <p className="mt-0.5"><StatusText status={b.status} /></p>}
+      </div>
+    </li>
+  );
+}
+
+export function ComingSessions({ bookings: [next, ...later], today }: { bookings: PatientBookingDto[]; today: string }) {
+  return (
+    <>
+      <ul><li><NextSession booking={next} today={today} /></li></ul>
+      {later.length > 0 && (
+        <>
+          <h3 className="mt-6 mb-2.5 font-sans text-base font-bold tracking-normal">After that</h3>
+          <ul className={list}>{later.map((b) => <Row key={b.id} booking={b} today={today} tag={b.status === "held"} />)}</ul>
+        </>
+      )}
+    </>
   );
 }
 
@@ -100,16 +121,14 @@ export function PastSessions({ bookings, today }: { bookings: PatientBookingDto[
   const [all, setAll] = useState(false);
   return (
     <>
-      <ul className="app-list divide-y">
+      {/* A session that is over says so by standing here. Only the exceptions need a word. */}
+      <ul className={list}>
         {(all ? bookings : bookings.slice(0, FIRST_PAST)).map((b) => (
-          // A session that is over says so by standing here. Only the exceptions need a word.
-          <li key={b.id} className="app-tap py-4 sm:first:pt-1">
-            <Row booking={b} tag={b.status !== "confirmed" && b.status !== "completed"} day={nameOfDay(b.startsAt, today)} />
-          </li>
+          <Row key={b.id} booking={b} today={today} tag={b.status !== "confirmed" && b.status !== "completed"} />
         ))}
       </ul>
       {!all && bookings.length > FIRST_PAST && (
-        <button type="button" className={quietButton} onClick={() => setAll(true)}>Show all {bookings.length}</button>
+        <button type="button" className={`${quietButton} mt-1`} onClick={() => setAll(true)}>Show all {bookings.length}</button>
       )}
     </>
   );

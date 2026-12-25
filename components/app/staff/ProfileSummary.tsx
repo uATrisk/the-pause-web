@@ -1,5 +1,5 @@
 import type { TopicDto } from "@/lib/contracts";
-import { feeText } from "../booking/TherapistStep";
+import { feeText } from "@/lib/format";
 import { Portrait } from "../Portrait";
 import type { Profile } from "./ProfileFields";
 
@@ -15,7 +15,7 @@ export function ProfileSummary({ profile, topics }: { profile: Profile; topics: 
     ["Login email", profile.typed.email || "None"],
   ];
   return (
-    <div className="rounded-2xl border border-[#7d8fa0] bg-white p-4 sm:p-5">
+    <div className="rounded-2xl border border-line bg-white p-4 sm:p-5">
       <div className="flex items-center gap-4">
         <Portrait photoUrl={profile.picture} className="w-20" />
         <div className="min-w-0">

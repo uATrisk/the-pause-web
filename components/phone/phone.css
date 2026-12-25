@@ -1,6 +1,6 @@
 /* What makes the site feel like an app on a phone. One look on the public pages and in the app, which otherwise share no styles.
    Nothing here changes a laptop. */
-.phone-bar,.phone-icon,.phone-wait{display:none}
+.phone-bar,.phone-icon{display:none}
 .phone-bar-visitor ul{margin:0;padding:0;list-style:none}
 /* The public pages are the same file for everyone, so the note in the browser decides between "Profile" and "Log in". */
 html[data-member] .phone-bar [data-only=guest],html:not([data-member]) .phone-bar [data-only=member]{display:none}
@@ -12,21 +12,24 @@ html[data-member] .phone-bar [data-only=guest],html:not([data-member]) .phone-ba
   /* It floats, so the page runs on around and below it, also behind Safari's own buttons. A bar that touches the edge of
      the screen (4px in WebKit) makes Safari fill everything below it with one colour. */
   html:has(.phone-bar){--gap:max(10px,calc(env(safe-area-inset-bottom) - 12px));--bar:calc(54px + var(--gap));scroll-padding-bottom:calc(var(--bar) + 12px)}
-  .phone-bar{position:fixed;inset:auto 12px var(--gap);z-index:25;display:block;width:auto;max-width:440px;margin:0 auto;padding:0 8px;translate:none;transform:none;opacity:1;border-radius:27px;background:#f7f3eb url(/home/paper-cream.webp);background-size:512px;box-shadow:0 0 0 1px #10294924,0 6px 20px #102e3429;view-transition-name:phone-bar}
+  /* The strip along the very edge belongs to the phone: with its buttons folded away, Safari takes a tap there to bring them back. */
+  @media(display-mode:browser){html:has(.phone-bar){--gap:max(10px,calc(env(safe-area-inset-bottom) + 2px))}}
+  .phone-bar{position:fixed;inset:auto 12px var(--gap);z-index:25;display:block;width:auto;max-width:440px;margin:0 auto;padding:0 8px;translate:none;transform:none;opacity:1;border-radius:27px;background:#f7f3eb url(/home/paper-cream.webp);background-size:512px;box-shadow:0 0 0 1px #10294924,0 6px 20px #102e3429;touch-action:none}
   .phone-bar ul{display:flex;gap:0}
   .phone-bar li{flex:1 1 0;min-width:0}
-  .phone-bar a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:54px;padding:4px 2px 5px;border:0;color:#3c5064;font-size:.75rem;font-weight:700;line-height:1.2;letter-spacing:-.01em;white-space:nowrap;text-decoration:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-  .phone-bar a:after{display:none}
-  .phone-bar a:focus-visible{outline-offset:-3px}
+  .phone-bar :is(a,button){position:relative;display:flex;width:100%;flex-direction:column;align-items:center;justify-content:center;gap:0;min-height:54px;padding:4px 2px 5px;border:0;color:#3c5064;font-size:.75rem;font-weight:700;line-height:1.2;letter-spacing:-.01em;white-space:nowrap;text-decoration:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .phone-bar :is(a,button):after{display:none}
+  .phone-bar :is(a,button):focus-visible{outline-offset:-3px}
   .phone-icon{display:block;width:26px;height:26px;overflow:visible;fill:none;stroke:#16181d;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s cubic-bezier(.19,1,.22,1)}
   .phone-icon .tint{fill:#fffefa;transition:fill .15s ease}
-  .phone-bar a:active .phone-icon{transform:scale(.88)}
+  .phone-bar :is(a,button):active .phone-icon{transform:scale(.88)}
   /* The page that is open, or the one that was just tapped: the bar answers before the page does. */
-  .phone-bar a:is([data-open],[data-tapped]),.phone-bar a:has(.app-wait){color:#2256ac}
-  .phone-bar a:is([data-open],[data-tapped]) .tint,.phone-bar a:has(.app-wait) .tint{fill:#7fb2ff}
-  .phone-bar:is([data-leaving],:has(.app-wait)) a[data-open]:not([data-tapped],:has(.app-wait)){color:#3c5064}
-  .phone-bar:is([data-leaving],:has(.app-wait)) a[data-open]:not([data-tapped],:has(.app-wait)) .tint{fill:#fffefa}
-  .phone-bar .app-wait{display:none}
+  .phone-bar :is(a,button):is([data-open],[data-tapped]),.phone-bar :is(a,button):has(.app-asked){color:#2256ac}
+  .phone-bar :is(a,button):is([data-open],[data-tapped]) .tint,.phone-bar :is(a,button):has(.app-asked) .tint{fill:#7fb2ff}
+  .phone-bar:is([data-leaving],:has(.app-asked)) a[data-open]:not([data-tapped],:has(.app-asked)){color:#3c5064}
+  .phone-bar:is([data-leaving],:has(.app-asked)) a[data-open]:not([data-tapped],:has(.app-asked)) .tint{fill:#fffefa}
+  .phone-bar .app-asked{display:none}
+  .phone-bar a{opacity:1!important}
   /* The bar holds the main places, so the top keeps only the logo and the profile icon. A page without the bar keeps its menu. */
   body:has(.phone-bar-visitor) #menu{display:none}
   body:has(.phone-bar-visitor) .site-account{margin-right:0}
@@ -37,19 +40,17 @@ html[data-member] .phone-bar [data-only=guest],html:not([data-member]) .phone-ba
   .still .phone-bar,html:not([data-member]) body.still .account-guest{display:none!important}
   body:has(.phone-bar):has(:is(input:not([type=checkbox],[type=radio],[type=date]),textarea):focus) .phone-bar{display:none}
 
-  .phone-wait{position:fixed;inset:0;z-index:24;display:block;padding:26px 20px;overflow:hidden;background:#f7f3eb url(/home/paper-cream.webp);background-size:512px;animation:phone-wait-in .16s ease .14s both}
-  .phone-wait i{display:block;border-radius:18px;background:#10294912;animation:phone-breathe 1.5s ease-in-out infinite alternate}
-  .phone-wait i:first-child{width:58%;height:38px;margin-bottom:14px;border-radius:12px}
-  .phone-wait i:nth-child(2){width:38%;height:16px;margin-bottom:26px;border-radius:8px}
-  .phone-wait i:nth-child(n+3){height:92px;margin-bottom:14px}
-  .phone-wait i:nth-child(4){animation-delay:.15s}
-  .phone-wait i:nth-child(5){animation-delay:.3s}
-
   /* Buttons are for tapping, not for selecting their words. */
   button,summary{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 }
-@keyframes phone-wait-in{from{opacity:0}}
-@keyframes phone-breathe{to{opacity:.45}}
+
+/* When the next page takes longer than a moment: the logo, gently moving. Until it shows, it can't be in the way of a tap. */
+.wait{position:fixed;inset:0;z-index:24;display:flex;align-items:center;justify-content:center;padding-bottom:12vh;background:#f7f3eb url(/home/paper-cream.webp);background-size:512px;animation:wait-in .2s ease .4s both}
+.wait img{width:min(38vw,168px);height:auto;animation:wait-breathe 1.7s ease-in-out .4s infinite alternate}
+body:has(.desk) .wait{background:#f4f6f8}
+body:has(.desk) .wait img{width:132px}
+@keyframes wait-in{from{opacity:0;visibility:hidden}}
+@keyframes wait-breathe{from{transform:translateY(3px) scale(.985);opacity:.72}to{transform:translateY(-3px) scale(1.015);opacity:1}}
 
 /* Pop-ups rise from the bottom, near the thumb. The drag is in useSheet.ts. */
 @media(max-width:600px){
@@ -65,6 +66,7 @@ html[data-member] .phone-bar [data-only=guest],html:not([data-member]) .phone-ba
 @keyframes sheet-in{from{transform:translateY(100%)}}
 @keyframes sheet-out{to{transform:translateY(100%)}}
 @media(prefers-reduced-motion:reduce){
-  .phone-wait,.phone-wait i,dialog.sheet[open],dialog.sheet.is-closing{animation:none!important}
+  dialog.sheet[open],dialog.sheet.is-closing{animation:none!important}
+  .wait img{animation:none!important}
 }
-@media print{.phone-bar,.phone-wait{display:none!important}body:has(.phone-bar){padding-bottom:0}}
+@media print{.phone-bar,.wait{display:none!important}body:has(.phone-bar){padding-bottom:0}}

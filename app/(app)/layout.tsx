@@ -16,7 +16,7 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   ...appMetadata,
-  title: "The Pause — Booking",
+  title: "The Pause · Booking",
   description: "Booking and staff screens for The Pause.",
   // Booking, login, account and staff screens never appear in search, not even after launch.
   robots: { index: false, follow: false },

@@ -12,7 +12,6 @@ export type Step = (typeof STEPS)[number];
 export interface PatientDetails {
   fullName: string;
   phone: string;
-  city: string;
   isAdult: boolean;
   isInIndia: boolean;
   treatment: boolean;
@@ -27,7 +26,10 @@ export interface Problem {
 
 export interface BookingState {
   step: Step;
-  topic: string | null;
+  /** Up to three, in the order they were chosen. */
+  topics: string[];
+  /** Written beside "Something else". Only the therapist ever reads it. */
+  ownWords: string;
   therapist: string | null;
   slot: SlotDto | null;
   /** An online session without cameras. */
@@ -46,7 +48,7 @@ export interface BookingState {
 }
 
 export type BookingEvent =
-  | { type: "topic"; topic: string }
+  | { type: "topics"; topics: string[]; ownWords: string; /** Still fits these topics, or was chosen on another page. */ therapist: string | null }
   | { type: "therapist"; therapist: string }
   | { type: "slot"; slot: SlotDto; audioOnly?: boolean }
   | { type: "privacy" }
@@ -63,7 +65,7 @@ type Failure = { code: ErrorCode; message: string; fields?: Record<string, strin
 
 export function firstState(signedIn: boolean): BookingState {
   return {
-    step: "topic", topic: null, therapist: null, slot: null, audioOnly: false, privacy: false, signedIn, details: null,
+    step: "topic", topics: [], ownWords: "", therapist: null, slot: null, audioOnly: false, privacy: false, signedIn, details: null,
     checkout: null, problem: null, fields: {}, slotsVersion: 0, payment: "ready",
   };
 }
@@ -71,27 +73,27 @@ export function firstState(signedIn: boolean): BookingState {
 export const stepNumber = (step: Step) => STEPS.indexOf(step) + 1;
 
 /** What a page that loads again needs to go on. */
-export type KeptBooking = Pick<BookingState, "step" | "topic" | "therapist" | "slot" | "audioOnly" | "privacy" | "details"> & { userId: string | null };
+export type KeptBooking = Pick<BookingState, "step" | "topics" | "ownWords" | "therapist" | "slot" | "audioOnly" | "privacy" | "details"> & { userId: string | null };
 
-export const toKeep = ({ step, topic, therapist, slot, audioOnly, privacy, details }: BookingState, userId: string | null): KeptBooking =>
-  ({ step, topic, therapist, slot, audioOnly, privacy, details, userId });
+export const toKeep = ({ step, topics, ownWords, therapist, slot, audioOnly, privacy, details }: BookingState, userId: string | null): KeptBooking =>
+  ({ step, topics, ownWords, therapist, slot, audioOnly, privacy, details, userId });
 
 /** The booking after the page was loaded again, at the step it was, or the last one that still makes sense. */
 export function resumed(kept: KeptBooking, userId: string | null, now: number): BookingState {
   const first = firstState(userId !== null);
   // Someone else has logged in here since.
   if (kept.userId !== null && userId !== null && kept.userId !== userId) return first;
-  const { topic, therapist, privacy } = kept;
+  const { topics, ownWords, therapist, privacy } = kept;
   const slot = kept.slot && Date.parse(kept.slot.startsAt) > now ? kept.slot : null;
   const details = userId !== null && kept.userId === userId ? kept.details : null;
   const answered: Record<Step, boolean> = {
-    topic: topic !== null, therapist: therapist !== null, time: slot !== null,
+    topic: topics.length > 0, therapist: therapist !== null, time: slot !== null,
     privacy: privacy && userId !== null, details: details !== null, pay: false,
   };
   const open = STEPS.findIndex((step) => !answered[step]);
   return {
     ...first, step: STEPS[Math.min(open, Math.max(0, STEPS.indexOf(kept.step)))],
-    topic, therapist, slot, audioOnly: kept.audioOnly, privacy, details,
+    topics, ownWords, therapist, slot, audioOnly: kept.audioOnly, privacy, details,
   };
 }
 
@@ -106,11 +108,12 @@ export function nextState(state: BookingState, event: BookingEvent): BookingStat
   const clear = { problem: null, fields: {} };
 
   switch (event.type) {
-    case "topic": {
-      const same = event.topic === state.topic;
+    case "topics": {
+      const same = event.topics.join() === state.topics.join() && event.ownWords === state.ownWords;
+      const stays = event.therapist === state.therapist;
       return {
-        ...state, ...clear, step: "therapist", topic: event.topic,
-        checkout: same ? state.checkout : null,
+        ...state, ...clear, step: "therapist", topics: event.topics, ownWords: event.ownWords, therapist: event.therapist,
+        slot: stays ? state.slot : null, checkout: same && stays ? state.checkout : null,
       };
     }
     case "therapist": {
@@ -176,7 +179,7 @@ function startFailed(state: BookingState, error: Failure): BookingState {
       };
     case "INVALID_INPUT": {
       const fields = error.fields ?? {};
-      if (fields.topicSlug) return { ...state, step: "topic", problem: { message: fields.topicSlug } };
+      if (fields.topicSlugs || fields.ownWords) return { ...state, step: "topic", problem: { message: fields.topicSlugs ?? fields.ownWords } };
       if (fields["consents.privacy"]) return { ...state, step: "privacy", privacy: false, problem: { message: fields["consents.privacy"] } };
       const known = Object.keys(fields).length > 0 && !fields.slotId;
       return known ? { ...state, step: "details", fields } : { ...state, problem };
@@ -210,7 +213,6 @@ export function checkDetails(d: PatientDetails, online: boolean): Record<string,
   const fields: Record<string, string> = {};
   if (!d.fullName.trim()) fields.fullName = "Enter your full name.";
   if (!/^(\+?91|0)?[6-9]\d{9}$/.test(d.phone.replace(/[\s()-]/g, ""))) fields.phone = "Enter a 10-digit Indian mobile number.";
-  if (!d.city.trim()) fields.city = "Enter your city.";
   if (!d.isAdult) fields.isAdult = "Online booking is only for people aged 18 or older.";
   if (!d.isInIndia) fields.isInIndia = "We can only offer sessions to people who are in India.";
   if (!d.treatment) fields["consents.treatment"] = "Please give your consent to continue.";
@@ -219,10 +221,10 @@ export function checkDetails(d: PatientDetails, online: boolean): Record<string,
 }
 
 export function bookingInput(state: BookingState): StartBookingInput | null {
-  const { topic, slot, details: d, privacy } = state;
-  if (!topic || !slot || !d) return null;
+  const { topics, slot, details: d, privacy } = state;
+  if (topics.length === 0 || !slot || !d) return null;
   return {
-    slotId: slot.id, topicSlug: topic, fullName: d.fullName, phone: d.phone, city: d.city, feePaise: slot.feePaise,
+    slotId: slot.id, topicSlugs: topics, ownWords: state.ownWords, fullName: d.fullName, phone: d.phone, feePaise: slot.feePaise,
     isAdult: d.isAdult, isInIndia: d.isInIndia, audioOnly: state.audioOnly,
     consents: { privacy, treatment: d.treatment, telehealth: d.telehealth },
   };

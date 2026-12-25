@@ -7,7 +7,7 @@ import { HOME } from "@/components/app/words";
 import { safeNext } from "@/lib/safe-next";
 import { getCurrentUser } from "@/server/queries";
 
-export const metadata: Metadata = { title: "Log in — The Pause" };
+export const metadata: Metadata = { title: "Come on in · Log in to The Pause" };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const next = safeNext((await searchParams).next);

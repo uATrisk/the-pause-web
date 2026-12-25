@@ -25,7 +25,7 @@ export function NextSteps({ therapist: { published, hasTimes, loginEmail }, onSh
     { done: loginEmail !== null, was: "Login set", now: "Set a login", act: onLogin },
   ];
   return (
-    <section aria-labelledby="next-steps" className="mb-5 app-yellow rounded-3xl px-5 py-4">
+    <section aria-labelledby="next-steps" className="mb-2 app-yellow rounded-2xl px-5 py-4">
       <h2 id="next-steps" className="text-xl">Still to do</h2>
       <ul className="mt-1.5">
         {steps.map(({ done, was, now, act }) => (

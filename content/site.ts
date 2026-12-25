@@ -61,7 +61,9 @@ export interface ClinicContact {
   phoneDisplay: string;
   phoneHref: string;
   whatsappNumber: string;
-  streetAddress: Confirmable<string>;
+  streetAddress: string;
+  address: { street: string; city: string; state: string; postcode: string };
+  mapsHref: string;
   eveningHours: Confirmable<string>;
 }
 
@@ -87,7 +89,6 @@ export const CLINIC_ADDRESS_PARTS = {
   city: "New Delhi",
   state: "Delhi",
   postcode: "110078",
-  full: CLINIC_STREET_ADDRESS,
 };
 export const CLINIC_MAPS_HREF = "https://maps.app.goo.gl/BBUp2wv6ypBtrQiw9";
 
@@ -108,11 +109,14 @@ export const WHATSAPP_CONTACT_DRAFT =
  * page (see server/site-content.ts) and take their place as soon as one is on the website.
  */
 export const siteContent: SiteContent = {
+  // The first values. The admin can change them in Settings, and then those are shown (see server/site-content.ts).
   clinic: {
     phoneDisplay: CLINIC_PHONE_DISPLAY,
     phoneHref: CLINIC_PHONE_HREF,
     whatsappNumber: CLINIC_WHATSAPP_NUMBER,
-    streetAddress: confirmed(CLINIC_STREET_ADDRESS),
+    streetAddress: CLINIC_STREET_ADDRESS,
+    address: CLINIC_ADDRESS_PARTS,
+    mapsHref: CLINIC_MAPS_HREF,
     eveningHours: unconfirmed,
   },
   services: [
@@ -222,6 +226,11 @@ export function formatFeeRange({ from, to }: Range): string {
   return from === to ? formatPaiseAsINR(from) : `${formatPaiseAsINR(from)} to ${formatPaiseAsINR(to)}`;
 }
 
+/** For a page about the service: what it costs depends on the therapist. */
+export function formatFeeFrom({ from, to }: Range): string {
+  return from === to ? formatPaiseAsINR(from) : `From ${formatPaiseAsINR(from)}, depending on the therapist`;
+}
+
 export function formatTherapistFees({ clinicPaise, onlinePaise }: TherapistFees): string {
   if (clinicPaise === null) return onlinePaise === null ? "Ask the clinic" : `${formatPaiseAsINR(onlinePaise)} online`;
   if (onlinePaise === null || onlinePaise === clinicPaise) return formatPaiseAsINR(clinicPaise);
@@ -241,6 +250,6 @@ export function formatMinutesRange({ from, to }: Range): string {
   return from === to ? formatSessionMinutes(from) : `${from} to ${to} minutes`;
 }
 
-export function getWhatsAppHref(message: string): string {
-  return `https://wa.me/${CLINIC_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+export function getWhatsAppHref(message: string, number = CLINIC_WHATSAPP_NUMBER): string {
+  return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 }

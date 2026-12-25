@@ -7,23 +7,23 @@ import { PageHeading } from "@/components/app/PageHeading";
 import { PendingLink } from "@/components/app/PendingLink";
 import { narrow, tapLink } from "@/components/app/styles";
 import { PAYMENT, PLACE } from "@/components/app/words";
-import { CLINIC_PHONE_DISPLAY, CLINIC_STREET_ADDRESS } from "@/content/site";
 import { formatDate, formatFee, formatTime } from "@/lib/format";
-import { getMyBooking, requireRole } from "@/server/queries";
+import { getClinic, getMyBooking, requireRole } from "@/server/queries";
 
-export const metadata: Metadata = { title: "Payment receipt — The Pause" };
+export const metadata: Metadata = { title: "All settled · Receipt from The Pause" };
 
 export default async function ReceiptPage({ params }: PageProps<"/account/bookings/[id]/receipt">) {
   const me = await requireRole("patient");
   const b = await getMyBooking((await params).id);
   if (!b?.payment?.paidAt) notFound();
   const { payment } = b;
+  const clinic = await getClinic();
   return (
     <>
       <PageHeading title="Payment receipt" back={<BackLink href={`/account/bookings/${b.id}`} name="Back to this session">This session</BackLink>}>
         <span className="block">The Pause, Center for Mental Health &amp; Psychological Care</span>
-        <span className="block text-base">{CLINIC_STREET_ADDRESS}</span>
-        <span className="block text-base">{CLINIC_PHONE_DISPLAY}</span>
+        <span className="block text-base">{clinic.address}</span>
+        <span className="block text-base">{clinic.phoneDisplay}</span>
       </PageHeading>
       <div className={`${narrow} sm:pt-3 pb-14`}>
         {payment.isTest && <p className="mb-3 font-bold">Test payment. No real money was taken.</p>}

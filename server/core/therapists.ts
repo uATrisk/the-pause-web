@@ -11,6 +11,7 @@ import type { StaffTherapistDto, TherapistDto, TherapistInput, TopicDto } from "
 import { isSiteIndexable } from "@/lib/env";
 import { onlineEnabled } from "./env";
 import { AppError, parse } from "./errors";
+import { freshSlug } from "./slugs";
 
 const real = alias(therapist, "real_therapist");
 
@@ -41,15 +42,26 @@ export function toTherapist(t: Row, links: { therapistId: string; slug: string }
   };
 }
 
+/** The topics people can choose now, in the clinic's own order. */
+export async function shownTopics(db: Db | Tx = getDb()): Promise<TopicDto[]> {
+  return db.select({ slug: topic.slug, label: topic.label }).from(topic).where(eq(topic.hidden, false)).orderBy(asc(topic.displayOrder));
+}
+
+/** Which therapist helps with which topic. A topic that the clinic hides counts nowhere. */
+export async function topicLinks(db: Db | Tx = getDb(), therapistId?: string) {
+  return db.select({ therapistId: therapistTopic.therapistId, slug: topic.slug })
+    .from(therapistTopic).innerJoin(topic, eq(topic.id, therapistTopic.topicId))
+    .where(and(eq(topic.hidden, false), therapistId ? eq(therapistTopic.therapistId, therapistId) : undefined));
+}
+
 /** The therapists on the public pages: the same ones that patients can book. */
 export async function publicTherapists(): Promise<{ topics: TopicDto[]; therapists: TherapistDto[] }> {
   const db = getDb();
   const [topics, people, links] = await Promise.all([
-    db.select({ slug: topic.slug, label: topic.label }).from(topic).orderBy(asc(topic.displayOrder)),
+    shownTopics(db),
     db.select().from(therapist).where(isBookable(db))
       .orderBy(asc(therapist.displayOrder), asc(therapist.name)),
-    db.select({ therapistId: therapistTopic.therapistId, slug: topic.slug })
-      .from(therapistTopic).innerJoin(topic, eq(topic.id, therapistTopic.topicId)),
+    topicLinks(db),
   ]);
   return { topics, therapists: people.map((t) => toTherapist(t, links)) };
 }
@@ -58,12 +70,11 @@ export async function publicTherapists(): Promise<{ topics: TopicDto[]; therapis
 export async function staffTherapists(): Promise<{ topics: TopicDto[]; therapists: StaffTherapistDto[]; onlineEnabled: boolean }> {
   const db = getDb();
   const [topics, people, links, upcoming, timed] = await Promise.all([
-    db.select({ slug: topic.slug, label: topic.label }).from(topic).orderBy(asc(topic.displayOrder)),
+    shownTopics(db),
     db.select({ t: therapist, loginEmail: user.email, bookable: sql<boolean>`${isBookable(db)}` })
       .from(therapist).leftJoin(user, eq(user.id, therapist.userId))
       .orderBy(asc(therapist.displayOrder), asc(therapist.name)),
-    db.select({ therapistId: therapistTopic.therapistId, slug: topic.slug })
-      .from(therapistTopic).innerJoin(topic, eq(topic.id, therapistTopic.topicId)),
+    topicLinks(db),
     db.select({ therapistId: slot.therapistId, count: sql<number>`count(*)::int` })
       .from(booking).innerJoin(slot, eq(slot.id, booking.slotId))
       .where(and(eq(booking.status, "confirmed"), gt(slot.startsAt, sql`now()`)))
@@ -90,7 +101,7 @@ const text = (most: number, empty: string, tidy: (typed: string) => string) =>
 const fee = z.number("Type the fee in rupees.").int("Type the fee in whole rupees.")
   .min(100, "The fee must be at least ₹1.").max(10_000_000, "The fee can be up to ₹1,00,000.").nullable();
 
-export const therapistSchema = z.object({
+export const profileShape = {
   name: text(80, "Type the therapist’s name.", tidyName),
   title: text(80, "Type a job title.", tidyTitle),
   qualifications: text(200, "Type the qualifications.", tidyList),
@@ -109,26 +120,23 @@ export const therapistSchema = z.object({
     .max(Math.ceil(MAX_PHOTO_BYTES / 3) * 4, "This photo is too large.")
     .refine((value) => value.startsWith(JPEG_START) && z.base64().safeParse(value).success, "This photo could not be read.")
     .nullable().optional(),
-}).refine((v) => v.feeClinicPaise !== null || v.feeOnlinePaise !== null, {
+};
+
+export const therapistSchema = z.object(profileShape).refine((v) => v.feeClinicPaise !== null || v.feeOnlinePaise !== null, {
   path: ["feeClinicPaise"], message: "Type a fee for the clinic, online or both.",
 });
 
-function slugOf(name: string) {
-  return name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "therapist";
-}
-
 async function freeSlug(tx: Tx, name: string) {
-  const start = slugOf(name);
-  const taken = new Set((await tx.select({ slug: therapist.slug }).from(therapist)).map((r) => r.slug));
-  let slug = start;
-  for (let n = 2; taken.has(slug); n++) slug = `${start}-${n}`;
-  return slug;
+  return freshSlug(name, (await tx.select({ slug: therapist.slug }).from(therapist)).map((r) => r.slug), "therapist");
 }
 
+/** A hidden topic stays with the therapist, so it is there again when the clinic shows it again. */
 async function setTopics(tx: Tx, therapistId: string, slugs: string[]) {
-  const chosen = await tx.select({ id: topic.id }).from(topic).where(inArray(topic.slug, slugs));
+  const chosen = await tx.select({ id: topic.id }).from(topic).where(and(inArray(topic.slug, slugs), eq(topic.hidden, false)));
   if (chosen.length !== new Set(slugs).size) throw new AppError("INVALID_INPUT", { topicSlugs: "Please choose the topics again." });
-  await tx.delete(therapistTopic).where(eq(therapistTopic.therapistId, therapistId));
+  await tx.delete(therapistTopic).where(and(
+    eq(therapistTopic.therapistId, therapistId), inArray(therapistTopic.topicId, tx.select({ id: topic.id }).from(topic).where(eq(topic.hidden, false))),
+  ));
   await tx.insert(therapistTopic).values(chosen.map((c) => ({ therapistId, topicId: c.id })));
 }
 
@@ -173,17 +181,19 @@ export async function addTherapist(actorId: string, input: TherapistInput, isDem
   return getDb().transaction((tx) => insertTherapist(tx, actorId, input, isDemo, "added"));
 }
 
-/** The web address of a profile never changes, also when the name does. */
-export async function changeTherapist(actorId: string, id: string, input: TherapistInput) {
+/** Writes a whole profile. The web address never changes, also when the name does. */
+export async function applyProfile(tx: Tx, actorId: string, id: string, input: TherapistInput, how: "changed" | "edit_approved") {
   const { photo, topicSlugs, registration, ...data } = parse(therapistSchema, input);
-  return getDb().transaction(async (tx) => {
-    await locked(tx, id);
-    await tx.update(therapist).set({ ...data, registration: registration || null }).where(eq(therapist.id, id));
-    await setTopics(tx, id, topicSlugs);
-    if (photo !== undefined) await setPhoto(tx, id, photo);
-    await record(tx, id, actorId, "changed");
-    return { id };
-  });
+  await locked(tx, id);
+  await tx.update(therapist).set({ ...data, registration: registration || null }).where(eq(therapist.id, id));
+  await setTopics(tx, id, topicSlugs);
+  if (photo !== undefined) await setPhoto(tx, id, photo);
+  await record(tx, id, actorId, how);
+  return { id };
+}
+
+export async function changeTherapist(actorId: string, id: string, input: TherapistInput) {
+  return getDb().transaction((tx) => applyProfile(tx, actorId, id, input, "changed"));
 }
 
 /** Hiding stops new bookings. Sessions that are already booked stay as they are. */

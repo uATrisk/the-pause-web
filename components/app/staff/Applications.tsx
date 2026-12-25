@@ -36,7 +36,7 @@ export function Applications({ rows }: { rows: ApplicationRowDto[] }) {
   return (
     <>
       {ready.length > 0 && (
-        <section aria-labelledby="to-check" className="mb-7 app-yellow rounded-3xl px-5 py-4">
+        <section aria-labelledby="to-check" className="mb-6 app-yellow rounded-2xl px-5 py-4">
           <h2 id="to-check" className="text-xl">Ready for you to check</h2>
           <ul className="mt-1 divide-y divide-[#152c5033]">
             {ready.map((r) => (
@@ -49,9 +49,9 @@ export function Applications({ rows }: { rows: ApplicationRowDto[] }) {
         </section>
       )}
       {out.length > 0 && (
-        <section aria-labelledby="invited" className="mb-7">
+        <section aria-labelledby="invited" className="mb-6">
           <h2 id="invited" className="mb-2.5 text-xl">Invited</h2>
-          <ul className="divide-y rounded-2xl border border-[#7d8fa0] bg-white">
+          <ul className="divide-y rounded-2xl border border-line bg-white">
             {out.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-x-6 gap-y-0.5 px-4 py-2.5 sm:px-5">
                 <div className="min-w-0 max-sm:w-full sm:flex-1">

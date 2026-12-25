@@ -16,9 +16,9 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: PAPER,
     theme_color: PAPER,
     icons: [
-      { src: "/brand/app-192.png", sizes: "192x192", type: "image/png" },
-      { src: "/brand/app-512.png", sizes: "512x512", type: "image/png" },
-      { src: "/brand/app-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/brand/cobalt-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/brand/cobalt-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/brand/cobalt-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     // Shown when someone holds the icon.
     shortcuts: BOOKING_OPEN

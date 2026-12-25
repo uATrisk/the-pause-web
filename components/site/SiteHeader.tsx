@@ -16,7 +16,6 @@ const NAV_LINKS = [
   { href: "/", label: "Home" },
   { href: "/services", label: "Services" },
   { href: "/team", label: "Our team" },
-  { href: "/fees", label: "Fees" },
 ] as const;
 
 interface SiteHeaderProps {

@@ -1,11 +1,19 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { cache } from "react";
+import { clinicOf } from "@/lib/clinic";
 import type { CurrentUserDto, UserRole } from "@/lib/contracts";
 import {
   bookingOptions, clinicianSchedule, clinicianSession, coordinatorBooking, coordinatorBookings,
   patientBookings, staffSlots, type DateRange,
 } from "./core/reads";
+import { activityList } from "./core/activity";
+import { clinicFacts, staffTopics } from "./core/clinic";
+import { money } from "./core/money";
+import { overview } from "./core/overview";
+import { patientDetail, patients } from "./core/patients";
+import { editsWaiting, myProfile, waitingEdit } from "./core/profile-edits";
 import { listApplications, openApplication, sentApplication } from "./core/applications";
 import { emailReachesEveryone, onlineEnabled } from "./core/env";
 import { ownTherapist, staffTherapists } from "./core/therapists";
@@ -106,3 +114,49 @@ export async function getClinicianSchedule(dates: DateRange) {
 export async function getClinicianSession(id: string) {
   return clinicianSession((await requireRole("clinician")).id, id);
 }
+
+/** A therapist's own profile, with the changes that wait for the clinic. */
+export async function getMyProfile() {
+  return myProfile(await ownTherapist((await requireRole("clinician")).id));
+}
+
+export async function getWaitingEdit(therapistId: string) {
+  await requireRole("coordinator");
+  return waitingEdit(therapistId);
+}
+
+export async function getEditsWaiting() {
+  await requireRole("coordinator");
+  return editsWaiting();
+}
+
+export async function getOverview() {
+  await requireRole("coordinator");
+  return overview();
+}
+
+export async function getPatients() {
+  return patients((await requireRole("coordinator")).id);
+}
+
+export async function getPatient(id: string) {
+  return patientDetail((await requireRole("coordinator")).id, id);
+}
+
+export async function getMoney(dates: DateRange) {
+  await requireRole("coordinator");
+  return money(dates);
+}
+
+export async function getActivity(show: "changes" | "looked", before?: string) {
+  await requireRole("coordinator");
+  return activityList(show, before);
+}
+
+export async function getStaffTopics() {
+  await requireRole("coordinator");
+  return staffTopics();
+}
+
+/** The clinic's address, hours and rules. Public, and read once per request. Without a database, the fixed facts. */
+export const getClinic = cache(async () => (process.env.DATABASE_URL ? clinicFacts() : clinicOf()));

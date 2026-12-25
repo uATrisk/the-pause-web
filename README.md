@@ -17,6 +17,8 @@ Everyone logs in at `/login` with an email code. Without a Resend key, codes pri
 
 `npm run staff:add -- <email> coordinator` makes someone the admin, once. After that everything happens on the website, from any device: add a therapist, change the profile, photo and fees, put them on the website or take them off, add times, and choose which email opens a therapist's schedule. An admin can also book as a patient, and be a therapist, with the same login. "Admin" at the top of the page changes between those areas.
 
+The admin area also has the patients, the money (with downloads for Excel), a record of who changed or opened what, and the clinic's settings: address, phone, opening hours, ways to pay, the rule for changing and cancelling, and the topics. What is saved under Settings is on the website at once; until then the website uses `content/site.ts`. Therapists change their own profile at `/clinician/profile`, and the admin approves it on the therapist's page. What patients write in their own words is read only by their therapist (`booking_words`).
+
 - A new therapist is hidden until the admin puts them on the website. Our team, Services and Fees then show their facts in place of the placeholders.
 - Test profiles leave the website as soon as a real therapist is on it.
 - To book for someone who called or sent a message, tap an open time, then "Book it for a patient". They can log in with the email you type. Nothing is paid online.

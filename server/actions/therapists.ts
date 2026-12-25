@@ -2,6 +2,7 @@
 import { z } from "zod";
 import type { TherapistInput } from "@/lib/contracts";
 import { parse } from "@/server/core/errors";
+import * as edits from "@/server/core/profile-edits";
 import * as therapists from "@/server/core/therapists";
 import { refreshPublicPages } from "@/server/public-pages";
 import { run } from "@/server/run";
@@ -49,4 +50,23 @@ export async function setTherapistLogin(input: { id: string; email: string }) {
 export async function removeTherapistLogin(input: { id: string }) {
   return run("coordinator", "removeTherapistLogin", async (me) =>
     therapists.removeTherapistLogin(me.id, parse(z.object({ id }), input).id));
+}
+
+/** `seen` is when the changes on the admin's screen were sent, so nobody approves something they have not read. */
+const decision = z.object({ id, seen: z.iso.datetime() });
+
+export async function approveProfile(input: { id: string; seen: string }) {
+  return run("coordinator", "approveProfile", async (me) => {
+    const data = parse(decision, input);
+    const result = await edits.approveEdit(me.id, data.id, data.seen);
+    refreshPublicPages();
+    return result;
+  });
+}
+
+export async function returnProfile(input: { id: string; seen: string; note: string }) {
+  return run("coordinator", "returnProfile", async (me) => {
+    const data = parse(decision, input);
+    return edits.returnEdit(me.id, data.id, data.seen, input.note);
+  });
 }

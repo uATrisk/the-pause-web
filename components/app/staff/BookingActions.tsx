@@ -29,7 +29,7 @@ export function BookingActions({ booking, openSlots, now }: {
   const { status } = booking;
   const canCancel = status === "confirmed" || status === "held";
   return (
-    <div className="space-y-8">
+    <div className="grid gap-5 empty:hidden">
       {message && <Notice tone="success">{message}</Notice>}
       {status === "confirmed" && booking.format === "online" && <MeetingLink key={booking.startsAt} booking={booking} />}
       <Outcome
@@ -42,7 +42,7 @@ export function BookingActions({ booking, openSlots, now }: {
         onSaved={() => done("Saved.")}
       />
       {canCancel && (
-        <div className="app-rows flex flex-wrap gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           {status === "confirmed" && (
             <button type="button" className={outlineButton} onClick={() => { setMessage(""); setOpen("move"); }}>Move to another time</button>
           )}

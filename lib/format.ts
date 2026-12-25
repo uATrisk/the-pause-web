@@ -1,4 +1,4 @@
-import type { SessionFormat } from "./contracts";
+import type { SessionFormat, TherapistDto } from "./contracts";
 const ZONE = "Asia/Kolkata";
 
 export function formatFee(paise: number): string {
@@ -45,4 +45,11 @@ export function formatDateTime(iso: string): string {
 export function formatPlace({ format, audioOnly }: { format: SessionFormat; audioOnly: boolean }): string {
   if (format === "clinic") return "At the clinic";
   return audioOnly ? "Online, audio only" : "Online, video";
+}
+
+/** One therapist's fees in a line. One amount when both kinds of session cost the same. */
+export function feeText({ feeClinicPaise, feeOnlinePaise }: Pick<TherapistDto, "feeClinicPaise" | "feeOnlinePaise">): string {
+  if (feeClinicPaise === null) return feeOnlinePaise === null ? "" : `${formatFee(feeOnlinePaise)} online`;
+  if (feeOnlinePaise === null || feeOnlinePaise === feeClinicPaise) return formatFee(feeClinicPaise);
+  return `${formatFee(feeClinicPaise)} at the clinic, ${formatFee(feeOnlinePaise)} online`;
 }

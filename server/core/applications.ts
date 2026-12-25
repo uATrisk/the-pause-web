@@ -1,18 +1,19 @@
 import "server-only";
 import { tidyLanguages, tidyLines, tidyList, tidyName, tidyTitle } from "@/lib/tidy";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { asc, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
+import { desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, type Tx } from "@/db";
-import { therapist, therapistApplication, topic } from "@/db/schema";
+import { therapist, therapistApplication } from "@/db/schema";
 import type {
   ApplicationDraft, ApplicationDto, ApplicationRowDto, ApproveApplicationInput, OpenApplicationDto, SaveApplicationInput,
 } from "@/lib/contracts";
 import { indiaDate } from "@/lib/dates";
 import { INVITE_DAYS } from "@/lib/policy";
+import { note } from "./activity";
 import { appUrl } from "./env";
 import { AppError, parse } from "./errors";
-import { insertTherapist, linkLogin, loginEmail, setShown, therapistSchema } from "./therapists";
+import { insertTherapist, linkLogin, loginEmail, setShown, shownTopics, therapistSchema } from "./therapists";
 
 type Row = typeof therapistApplication.$inferSelect;
 
@@ -83,8 +84,6 @@ const tidyDraft = (draft: ApplicationDraft): ApplicationDraft => ({
   languages: tidyLanguages(draft.languages), bio: tidyLines(draft.bio),
 });
 
-const topics = () => getDb().select({ slug: topic.slug, label: topic.label }).from(topic).orderBy(asc(topic.displayOrder));
-
 /** The form behind a link, or null when the link is wrong, too old, cancelled or used up. */
 export async function openApplication(token: string): Promise<OpenApplicationDto | null> {
   const id = idOf(token);
@@ -99,7 +98,7 @@ export async function openApplication(token: string): Promise<OpenApplicationDto
     return { status: row.status, draft: EMPTY, photo: null, note: null, topics: [], missing: [], hasLogin: userId !== null };
   }
   return {
-    status: "open", draft: row.draft ? tidyDraft(row.draft) : { ...EMPTY, name: tidyName(row.invitedName) }, photo: row.photoBase64, note: row.note, topics: await topics(),
+    status: "open", draft: row.draft ? tidyDraft(row.draft) : { ...EMPTY, name: tidyName(row.invitedName) }, photo: row.photoBase64, note: row.note, topics: await shownTopics(),
     missing: row.draft ? Object.keys(problems(row.draft)) : [], hasLogin: false,
   };
 }
@@ -145,9 +144,12 @@ export async function inviteTherapist(actorId: string, name: string) {
   const { name: invitedName } = parse(z.object({
     name: z.string().transform(tidyName).pipe(z.string().min(1, "Type the therapist’s name.").max(80, "Use up to 80 letters.")),
   }), { name });
-  const [row] = await getDb().insert(therapistApplication).values({ invitedName, invitedBy: actorId, expiresAt: lastDay() })
-    .returning({ id: therapistApplication.id });
-  return { link: inviteLink(row.id) };
+  return getDb().transaction(async (tx) => {
+    const [row] = await tx.insert(therapistApplication).values({ invitedName, invitedBy: actorId, expiresAt: lastDay() })
+      .returning({ id: therapistApplication.id });
+    await note(tx, actorId, "form_invited", { detail: invitedName });
+    return { link: inviteLink(row.id) };
+  });
 }
 
 type Glance = Omit<Row, "photoBase64">;
@@ -201,12 +203,13 @@ export async function approveApplication(actorId: string, { id, therapist: input
 
 /** Opens the same link again, with what should change. */
 export async function returnApplication(actorId: string, id: string, rawNote: string) {
-  const { note } = parse(z.object({
+  const { note: words } = parse(z.object({
     note: z.string().trim().min(1, "Write what should change.").max(500, "Use up to 500 letters."),
   }), { note: rawNote });
   return getDb().transaction(async (tx) => {
-    await waiting(tx, id);
-    await tx.update(therapistApplication).set({ status: "open", note, expiresAt: lastDay(), updatedAt: sql`now()` })
+    const row = await waiting(tx, id);
+    await note(tx, actorId, "form_returned", { detail: nameOf(row) });
+    await tx.update(therapistApplication).set({ status: "open", note: words, expiresAt: lastDay(), updatedAt: sql`now()` })
       .where(eq(therapistApplication.id, id));
     return { link: inviteLink(id) };
   });
@@ -217,6 +220,7 @@ export async function closeApplication(actorId: string, id: string) {
   return getDb().transaction(async (tx) => {
     const row = await locked(tx, id);
     if (row.status === "approved") throw new AppError("WRONG_STATE", undefined, "This therapist is already approved.");
+    await note(tx, actorId, "form_closed", { detail: nameOf(row) });
     await tx.update(therapistApplication).set({
       status: "closed", decidedBy: actorId, draft: null, photoBase64: null, note: null, updatedAt: sql`now()`,
     }).where(eq(therapistApplication.id, id));

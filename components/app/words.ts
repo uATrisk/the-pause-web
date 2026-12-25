@@ -1,4 +1,4 @@
-import type { BookingStatus, PaymentStatus, SessionFormat, UserRole } from "@/lib/contracts";
+import type { BookingStatus, ClinicMethod, PaymentStatus, SessionFormat, UserRole } from "@/lib/contracts";
 
 export const PLACE: Record<SessionFormat, string> = { clinic: "At the clinic", online: "Online" };
 
@@ -24,3 +24,6 @@ export const HOME: Record<UserRole, string> = {
   clinician: "/clinician",
   coordinator: "/coordinator",
 };
+
+/** How the clinic took a payment itself. */
+export const METHOD: Record<ClinicMethod, string> = { cash: "Cash", upi: "UPI", card: "Card", bank: "Bank transfer" };

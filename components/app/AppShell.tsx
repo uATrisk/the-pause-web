@@ -5,27 +5,25 @@ import { AccountMenu } from "@/components/account/AccountMenu";
 import { GuestIcon } from "@/components/account/GuestIcon";
 import { Logo } from "@/components/site/Logo";
 import { PIN } from "@/components/site/SiteSymbols";
-import {
-  CLINIC_MAPS_HREF, CLINIC_PHONE_DISPLAY, CLINIC_PHONE_HREF, CLINIC_STREET_ADDRESS,
-} from "@/content/site";
-import type { UserRole } from "@/lib/contracts";
+import type { ClinicDto, UserRole } from "@/lib/contracts";
 import { BOOKING_OPEN } from "@/lib/flags";
 import { demoPayments } from "@/server/core/env";
+import { getClinic } from "@/server/queries";
 import { viewer } from "@/server/viewer";
+import { ClinicProvider } from "./ClinicProvider";
 import { RememberLogin } from "./RememberLogin";
-import { ShellNav } from "./ShellNav";
 
-/** Header and footer for every booking, account and staff screen. */
+/** Header and footer for the booking and account screens. The admin and the therapists have their own frame: desk/DeskShell. */
 export async function AppShell({ role, bar = true, children }: {
   role: UserRole | null;
   /** The bar with the main places, on phones. Off where one thing has to be finished, such as a booking. */
   bar?: boolean;
   children: ReactNode;
 }) {
-  const staff = role === "coordinator" || role === "clinician";
   // Before booking opens, the site may have no database to ask.
-  const current = role || BOOKING_OPEN ? await viewer() : null;
+  const [current, clinic] = await Promise.all([role || BOOKING_OPEN ? viewer() : null, getClinic()]);
   return (
+    <ClinicProvider clinic={clinic}>
     <div className="flex min-h-dvh flex-col">
       <RememberLogin loggedIn={current !== null} />
       <a href="#main" className="sr-only z-10 rounded-lg bg-white p-3 font-bold focus:not-sr-only focus:absolute focus:top-2 focus:left-2">
@@ -41,64 +39,55 @@ export async function AppShell({ role, bar = true, children }: {
           <Logo className="-ml-[3px] h-7 w-auto md:h-[clamp(1.89rem,2.34vw,2.96rem)]" />
         </Link>
         {/* On phones the number is in the footer, so the top stays calm. */}
-        {!staff && (
-          <a href={CLINIC_PHONE_HREF} className="hidden min-h-11 flex-col justify-center text-right text-sm leading-snug hover:text-accent md:flex">
-            <span>Need help? Call us</span> <strong>{CLINIC_PHONE_DISPLAY}</strong>
-          </a>
-        )}
-        {staff && <ShellNav role={role} />}
+        <a href={clinic.phoneHref} className="hidden min-h-11 flex-col justify-center text-right text-sm leading-snug hover:text-accent md:flex">
+          <span>Need help? Call us</span> <strong>{clinic.phoneDisplay}</strong>
+        </a>
         {!current && bar && BOOKING_OPEN && <GuestIcon />}
-        {current && (
-          <div className={staff ? "order-3" : ""}>
-            <AccountMenu account={{ fullName: current.fullName, email: current.email, areas: current.areas }} current={role} />
-          </div>
-        )}
+        {current && <AccountMenu account={{ fullName: current.fullName, email: current.email, areas: current.areas }} current={role} />}
       </header>
       <main id="main" tabIndex={-1} className="flex-1">
         {children}
       </main>
-      <Footer staff={staff} fees={bar} />
-      {!staff && bar && BOOKING_OPEN && <PhoneBar place="app" member={current !== null} />}
+      <Footer clinic={clinic} fees={bar} />
+      {bar && BOOKING_OPEN && <PhoneBar place="app" member={current !== null} />}
     </div>
+    </ClinicProvider>
   );
 }
 
 const quietLink = "inline-flex min-h-11 items-center font-bold text-foreground underline decoration-1 underline-offset-4";
 const footerLink = "inline-flex min-h-11 items-center underline decoration-[#fffaf066] decoration-1 underline-offset-4 hover:decoration-[#fffaf0]";
 
-/** The public footer. Staff get the short version, so their lists stay near the end of the page.
-    On a phone it is a few quiet lines on the same paper, because an app has no website footer under every screen. */
-function Footer({ staff, fees }: { staff: boolean; /** On phones the bar has no place for Fees. */ fees: boolean }) {
+/** The public footer. On a phone it is a few quiet lines on the same paper, because an app has no website footer under every screen. */
+function Footer({ clinic, fees }: { clinic: ClinicDto; /** Left out while booking, where the fee stands beside each therapist. */ fees: boolean }) {
   return (
     <footer className="app-navy print:hidden text-[#fffaf0] max-sm:bg-transparent max-sm:bg-none max-sm:text-muted-foreground">
-      <div className={`mx-auto max-w-[88.125rem] px-5 max-sm:pt-0 max-sm:pb-6 md:w-[85%] md:px-0 ${staff ? "py-8" : "py-12 md:py-16"}`}>
-        {!staff && (
-          <p className="flex flex-wrap gap-x-6 border-t pt-3 sm:hidden">
-            <a className={quietLink} href={CLINIC_PHONE_HREF}>{CLINIC_PHONE_DISPLAY}</a>
-            <a className={quietLink} href={CLINIC_MAPS_HREF} target="_blank" rel="noopener noreferrer">Find the clinic</a>
-            {fees && <a className={quietLink} href="/fees">Fees</a>}
-          </p>
-        )}
-        {!staff && (
-          <div className="mb-7 hidden sm:grid gap-x-12 gap-y-5 border-b border-[#fffaf033] pb-6 md:grid-cols-[1fr_auto]">
-            <div>
-              <Link href="/" prefetch={false} className="inline-flex min-h-11 items-center">
-                <Logo tone="on-navy" className="-ml-[3px] h-7 w-auto md:h-[clamp(1.89rem,2.34vw,2.96rem)]" />
-              </Link>
-              <p className="mt-1 opacity-80">Center for Mental Health &amp; Psychological Care</p>
-              <div className="mt-3 flex max-w-[26em] items-start gap-2 text-[0.95rem]">
-                <svg viewBox="0 0 100 100" aria-hidden="true" className="mt-0.5 size-5 shrink-0 fill-[#a2cdec]"><path d={PIN} /></svg>
-                <div>
-                  <p className="leading-normal opacity-90">{CLINIC_STREET_ADDRESS}</p>
-                  <a className={`${footerLink} font-bold`} href={CLINIC_MAPS_HREF} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
-                </div>
+      <div className="mx-auto max-w-[88.125rem] px-5 py-12 max-sm:pt-0 max-sm:pb-6 md:w-[85%] md:px-0 md:py-16">
+        <p className="flex flex-wrap gap-x-6 border-t pt-3 sm:hidden">
+          <a className={quietLink} href={clinic.phoneHref}>{clinic.phoneDisplay}</a>
+          <a className={quietLink} href={clinic.mapsLink} target="_blank" rel="noopener noreferrer">Find the clinic</a>
+          {fees && <a className={quietLink} href="/fees">Fees</a>}
+        </p>
+        <div className="mb-7 hidden sm:grid gap-x-12 gap-y-5 border-b border-[#fffaf033] pb-6 md:grid-cols-[1fr_auto]">
+          <div>
+            <Link href="/" prefetch={false} className="inline-flex min-h-11 items-center">
+              <Logo tone="on-navy" className="-ml-[3px] h-7 w-auto md:h-[clamp(1.89rem,2.34vw,2.96rem)]" />
+            </Link>
+            <p className="mt-1 opacity-80">Center for Mental Health &amp; Psychological Care</p>
+            <div className="mt-3 flex max-w-[26em] items-start gap-2 text-[0.95rem]">
+              <svg viewBox="0 0 100 100" aria-hidden="true" className="mt-0.5 size-5 shrink-0 fill-[#a2cdec]"><path d={PIN} /></svg>
+              <div>
+                <p className="leading-normal opacity-90">{clinic.address}</p>
+                <a className={`${footerLink} font-bold`} href={clinic.mapsLink} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
               </div>
             </div>
-            <a className={`${footerLink} justify-self-start font-bold`} href={CLINIC_PHONE_HREF}>{CLINIC_PHONE_DISPLAY}</a>
-            {fees && <a className={`${footerLink} justify-self-start min-[761px]:hidden`} href="/fees">Fees</a>}
           </div>
-        )}
-        <p className={`max-w-[52em] text-[0.95rem] leading-relaxed max-sm:text-sm ${staff ? "max-sm:border-t max-sm:pt-4" : "max-sm:pt-1"}`}>
+          <p className="flex flex-col items-start">
+            <a className={`${footerLink} font-bold`} href={clinic.phoneHref}>{clinic.phoneDisplay}</a>
+            {fees && <a className={footerLink} href="/fees">Fees</a>}
+          </p>
+        </div>
+        <p className="max-w-[52em] text-[0.95rem] leading-relaxed max-sm:pt-1 max-sm:text-sm">
           The Pause is not an emergency service. If you or someone else is in danger, call{" "}
           <a className="font-bold underline underline-offset-4" href="tel:112">112</a>. For free mental health support at any hour, call
           Tele MANAS on <a className="font-bold underline underline-offset-4" href="tel:14416">14416</a>.

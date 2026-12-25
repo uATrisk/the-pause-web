@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { PendingLink } from "./PendingLink";
 
-const row = "-ml-1 flex min-h-11 w-fit cursor-pointer items-center gap-1.5 font-bold text-foreground active:opacity-60 disabled:opacity-50 sm:hidden";
+const row = "app-back -ml-1 flex min-h-11 w-fit cursor-pointer items-center gap-1.5 font-bold text-foreground active:opacity-60 disabled:opacity-50 sm:hidden";
 const arrow = (
   <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="m14.5 5-7 7 7 7" />

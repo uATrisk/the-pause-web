@@ -23,15 +23,36 @@ const previews = await Promise.all(TOPS.map(async (name) => {
 }));
 await writeFile("components/site/previews.ts", `/** Made by scripts/make-phone-files.mjs. pictures.ts turns them into soft copies. */\nexport const PREVIEWS = {\n${previews.join("")}} as const;\n`);
 
+// Phones and laptops keep an icon for a long time, so a changed one needs new names here and in app/manifest.ts.
 const icon = await readFile("app/icon.svg", "utf8");
+const ground = icon.match(/<rect [^>]*fill="(#[0-9A-Fa-f]{6})"/)?.[1];
 // Android cuts this one to its own shape, so the colour fills it and the symbol keeps clear of the edge.
 const symbol = icon.match(/<g transform="translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+)\)">([\s\S]*)<\/g>\s*<\/svg>/);
-if (!symbol) throw new Error("app/icon.svg has another shape now. Change this script to match.");
+if (!symbol || !ground) throw new Error("app/icon.svg has another shape now. Change this script to match.");
 const [, x, y, scale, paths] = symbol;
-const maskable = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#C5E0F6"/><g transform="translate(256 256) scale(.8) translate(-256 -256) translate(${x} ${y}) scale(${scale})">${paths}</g></svg>`;
-for (const [name, svg, size] of [["app-192", icon, 192], ["app-512", icon, 512], ["app-maskable-512", maskable, 512]]) {
+const maskable = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="${ground}"/><g transform="translate(256 256) scale(.8) translate(-256 -256) translate(${x} ${y}) scale(${scale})">${paths}</g></svg>`;
+for (const [name, svg, size] of [["cobalt-192", icon, 192], ["cobalt-512", icon, 512], ["cobalt-maskable-512", maskable, 512]]) {
   await sharp(Buffer.from(svg), { density: 144 }).resize(size, size).png({ palette: true }).toFile(`public/brand/${name}.png`);
 }
+// An iPhone rounds the corners itself, so its icon has none.
+await sharp(Buffer.from(icon.replace(/ rx="\d+"/, "")), { density: 144 }).resize(180, 180).png().toFile("app/apple-icon.png");
+// One file with three sizes, for browsers that do not take the drawing itself.
+const small = await Promise.all([16, 32, 48].map(async (size) => ({ size, png: await sharp(Buffer.from(icon), { density: 144 }).resize(size, size).png().toBuffer() })));
+const head = Buffer.alloc(6 + 16 * small.length);
+head.writeUInt16LE(1, 2);
+head.writeUInt16LE(small.length, 4);
+let place = head.length;
+small.forEach(({ size, png }, i) => {
+  const at = 6 + 16 * i;
+  head.writeUInt8(size, at);
+  head.writeUInt8(size, at + 1);
+  head.writeUInt16LE(1, at + 4);
+  head.writeUInt16LE(32, at + 6);
+  head.writeUInt32LE(png.length, at + 8);
+  head.writeUInt32LE(place, at + 12);
+  place += png.length;
+});
+await writeFile("app/favicon.ico", Buffer.concat([head, ...small.map(({ png }) => png)]));
 
 const data = async (file, type) => `data:${type};base64,${(await readFile(file)).toString("base64")}`;
 const site = await readFile("content/site.ts", "utf8");
@@ -40,7 +61,7 @@ if (!phone) throw new Error("The clinic's phone number is not in content/site.ts
 await writeFile("public/offline.html", `<!doctype html>
 <!-- Made by scripts/make-phone-files.mjs. Everything is inside this one file, because nothing else can be loaded when it shows. -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex"><meta name="theme-color" content="#f7f3eb"><title>No internet — The Pause</title>
+<meta name="robots" content="noindex"><meta name="theme-color" content="#f7f3eb"><title>No internet right now · The Pause</title>
 <style>
 @font-face{font-family:Fraunces;src:url(${await data("public/home/Fraunces_400Regular.woff2", "font/woff2")})}
 @font-face{font-family:Manrope;src:url(${await data("public/home/Manrope_400Regular.woff2", "font/woff2")})}

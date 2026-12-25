@@ -33,7 +33,7 @@ const profile = {
 const open = async (therapistId: string) =>
   (await db.select().from(slot).where(sql`${slot.therapistId} = ${therapistId} and ${slot.removedAt} is null`).orderBy(slot.startsAt));
 const add = async (therapistId: string, ...startTimes: string[]) => {
-  await createSlots({ therapistId, format: "clinic", date: day, startTimes });
+  await createSlots("desk", { therapistId, format: "clinic", date: day, startTimes });
   return open(therapistId);
 };
 const book = async (slotId: string, patientId: string, status: "confirmed" | "cancelled" = "confirmed") =>
@@ -68,40 +68,40 @@ describe("a therapist's own times", () => {
   });
 
   it("repeats a time every week, or saves none of them", async () => {
-    await createSlots({ therapistId: docId, format: "clinic", date: day, startTimes: ["18:00", "19:15"], weeks: 4 });
+    await createSlots("desk", { therapistId: docId, format: "clinic", date: day, startTimes: ["18:00", "19:15"], weeks: 4 });
     const made = await open(docId);
     expect(made).toHaveLength(8);
     expect(made[7].startsAt.toISOString()).toBe(at(addDays(day, 21), "19:15"));
-    await expect(createSlots({ therapistId: docId, format: "clinic", date: addDays(day, -7 + 7 * 3), startTimes: ["18:30"], weeks: 4 })).rejects.toEqual(code("SLOT_OVERLAP"));
-    await expect(createSlots({ therapistId: docId, format: "clinic", date: day, startTimes: ["08:00"], weeks: 13 })).rejects.toEqual(code("INVALID_INPUT"));
+    await expect(createSlots("desk", { therapistId: docId, format: "clinic", date: addDays(day, -7 + 7 * 3), startTimes: ["18:30"], weeks: 4 })).rejects.toEqual(code("SLOT_OVERLAP"));
+    await expect(createSlots("desk", { therapistId: docId, format: "clinic", date: day, startTimes: ["08:00"], weeks: 13 })).rejects.toEqual(code("INVALID_INPUT"));
     expect(await open(docId)).toHaveLength(8);
   });
 
   it("moves an open time, and refuses one that is too close, past or booked", async () => {
     const [first, second] = await add(docId, "18:00", "20:00");
-    await changeSlot({ slotId: first.id, date: day, time: "17:30" }, docId);
+    await changeSlot("doc", { slotId: first.id, date: day, time: "17:30" }, docId);
     expect((await open(docId)).map((s) => s.startsAt.toISOString())).toEqual([at(day, "17:30"), at(day, "20:00")]);
     const [moved] = await open(docId);
-    await expect(changeSlot({ slotId: moved.id, date: day, time: "19:30" }, docId)).rejects.toEqual(code("SLOT_OVERLAP"));
-    await expect(changeSlot({ slotId: moved.id, date: addDays(indiaToday(), -1), time: "10:00" }, docId)).rejects.toEqual(code("INVALID_INPUT"));
+    await expect(changeSlot("doc", { slotId: moved.id, date: day, time: "19:30" }, docId)).rejects.toEqual(code("SLOT_OVERLAP"));
+    await expect(changeSlot("doc", { slotId: moved.id, date: addDays(indiaToday(), -1), time: "10:00" }, docId)).rejects.toEqual(code("INVALID_INPUT"));
     await book(second.id, "ann");
-    await expect(changeSlot({ slotId: second.id, date: day, time: "21:30" }, docId)).rejects.toEqual(code("WRONG_STATE"));
-    await expect(removeSlot(second.id, docId)).rejects.toEqual(code("WRONG_STATE"));
+    await expect(changeSlot("doc", { slotId: second.id, date: day, time: "21:30" }, docId)).rejects.toEqual(code("WRONG_STATE"));
+    await expect(removeSlot("doc", second.id, docId)).rejects.toEqual(code("WRONG_STATE"));
     expect((await open(docId)).map((s) => s.id)).toEqual([moved.id, second.id]);
   });
 
   it("keeps the date of a cancelled booking when its old time moves", async () => {
     const [s] = await add(docId, "18:00");
     const old = await book(s.id, "ann", "cancelled");
-    await changeSlot({ slotId: s.id, date: addDays(day, 1), time: "18:00" }, docId);
+    await changeSlot("doc", { slotId: s.id, date: addDays(day, 1), time: "18:00" }, docId);
     const [kept] = await db.select({ startsAt: slot.startsAt }).from(booking).innerJoin(slot, eq(slot.id, booking.slotId)).where(eq(booking.id, old.id));
     expect(kept.startsAt.toISOString()).toBe(at(day, "18:00"));
   });
 
   it("never touches another therapist's time", async () => {
     const [theirs] = await add(otherId, "18:00");
-    await expect(changeSlot({ slotId: theirs.id, date: day, time: "19:30" }, docId)).rejects.toEqual(code("NOT_FOUND"));
-    await expect(removeSlot(theirs.id, docId)).rejects.toEqual(code("NOT_FOUND"));
+    await expect(changeSlot("doc", { slotId: theirs.id, date: day, time: "19:30" }, docId)).rejects.toEqual(code("NOT_FOUND"));
+    await expect(removeSlot("doc", theirs.id, docId)).rejects.toEqual(code("NOT_FOUND"));
     expect((await open(otherId))[0].id).toBe(theirs.id);
   });
 });

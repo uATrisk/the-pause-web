@@ -1,6 +1,9 @@
-import { CLINIC_PHONE_DISPLAY, CLINIC_PHONE_HREF } from "@/content/site";
+"use client";
+
+import { useClinic } from "./ClinicProvider";
 import { textLink } from "./styles";
 
 export function CallClinic({ before = "Call us on" }: { before?: string }) {
-  return <>{before} <a className={`${textLink} whitespace-nowrap`} href={CLINIC_PHONE_HREF}>{CLINIC_PHONE_DISPLAY}</a></>;
+  const { phoneHref, phoneDisplay } = useClinic();
+  return <>{before} <a className={`${textLink} whitespace-nowrap`} href={phoneHref}>{phoneDisplay}</a></>;
 }

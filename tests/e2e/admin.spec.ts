@@ -60,7 +60,8 @@ test("one login runs the whole clinic: add a therapist, add a time, book it, pay
   await world.logIn(context, world.coordinator, baseURL!);
   await page.goto("/admin");
   await expect(page).toHaveURL("/coordinator");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Therapists" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "More" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: "Therapists" }).click();
   await page.getByRole("link", { name: "Add one yourself" }).click();
 
   await page.getByRole("button", { name: "Add therapist" }).click();
@@ -112,8 +113,8 @@ test("one login runs the whole clinic: add a therapist, add a time, book it, pay
   await openArea(page, "My profile");
   await expect(page).toHaveURL("/account");
   await page.goto("/book");
-  const next = () => page.getByRole("button", { name: "Continue", exact: true }).click();
-  await page.getByRole("radio", { name: "Burnout" }).check();
+  const next = () => page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Burnout" }).check();
   await next();
   await page.getByRole("radio", { name: new RegExp(name) }).check();
   await next();
@@ -124,7 +125,6 @@ test("one login runs the whole clinic: add a therapist, add a time, book it, pay
   await next();
   await page.getByLabel("Full name").fill("Asha Admin");
   await page.getByLabel("Mobile number").fill("9800000002");
-  await page.getByLabel("City you are in now").fill("Pune");
   for (const box of await page.getByRole("checkbox").all()) await box.check();
   await next();
   await page.getByRole("button", { name: "Pay ₹101" }).click();

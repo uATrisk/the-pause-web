@@ -42,7 +42,7 @@ async function slotFor(therapistId: string) {
   return s.id;
 }
 const patientDetails = (slotId: string) => ({
-  slotId, topicSlug: "worry", fullName: "Test Person", phone: "98765 43210", city: "Delhi", isAdult: true, isInIndia: true, feePaise: 11_100,
+  slotId, topicSlugs: ["worry"], fullName: "Test Person", phone: "98765 43210", isAdult: true, isInIndia: true, feePaise: 11_100,
   consents: { privacy: true, treatment: true, telehealth: true },
 });
 
@@ -141,7 +141,7 @@ describe("test profiles beside real therapists", () => {
     await therapists.showTherapist("desk", real, true);
     expect(await names()).toEqual(["Real One"]);
     expect(await openSlots("test-one")).toBeNull();
-    await expect(startBooking({ id: "ann", email: "ann@example.com" }, patientDetails(slotId))).rejects.toEqual(wrongField("topicSlug"));
+    await expect(startBooking({ id: "ann", email: "ann@example.com" }, patientDetails(slotId))).rejects.toEqual(wrongField("topicSlugs"));
     expect((await therapists.staffTherapists()).therapists.map((t) => [t.name, t.published, t.bookable]))
       .toEqual([["Test One", true, false], ["Real One", true, true]]);
     await therapists.showTherapist("desk", real, false);

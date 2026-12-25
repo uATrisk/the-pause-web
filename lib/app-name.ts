@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 export const PAPER = "#f7f3eb";
 /** The blue wall at the top of the homepage. */
 export const WALL = "#c4e1f9";
+/** The plain page of the admin and the therapists: desk.css. */
+export const DESK = "#f4f6f8";
 
 /** On an iPhone's home screen. Android reads app/manifest.ts. */
 export const appMetadata: Metadata = {

@@ -40,7 +40,7 @@ export function WeekTimes({ name, from, today, now, everyDay, sessions, slots, f
     .filter(({ list }) => everyDay || list.length > 0);
   return (
     <>
-      <ul className="divide-y rounded-2xl border border-[#7d8fa0] bg-white *:first:rounded-t-[15px] *:last:rounded-b-[15px]">
+      <ul className="divide-y rounded-2xl border border-line bg-white *:first:rounded-t-[15px] *:last:rounded-b-[15px]">
         {days.map(({ day, list }) => (
           <li key={day} className="relative grid gap-x-6 gap-y-2 px-4 py-3 sm:grid-cols-[10rem_1fr] sm:px-5">
             {day >= today && (

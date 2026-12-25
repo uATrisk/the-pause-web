@@ -1,17 +1,13 @@
 import Link from "next/link";
-import {
-  CLINIC_MAPS_HREF,
-  CLINIC_PHONE_DISPLAY,
-  CLINIC_PHONE_HREF,
-  CLINIC_STREET_ADDRESS,
-} from "@/content/site";
+import { getSiteContent } from "@/server/site-content";
 import { BookButton } from "./BookButton";
 import { ContactButton } from "./ContactButton";
 import { InstallButton } from "./InstallButton";
 import { LabelIcon } from "./LabelIcon";
 import { Logo } from "./Logo";
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const { clinic } = await getSiteContent();
   return (
     <footer>
       <div className="wrap">
@@ -23,10 +19,10 @@ export function SiteFooter() {
           <div className="footer-location">
             <LabelIcon kind="location" />
             <div>
-              <p className="footer-address">{CLINIC_STREET_ADDRESS}</p>
+              <p className="footer-address">{clinic.streetAddress}</p>
               <a
                 className="maps-link"
-                href={CLINIC_MAPS_HREF}
+                href={clinic.mapsHref}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -35,7 +31,7 @@ export function SiteFooter() {
             </div>
           </div>
         </div>
-        <a href={CLINIC_PHONE_HREF}>{CLINIC_PHONE_DISPLAY}</a>
+        <a href={clinic.phoneHref}>{clinic.phoneDisplay}</a>
         <BookButton className="contact">Book a session</BookButton>
       </div>
       <div className="wrap footer-meta">

@@ -12,8 +12,8 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { StructuredData } from "@/components/site/StructuredData";
 import { faqs } from "@/content/faq";
-import { CLINIC_MAPS_HREF, CLINIC_STREET_ADDRESS } from "@/content/site";
 import { PAPER, WALL } from "@/lib/app-name";
+import { getSiteContent } from "@/server/site-content";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata("home");
@@ -21,7 +21,8 @@ export const metadata: Metadata = pageMetadata("home");
 /** On phones the blue wall begins at the top of the screen. */
 export const viewport: Viewport = { themeColor: [{ media: PHONE, color: WALL }, { color: PAPER }] };
 
-export default function HomePage() {
+export default async function HomePage() {
+  const { clinic } = await getSiteContent();
   preload("/home/wall.webp", { as: "image", fetchPriority: "low", media: "(min-width: 761px)" });
   preload("/home/wall-phone.webp", { as: "image", fetchPriority: "low", media: PHONE });
   preload("/home/heard-brush.webp", { as: "image", fetchPriority: "high", media: "(min-width: 761px)" });
@@ -258,10 +259,10 @@ export default function HomePage() {
               <div className="clinic-location">
                 <LabelIcon kind="location" />
                 <div>
-                  <p className="clinic-address">{CLINIC_STREET_ADDRESS}</p>
+                  <p className="clinic-address">{clinic.streetAddress}</p>
                   <a
                     className="maps-link"
-                    href={CLINIC_MAPS_HREF}
+                    href={clinic.mapsHref}
                     target="_blank"
                     rel="noopener noreferrer"
                   >

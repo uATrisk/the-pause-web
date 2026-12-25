@@ -6,17 +6,21 @@ import { formatPhone } from "@/lib/format";
 import { FieldError } from "../Notice";
 import { field, label, primaryButton } from "../styles";
 import { Check } from "./Check";
+import { PreviousButton, StepButtons } from "./StepBar";
 
 const EMPTY: PatientDetails = {
-  fullName: "", phone: "", city: "", isAdult: false, isInIndia: false, treatment: false, telehealth: false,
+  fullName: "", phone: "", isAdult: false, isInIndia: false, treatment: false, telehealth: false,
 };
 
-export function DetailsStep({ online, first, errors, onNext }: {
+export function DetailsStep({ online, first, errors, onDraft, onNext, onPrevious }: {
   online: boolean;
   first: Partial<PatientDetails>;
   /** Messages from the server, by field name. */
   errors: Record<string, string>;
+  /** Remembers what is typed, also when they go back without pressing Next. */
+  onDraft: (details: PatientDetails) => void;
   onNext: (details: PatientDetails) => void;
+  onPrevious: () => void;
 }) {
   const form = useRef<HTMLFormElement>(null);
   const [details, setDetails] = useState<PatientDetails>({ ...EMPTY, ...first, phone: formatPhone(first.phone ?? "") });
@@ -27,10 +31,12 @@ export function DetailsStep({ online, first, errors, onNext }: {
   }, [fields]);
 
   function set(change: Partial<PatientDetails>) {
-    setDetails({ ...details, ...change });
+    const next = { ...details, ...change };
+    setDetails(next);
+    onDraft(next);
   }
 
-  const text = (name: "fullName" | "phone" | "city", title: string, autoComplete: string) => (
+  const text = (name: "fullName" | "phone", title: string, autoComplete: string) => (
     <div>
       <label className={label} htmlFor={name}>{title}</label>
       <input
@@ -56,7 +62,6 @@ export function DetailsStep({ online, first, errors, onNext }: {
     >
       {text("fullName", "Full name", "name")}
       {text("phone", "Mobile number", "tel")}
-      {text("city", "City you are in now", "address-level2")}
       <fieldset>
         <legend className={label}>Please confirm</legend>
         <Check id="isAdult" checked={details.isAdult} onChange={(isAdult) => set({ isAdult })} error={fields.isAdult}>I am 18 or older.</Check>
@@ -70,7 +75,9 @@ export function DetailsStep({ online, first, errors, onNext }: {
           </Check>
         )}
       </fieldset>
-      <button className={primaryButton}>Continue</button>
+      <StepButtons previous={<PreviousButton onClick={onPrevious} />}>
+        <button className={`${primaryButton} sm:min-w-36`}>Next</button>
+      </StepButtons>
     </form>
   );
 }

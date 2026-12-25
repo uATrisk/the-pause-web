@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type MouseEvent } from "react";
-import { PendingLink } from "@/components/app/PendingLink";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { Asked, PendingLink } from "@/components/app/PendingLink";
 import { BarIcon, type BarIconName } from "./BarIcon";
 import { usePicturesAhead } from "./usePicturesAhead";
 import { useSettled } from "./useSettled";
-import { startWait } from "./wait";
+import { useSureTaps } from "./useSureTaps";
 import "./phone.css";
 
 /** The public pages and the app are two documents. A link inside one is instant, a link to the other loads. */
@@ -28,6 +28,8 @@ export function PhoneBar({ place, member }: {
   member?: boolean;
 }) {
   const pathname = usePathname();
+  const bar = useRef<HTMLElement>(null);
+  useSureTaps(bar);
   const settled = useSettled();
   usePicturesAhead(settled);
   const [leaving, setLeaving] = useState<string | null>(null);
@@ -41,11 +43,10 @@ export function PhoneBar({ place, member }: {
   function leave(event: MouseEvent, href: string) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
     setLeaving(href);
-    startWait();
   }
 
   return (
-    <nav className="phone-bar phone-bar-visitor" aria-label="Quick links" data-leaving={leaving ? "" : undefined}>
+    <nav ref={bar} className="phone-bar phone-bar-visitor" aria-label="Quick links" data-leaving={leaving ? "" : undefined}>
       <ul>
         {TABS.filter((tab) => member === undefined || !tab.only || (tab.only === "member") === member).map((tab) => {
           const { href, label, icon, only, under } = tab;
@@ -61,7 +62,7 @@ export function PhoneBar({ place, member }: {
               {tab.place !== place ? (
                 <a {...shared} data-tapped={leaving === href ? "" : undefined} onClick={(event) => leave(event, href)}>{content}</a>
               ) : place === "site" ? (
-                <Link {...shared} prefetch={settled ? null : false}>{content}</Link>
+                <Link {...shared} prefetch={settled ? null : false}>{content}<Asked href={href} /></Link>
               ) : (
                 <PendingLink {...shared}>{content}</PendingLink>
               )}

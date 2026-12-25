@@ -2,20 +2,21 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/app/AppShell";
 import { CallClinic } from "@/components/app/CallClinic";
-import { Details } from "@/components/app/Details";
+import { AddToCalendar } from "@/components/app/account/AddToCalendar";
+import { QuestionsCard } from "@/components/app/account/QuestionsCard";
 import { Ink } from "@/components/app/Ink";
 import { PageHeading } from "@/components/app/PageHeading";
 import { PendingLink } from "@/components/app/PendingLink";
-import { narrow, outlineButton, panel, primaryButton, textLink } from "@/components/app/styles";
-import { CLINIC_MAPS_HREF, CLINIC_STREET_ADDRESS } from "@/content/site";
-import { formatDate, formatPlace, formatTime } from "@/lib/format";
+import { narrow, primaryButton, tapLink } from "@/components/app/styles";
+import { indiaDate, longDay } from "@/lib/dates";
+import { formatPlace, formatTime } from "@/lib/format";
 import { JOIN_EARLY_MINUTES } from "@/lib/policy";
-import { getMyBooking, requireRole } from "@/server/queries";
+import { getClinic, getMyBooking, requireRole } from "@/server/queries";
 
-export const metadata: Metadata = { title: "Your booking — The Pause" };
+export const metadata: Metadata = { title: "See you soon · Your session at The Pause" };
 
 export default async function ConfirmedPage({ params }: PageProps<"/book/confirmed/[bookingId]">) {
-  await requireRole("patient");
+  const me = await requireRole("patient");
   const booking = await getMyBooking((await params).bookingId);
   if (!booking) notFound();
 
@@ -30,37 +31,37 @@ export default async function ConfirmedPage({ params }: PageProps<"/book/confirm
       </AppShell>
     );
   }
+  const clinic = await getClinic();
   return (
     <AppShell role="patient">
-      <PageHeading title="Your session is confirmed" >We’ve emailed you the details.</PageHeading>
-      <div className={`${narrow} sm:pt-3 pb-14`}>
-        <Ink
-          name={booking.format === "clinic" ? "relief" : booking.audioOnly ? "walking" : "sofa"}
-          className="mx-auto mb-5 h-44 w-auto max-w-full md:h-60"
-        />
-        <Details
-          items={[
-            ["Therapist", booking.therapist.name],
-            ["Date", formatDate(booking.startsAt)],
-            ["Time", `${formatTime(booking.startsAt)} to ${formatTime(booking.endsAt)}`],
-            ["Where", booking.format === "clinic"
-              ? <a key="map" className={textLink} href={CLINIC_MAPS_HREF} target="_blank" rel="noopener noreferrer">{CLINIC_STREET_ADDRESS}</a>
-              : formatPlace(booking)],
-            ["Reference", booking.reference],
-          ]}
-        />
-        {booking.format === "online" && <p className="mt-4">Join from My profile, from {JOIN_EARLY_MINUTES} minutes before.{booking.audioOnly && " Keep your camera off."}</p>}
-        <div className={`${panel} mt-7`}>
-          <h2 className="text-2xl">One last thing</h2>
-          <p className="mt-1 mb-5">A few private questions. Only your therapist reads your answers.</p>
-          <PendingLink href={`/account/bookings/${booking.id}/intake`} className={`${primaryButton} relative`}>
-            {booking.intakeSubmitted ? "Change my answers" : "Answer the questions"}
-          </PendingLink>
+      <div className={`${narrow} pt-3 pb-14 sm:pt-8`}>
+        <div className="text-center">
+          <Ink name={booking.format === "clinic" ? "relief" : booking.audioOnly ? "walking" : "sofa"} className="mx-auto h-24 w-auto sm:h-36" />
+          <h1 tabIndex={-1} className="mt-3 text-[clamp(1.85rem,8.4vw,2.1rem)] leading-[1.08] md:text-5xl">Your session is confirmed</h1>
+          <p className="mt-2 text-muted-foreground sm:text-lg">We’ve emailed you the details.</p>
         </div>
-        <div className="app-rows mt-6 flex flex-wrap gap-3">
-          <a href={`/account/bookings/${booking.id}/calendar`} className={outlineButton} download>Add to my calendar</a>
-          <PendingLink href="/account" className={`${outlineButton} relative`}>My profile</PendingLink>
-        </div>
+        <section aria-label="Your session" className="mt-6 rounded-3xl border border-line bg-white px-5 py-6 text-center sm:px-8 sm:py-8">
+          <p className="font-heading text-[1.7rem] leading-[1.1] tracking-[-0.04em] sm:text-3xl">{longDay(indiaDate(booking.startsAt))}</p>
+          <p className="mt-1.5 text-lg font-bold">{formatTime(booking.startsAt)} to {formatTime(booking.endsAt)}</p>
+          <p className="mt-1.5 break-words">with {booking.therapist.name}</p>
+          <div className="mt-4 border-t pt-4 leading-snug">
+            {booking.format === "clinic" ? (
+              <>
+                <p>{clinic.address}</p>
+                <a className={tapLink} href={clinic.mapsLink} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
+              </>
+            ) : (
+              <>
+                <p>{formatPlace(booking)}</p>
+                <p className="mt-1 text-muted-foreground">Join from My profile, from {JOIN_EARLY_MINUTES} minutes before.{booking.audioOnly && " Keep your camera off."}</p>
+              </>
+            )}
+            <p className="mt-1 text-sm text-muted-foreground">Reference {booking.reference}</p>
+          </div>
+        </section>
+        <div className="mt-5 flex flex-wrap justify-center gap-3"><AddToCalendar booking={booking} email={me.email} main /></div>
+        <div className="mt-9"><QuestionsCard booking={booking} /></div>
+        <p className="mt-5 text-center"><PendingLink href="/account" className={tapLink}>My profile</PendingLink></p>
       </div>
     </AppShell>
   );

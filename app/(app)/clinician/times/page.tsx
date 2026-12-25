@@ -6,7 +6,7 @@ import { wide } from "@/components/app/styles";
 import { addDays, indiaToday, isDate } from "@/lib/dates";
 import { getMyTimes, requireRole } from "@/server/queries";
 
-export const metadata: Metadata = { title: "My times — The Pause" };
+export const metadata: Metadata = { title: "My times · The Pause" };
 
 export default async function MyTimesPage({ searchParams }: PageProps<"/clinician/times">) {
   await requireRole("clinician");
@@ -18,7 +18,7 @@ export default async function MyTimesPage({ searchParams }: PageProps<"/clinicia
   return (
     <>
       <PageHeading wide title="My times" />
-      <div className={`${wide} sm:pt-4 pb-12`}>
+      <div className={`${wide} pb-10 sm:pt-3`}>
         <RefreshOnReturn />
         <Availability
           one own path="/clinician/times" week={week} today={today} now={new Date().toISOString()} onlineEnabled={onlineEnabled} slots={slots}

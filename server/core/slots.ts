@@ -4,8 +4,10 @@ import { z } from "zod";
 import { getDb, type Db, type Tx } from "@/db";
 import { booking, slot, therapist } from "@/db/schema";
 import type { CreateSlotsInput, SlotDto } from "@/lib/contracts";
-import { addDays, indiaToday } from "@/lib/dates";
+import { addDays, dayMonth, indiaDate, indiaToday, shortDay } from "@/lib/dates";
+import { formatTime } from "@/lib/format";
 import { BOOKING_CUTOFF_HOURS, GAP_MINUTES, MAX_REPEAT_WEEKS, SLOT_WINDOW_DAYS } from "@/lib/policy";
+import { note } from "./activity";
 import { onlineEnabled } from "./env";
 import { AppError, parse, pgCode } from "./errors";
 import { isBookable } from "./therapists";
@@ -86,7 +88,7 @@ function timesOf(date: string, time: string, sessionMinutes: number) {
   return { startsAt, endsAt, blockedUntil: new Date(endsAt.getTime() + GAP_MINUTES * 60_000) };
 }
 
-export async function createSlots(input: CreateSlotsInput) {
+export async function createSlots(actorId: string, input: CreateSlotsInput) {
   const data = parse(createSlotsSchema, input);
   const db = getDb();
   const [t] = await db.select().from(therapist).where(eq(therapist.id, data.therapistId));
@@ -102,7 +104,12 @@ export async function createSlots(input: CreateSlotsInput) {
     throw new AppError("INVALID_INPUT", { date: "Choose a time in the future." });
   }
   try {
-    await db.insert(slot).values(values);
+    await db.transaction(async (tx) => {
+      await tx.insert(slot).values(values);
+      await note(tx, actorId, "times_added", {
+        therapistId: t.id, detail: values.length === 1 ? shortTime(values[0].startsAt) : `${values.length} times from ${dayMonth(data.date)}`,
+      });
+    });
   } catch (error) {
     if (pgCode(error) === "23P01") throw new AppError("SLOT_OVERLAP");
     throw error;
@@ -120,9 +127,12 @@ async function takeAway(tx: Tx, slotId: string, therapistId?: string) {
   return s;
 }
 
-export async function removeSlot(slotId: string, therapistId?: string) {
+const shortTime = (at: Date) => `${shortDay(indiaDate(at))}, ${formatTime(at.toISOString())}`;
+
+export async function removeSlot(actorId: string, slotId: string, therapistId?: string) {
   return getDb().transaction(async (tx) => {
-    await takeAway(tx, slotId, therapistId);
+    const old = await takeAway(tx, slotId, therapistId);
+    await note(tx, actorId, "time_removed", { therapistId: old.therapistId, detail: shortTime(old.startsAt) });
     return { removed: true as const };
   });
 }
@@ -137,7 +147,7 @@ const changeSlotSchema = z.object({
  * Moves an open time. The old one is removed and a new one made, because cancelled bookings
  * still point at the old one and must keep their date.
  */
-export async function changeSlot(input: { slotId: string; date: string; time: string }, therapistId?: string) {
+export async function changeSlot(actorId: string, input: { slotId: string; date: string; time: string }, therapistId?: string) {
   const data = parse(changeSlotSchema, input);
   try {
     return await getDb().transaction(async (tx) => {
@@ -146,6 +156,7 @@ export async function changeSlot(input: { slotId: string; date: string; time: st
       const times = timesOf(data.date, data.time, t.sessionMinutes);
       if (times.startsAt <= new Date()) throw new AppError("INVALID_INPUT", { time: "Choose a time in the future." });
       await tx.insert(slot).values({ therapistId: old.therapistId, format: old.format, ...times });
+      await note(tx, actorId, "time_changed", { therapistId: old.therapistId, detail: `${shortTime(old.startsAt)} to ${shortTime(times.startsAt)}` });
       return { startsAt: times.startsAt.toISOString() };
     });
   } catch (error) {

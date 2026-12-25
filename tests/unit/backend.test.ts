@@ -84,7 +84,7 @@ async function addSlot(hoursAhead: number, format: "clinic" | "online" = "clinic
   return s.id;
 }
 const details = (slotId: string, extra: Partial<StartBookingInput> = {}): StartBookingInput => ({
-  slotId, topicSlug: "worry", fullName: "Test Person", phone: "98765 43210", city: "Delhi",
+  slotId, topicSlugs: ["worry"], fullName: "Test Person", phone: "98765 43210",
   isAdult: true, isInIndia: true, feePaise: shownFee.get(slotId) ?? 11_100,
   consents: { privacy: true, treatment: true, telehealth: true }, ...extra,
 });
@@ -237,7 +237,7 @@ describe("booking", () => {
     await expect(bad({ phone: "12345" })).rejects.toMatchObject({ fields: { phone: expect.any(String) } });
     await expect(bad({ consents: { ...consents, privacy: false } })).rejects.toEqual(code("INVALID_INPUT"));
     await expect(bad({ consents: { ...consents, telehealth: false } })).rejects.toEqual(code("INVALID_INPUT"));
-    await expect(bad({ topicSlug: "other" })).rejects.toEqual(code("INVALID_INPUT"));
+    await expect(bad({ topicSlugs: ["other"] })).rejects.toEqual(code("INVALID_INPUT"));
     await expect(bookings.startBooking(ann, details(await addSlot(1)))).rejects.toEqual(code("SLOT_TAKEN"));
     expect(await db.select().from(booking)).toHaveLength(0);
   });
@@ -360,8 +360,8 @@ describe("who can see what", () => {
     const { slotId } = await bookingRow(c.bookingId);
     await db.update(slot).set({ startsAt: new Date(Date.now() - 200 * 24 * HOUR) }).where(eq(slot.id, slotId));
     const found = await reads.coordinatorBooking("desk", c.bookingId);
-    expect(found).toMatchObject({ id: c.bookingId, patientName: "Test Person" });
-    expect(JSON.stringify(found)).not.toMatch(/PRIVATE-TEXT|worry/i);
+    expect(found).toMatchObject({ id: c.bookingId, patientName: "Test Person", topics: ["Worry"], ownWords: false });
+    expect(JSON.stringify(found)).not.toMatch(/PRIVATE-TEXT/i);
     expect(await db.select().from(accessLog)).toMatchObject([{ actorId: "desk", bookingId: c.bookingId }]);
     expect(await reads.coordinatorBooking("desk", "not-an-id")).toBeNull();
     expect(await reads.coordinatorBooking("desk", crypto.randomUUID())).toBeNull();
@@ -414,7 +414,7 @@ describe("who can see what", () => {
 describe("coordinator slots", () => {
   it("adds India-time slots, refuses overlaps as a whole, and protects booked ones", async () => {
     const date = new Date(Date.now() + 3 * 24 * HOUR).toISOString().slice(0, 10);
-    const make = (startTimes: string[]) => createSlots({ therapistId: docId, format: "clinic", date, startTimes });
+    const make = (startTimes: string[]) => createSlots("desk", { therapistId: docId, format: "clinic", date, startTimes });
     expect(await make(["19:00", "20:15"])).toEqual({ created: 2 });
     const open = (await openSlots("doc"))!;
     expect(open[0].startsAt).toBe(`${date}T13:30:00.000Z`);
@@ -422,8 +422,8 @@ describe("coordinator slots", () => {
     expect(await openSlots("doc")).toHaveLength(2);
     await expect(make(["25:00"])).rejects.toEqual(code("INVALID_INPUT"));
     await booked(open[0].id);
-    await expect(removeSlot(open[0].id)).rejects.toEqual(code("WRONG_STATE"));
-    expect(await removeSlot(open[1].id)).toEqual({ removed: true });
+    await expect(removeSlot("desk", open[0].id)).rejects.toEqual(code("WRONG_STATE"));
+    expect(await removeSlot("desk", open[1].id)).toEqual({ removed: true });
     expect(await make(["20:15"])).toEqual({ created: 1 });
   });
 });

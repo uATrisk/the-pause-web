@@ -42,12 +42,45 @@ export type ActionResult<T> =
 
 /** Change these when the wording of a notice changes. They are stored with each consent. */
 export const NOTICE_VERSIONS = {
-  privacy: "draft-2026-12",
+  privacy: "draft-2026-12-25",
   treatment: "draft-2026-12",
   telehealth: "draft-2026-12",
 } as const;
 
 // ---------- Public data ----------
+
+/** "Something else, or not sure". Every therapist can take it, and it opens a box for the patient's own words. */
+export const NOT_SURE = "not-sure";
+export const MAX_TOPICS = 3;
+export const MAX_OWN_WORDS = 300;
+
+/** What the admin can change on the Settings page. */
+export interface ClinicFacts {
+  street: string;
+  city: string;
+  state: string;
+  postcode: string;
+  mapsLink: string;
+  /** +91 and ten digits. */
+  phone: string;
+  /** As patients read it. Empty: not said anywhere. */
+  hours: string;
+  paymentMethods: string;
+  /** Patients can move or cancel online until this many hours before. */
+  changeHours: number;
+  /** How often they can move one session online. */
+  maxMoves: number;
+}
+
+/** The same facts, ready to show. */
+export interface ClinicDto extends ClinicFacts {
+  address: string;
+  phoneDisplay: string;
+  phoneHref: string;
+  whatsapp: string;
+  /** true once the admin saved the rule, so the website may state it. */
+  ruleConfirmed: boolean;
+}
 
 export interface TopicDto {
   slug: string;
@@ -115,10 +148,12 @@ export interface CurrentUserDto {
 
 export interface StartBookingInput {
   slotId: string;
-  topicSlug: string;
+  /** One to three, in the order they were chosen. */
+  topicSlugs: string[];
+  /** Only with NOT_SURE. Only the therapist ever reads it. */
+  ownWords?: string;
   fullName: string;
   phone: string; // Indian mobile, with or without +91
-  city: string;
   isAdult: boolean; // must be true
   isInIndia: boolean; // must be true
   /** For an online session: talk without cameras. Left out, it is a video session. */
@@ -174,12 +209,13 @@ export interface PatientBookingDto {
 
 export interface MyDetailsInput { fullName: string; phone: string }
 
+/** Everything is optional. */
 export interface IntakeInput {
-  whatBringsYou: string;
+  whatBringsYou?: string;
   goals?: string;
   previousSupport?: string;
-  emergencyContactName: string;
-  emergencyContactPhone: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
 }
 
 // ---------- Coordinator ----------
@@ -198,8 +234,132 @@ export interface CoordinatorBookingDto {
   patientEmail: string;
   patientPhone: string;
   payment: { amountPaise: number; status: PaymentStatus } | null;
+  /** Money the clinic took itself for this session. */
+  clinicPayment: ClinicPaymentDto | null;
   intakeSubmitted: boolean;
   meetingUrl: string | null;
+}
+
+export type ClinicMethod = "cash" | "upi" | "card" | "bank";
+
+export interface ClinicPaymentDto { id: string; amountPaise: number; method: ClinicMethod; receivedOn: string }
+
+export interface BookingEventDto {
+  kind: string;
+  at: string;
+  /** Who did it: a name or email of staff, "Patient", or null for the website itself. */
+  who: string | null;
+  from: string | null;
+  to: string | null;
+}
+
+/** One booking on its own page. The admin sees the topics, never the patient's own words. */
+export interface CoordinatorBookingDetailDto extends CoordinatorBookingDto {
+  patientId: string;
+  topics: string[];
+  /** The patient also wrote something, which only the therapist reads. */
+  ownWords: boolean;
+  bookedAt: string;
+  paidAt: string | null;
+  refundedAt: string | null;
+  paymentId: string | null;
+  isTest: boolean;
+  /** This therapist's normal fee for the format, to start from when the clinic takes the money. */
+  usualFeePaise: number | null;
+  events: BookingEventDto[];
+}
+
+/** One day or one month of the numbers. */
+export interface AmountPoint { label: string; date: string; amountPaise: number }
+
+export interface OverviewDto {
+  /** Sessions from today on, for seven days. */
+  week: { date: string; sessions: number; free: number }[];
+  month: { sessions: number; netPaise: number; newPatients: number };
+  lastMonth: { sessions: number; netPaise: number; newPatients: number };
+  editsWaiting: { therapistId: string; name: string }[];
+  formsWaiting: number;
+  refundsWaiting: number;
+  /** Sessions to come that no email could be sent about. */
+  emailsFailed: { bookingId: string; reference: string }[];
+  therapists: { id: string; name: string; photoUrl: string | null; sessions: number; free: number; nextFree: string | null }[];
+  /** Some of the money is only pretend, because the site is still being tested. */
+  testMoney: boolean;
+}
+
+export interface PatientRowDto {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  sessions: number;
+  last: string | null;
+  next: string | null;
+  paidPaise: number;
+  since: string;
+}
+
+export interface PatientListDto { patients: PatientRowDto[]; total: number }
+
+export interface PatientDetailDto extends PatientRowDto {
+  cancelled: number;
+  missed: number;
+  refundedPaise: number;
+  bookings: CoordinatorBookingDto[];
+}
+
+/** One movement of money: something that came in, or a refund that went out. */
+export interface MoneyRowDto {
+  id: string;
+  /** India date. */
+  date: string;
+  kind: "received" | "refunded" | "refund_waiting";
+  way: "online" | ClinicMethod;
+  amountPaise: number;
+  bookingId: string;
+  reference: string;
+  patientName: string;
+  therapistId: string;
+  therapistName: string;
+  sessionAt: string;
+  isTest: boolean;
+}
+
+export interface MoneyDto {
+  from: string;
+  to: string;
+  receivedPaise: number;
+  onlinePaise: number;
+  clinicPaise: number;
+  refundedPaise: number;
+  waitingPaise: number;
+  netPaise: number;
+  points: AmountPoint[];
+  therapists: {
+    id: string; name: string; netPaise: number; completed: number; missed: number; cancelled: number; toCome: number;
+  }[];
+  /** Sessions that took place in these days without any payment written down. */
+  unpaid: { bookingId: string; reference: string; patientName: string; startsAt: string }[];
+  rows: MoneyRowDto[];
+  testMoney: boolean;
+}
+
+export interface StaffTopicDto extends TopicDto {
+  hidden: boolean;
+  therapists: number;
+}
+
+export interface ActivityDto {
+  id: string;
+  at: string;
+  kind: string;
+  who: string | null;
+  detail: string | null;
+  area: "booking" | "therapist" | "settings" | "times" | "patient" | "money" | "looked";
+  link: string | null;
+  subject: string | null;
+  from: string | null;
+  to: string | null;
 }
 
 export interface CoordinatorSlotDto extends Omit<SlotDto, "feePaise"> {
@@ -261,6 +421,34 @@ export interface TherapistInput {
   feeOnlinePaise: number | null;
   /** A new small JPEG as base64, null to remove the photo, or left out to keep it. */
   photo?: string | null;
+}
+
+/** What a therapist may ask to change in their own profile. The clinic decides about fees and the session length. */
+export type ProfileFields = Pick<TherapistInput, "name" | "title" | "qualifications" | "registration" | "bio" | "languages" | "topicSlugs">;
+export type ProfileDraft = Partial<ProfileFields>;
+export type MyProfileInput = ProfileFields & Pick<TherapistInput, "photo">;
+
+export interface ProfileEditDto {
+  id: string;
+  status: "waiting" | "returned";
+  draft: ProfileDraft;
+  photo: "keep" | "new" | "remove";
+  /** The new picture, for the admin and the therapist to look at. */
+  photoBase64: string | null;
+  note: string | null;
+  sentAt: string;
+}
+
+/** A therapist's own profile page. */
+export interface MyProfileDto {
+  therapist: TherapistDto;
+  published: boolean;
+  bookable: boolean;
+  topics: TopicDto[];
+  onlineEnabled: boolean;
+  edit: ProfileEditDto | null;
+  /** The last answer, when nothing is waiting. */
+  approvedAt: string | null;
 }
 
 /** What a new therapist has written so far. Anything can still be missing. */
@@ -336,8 +524,10 @@ export interface ClinicianSessionDto {
 }
 
 export interface ClinicianSessionDetailDto extends ClinicianSessionDto {
-  topicLabel: string;
-  /** Where the patient said they are, confirmed again when they join. */
+  topics: string[];
+  /** What the patient wrote themselves, if their topic was not in the list. */
+  ownWords: string | null;
+  /** Where the patient is. Asked when they join an online session, so empty before. */
   patientCity: string;
   /** This patient's earlier sessions with the same therapist that took place. */
   earlier: { count: number; last: string | null };

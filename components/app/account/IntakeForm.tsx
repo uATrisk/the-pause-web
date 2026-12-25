@@ -87,7 +87,7 @@ export function IntakeForm({ bookingId, answered, heading, back }: {
     };
     return (
       <div>
-        <label className={label} htmlFor={name}>{answered ? title.replace(" (optional)", "") : title}</label>
+        <label className={label} htmlFor={name}>{title}</label>
         {help && <p id={`${name}-help`} className="mb-1.5 text-muted-foreground">{help}</p>}
         {kind === "area" ? <textarea {...common} rows={5} maxLength={4000} /> : <input {...common} type={kind} maxLength={100} autoComplete="off" />}
         <FieldError id={`${name}-error`}>{error?.fields?.[name]}</FieldError>
@@ -105,16 +105,19 @@ export function IntakeForm({ bookingId, answered, heading, back }: {
             <Notice tone="info">You have already sent your answers. They stay private, so they are not shown here. Write only what you want to change. The rest stays as it was.</Notice>
           )}
           {input("whatBringsYou", "What brings you here?", "area", "A few words are enough.")}
-          {input("goals", "What do you hope will change? (optional)", "area")}
-          {input("previousSupport", "Have you had support before? (optional)", "area")}
+          {input("goals", "What do you hope will change?", "area")}
+          {input("previousSupport", "Have you had support before?", "area")}
           <fieldset className="space-y-4">
             <legend className="mb-2 font-heading text-2xl tracking-[-0.04em]">Emergency contact</legend>
             <p>Someone we can call if we are worried about your safety.</p>
             {input("emergencyContactName", "Their name", "text")}
             {input("emergencyContactPhone", "Their mobile number", "tel")}
           </fieldset>
-          {!error?.fields && <ActionError error={error} />}
-          <button className={primaryButton} disabled={pending || (answered && !changed)}>{pending ? "Sending…" : "Send to my therapist"}</button>
+          {(!error?.fields || error.fields.form) && <ActionError error={error} />}
+          <div className="flex flex-wrap gap-3">
+            <button className={primaryButton} disabled={pending || (answered && !changed)}>{pending ? "Sending…" : "Send to my therapist"}</button>
+            {!answered && <PendingLink href={`/account/bookings/${bookingId}`} className={`${outlineButton} relative`}>Skip for now</PendingLink>}
+          </div>
         </form>
       </div>
     </>

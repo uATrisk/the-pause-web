@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { AddToCalendar } from "@/components/app/account/AddToCalendar";
 import { BookingChanges } from "@/components/app/account/BookingChanges";
 import { HeldPayment } from "@/components/app/account/HeldPayment";
 import { JoinSession } from "@/components/app/account/JoinSession";
+import { QuestionsCard } from "@/components/app/account/QuestionsCard";
 import { CallClinic } from "@/components/app/CallClinic";
 import { Details } from "@/components/app/Details";
 import { BackLink } from "@/components/app/BackLink";
@@ -12,17 +14,16 @@ import { SoundChoice } from "@/components/app/SoundChoice";
 import { StatusText } from "@/components/app/StatusText";
 import { narrow, outlineButton, primaryButton, tapLink, textLink } from "@/components/app/styles";
 import { PAYMENT } from "@/components/app/words";
-import { CLINIC_MAPS_HREF, CLINIC_STREET_ADDRESS } from "@/content/site";
 import type { PatientBookingDto } from "@/lib/contracts";
+import { hoursInWords } from "@/lib/clinic";
 import { formatDate, formatDateTime, formatFee, formatPlace, formatTime } from "@/lib/format";
-import { CHANGE_CUTOFF_HOURS } from "@/lib/policy";
-import { getMyBooking, requireRole } from "@/server/queries";
+import { getClinic, getMyBooking, requireRole } from "@/server/queries";
 
-export const metadata: Metadata = { title: "Session details — The Pause" };
+export const metadata: Metadata = { title: "Your hour · Session at The Pause" };
 
-function ChangeRule({ booking: b, over }: { booking: PatientBookingDto; over: boolean }) {
+function ChangeRule({ booking: b, over, changeHours }: { booking: PatientBookingDto; over: boolean; changeHours: number }) {
   if (b.status !== "confirmed" || over) return null;
-  if (!b.canCancel) return <p>Less than {CHANGE_CUTOFF_HOURS} hours to go. <CallClinic before="To change this session, call us on" />.</p>;
+  if (!b.canCancel) return <p>Less than {hoursInWords(changeHours)} to go. <CallClinic before="To change this session, call us on" />.</p>;
   return (
     <p className="text-muted-foreground">
       Free to cancel until {formatDateTime(b.changesCloseAt)}.
@@ -32,8 +33,7 @@ function ChangeRule({ booking: b, over }: { booking: PatientBookingDto; over: bo
 }
 
 export default async function MyBookingPage({ params }: PageProps<"/account/bookings/[id]">) {
-  await requireRole("patient");
-  const b = await getMyBooking((await params).id);
+  const [me, b, clinic] = await Promise.all([requireRole("patient"), params.then(({ id }) => getMyBooking(id)), getClinic()]);
   if (!b) notFound();
   const now = new Date().toISOString();
   const over = b.endsAt <= now;
@@ -56,29 +56,22 @@ export default async function MyBookingPage({ params }: PageProps<"/account/book
           items={[
             ["Therapist", b.therapist.name],
             ["Where", b.format === "clinic"
-              ? <a key="map" className={textLink} href={CLINIC_MAPS_HREF} target="_blank" rel="noopener noreferrer">{CLINIC_STREET_ADDRESS}</a>
+              ? <a key="map" className={textLink} href={clinic.mapsLink} target="_blank" rel="noopener noreferrer">{clinic.address}</a>
               : live ? <SoundChoice key="sound" bookingId={b.id} audioOnly={b.audioOnly} /> : formatPlace(b)],
             ["Payment", b.payment ? `${PAYMENT[b.payment.status]}, ${formatFee(b.payment.amountPaise)}` : "Arranged with the clinic"],
             ["Reference", b.reference],
           ]}
         />
         {b.payment?.paidAt && <PendingLink href={`/account/bookings/${b.id}/receipt`} className={`${tapLink} max-sm:hidden`}>See the receipt</PendingLink>}
-        {live && (
-          <div>
-            <PendingLink href={`/account/bookings/${b.id}/intake`} className={`${b.intakeSubmitted ? outlineButton : primaryButton} relative`}>
-              {b.intakeSubmitted ? "Change my answers" : "Answer a few questions first"}
-            </PendingLink>
-            <p className="mt-2 text-muted-foreground max-sm:text-center">Only your therapist reads your answers.</p>
-          </div>
-        )}
         <BookingChanges booking={b}>
           {b.payment?.paidAt && <PendingLink href={`/account/bookings/${b.id}/receipt`} className={`${outlineButton} relative sm:hidden`}>See the receipt</PendingLink>}
-          {live && <a href={`/account/bookings/${b.id}/calendar`} className={outlineButton} download>Add to my calendar</a>}
+          {live && <AddToCalendar booking={b} email={me.email} />}
         </BookingChanges>
+        {live && <QuestionsCard booking={b} />}
         {!live && b.status !== "held" && (
           <PendingLink href={`/book?therapist=${b.therapist.slug}`} className={`${primaryButton} relative`}>Book with {b.therapist.name} again</PendingLink>
         )}
-        <ChangeRule booking={b} over={over} />
+        <ChangeRule booking={b} over={over} changeHours={clinic.changeHours} />
       </div>
     </>
   );

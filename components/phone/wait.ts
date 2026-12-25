@@ -1,20 +1,24 @@
 import { useSyncExternalStore } from "react";
 
-/** Where the waiting screen starts, in pixels from the top. null while nothing is loading. */
-let top: number | null = null;
+/** Where the waiting screen starts, in pixels from the top and from the left. null while nothing is loading. */
+interface Place { top: number; left: number }
+let place: Place | null = null;
 let giveUp: ReturnType<typeof setTimeout> | undefined;
 const listeners = new Set<() => void>();
 
-function set(next: number | null) {
+function set(next: Place | null) {
   clearTimeout(giveUp);
-  if (top === next) return;
-  top = next;
+  if (place === next) return;
+  place = next;
   listeners.forEach((tell) => tell());
 }
 
-/** Another page was asked for. On a phone its outline shows until it arrives: see WaitScreen. */
+/** Another page was asked for. If it takes more than a moment, the logo shows until it arrives: see WaitScreen. */
 export function startWait() {
-  set(Math.max(0, Math.round(document.querySelector("main")?.getBoundingClientRect().top ?? 0)));
+  const box = document.querySelector("main")?.getBoundingClientRect();
+  // Beside the menu of the admin and the therapists, and below the header of everyone else.
+  const beside = document.querySelector(".desk") !== null;
+  set({ top: Math.max(0, Math.round(box?.top ?? 0)), left: beside ? Math.max(0, Math.round(box?.left ?? 0)) : 0 });
   // Someone can stop a page from loading, and no browser says so.
   giveUp = setTimeout(stopWait, 12_000);
 }
@@ -28,4 +32,4 @@ const subscribe = (tell: () => void) => {
   return () => void listeners.delete(tell);
 };
 
-export const useWait = () => useSyncExternalStore(subscribe, () => top, () => null);
+export const useWait = () => useSyncExternalStore(subscribe, () => place, () => null);

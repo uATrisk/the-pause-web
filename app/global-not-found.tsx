@@ -10,6 +10,7 @@ import { SiteModalProvider } from "@/components/site/SiteModalProvider";
 import { SiteSymbols } from "@/components/site/SiteSymbols";
 import { PAPER } from "@/lib/app-name";
 import { BOOKING_OPEN } from "@/lib/flags";
+import { getSiteContent } from "@/server/site-content";
 import "./(site)/site.css";
 import "./(site)/pages.css";
 
@@ -21,16 +22,17 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Page not found — The Pause",
+  title: "This page drifted off · The Pause",
   robots: { index: false, follow: false },
 };
 
-export default function GlobalNotFound() {
+export default async function GlobalNotFound() {
+  const { clinic } = await getSiteContent();
   return (
     <html lang="en" suppressHydrationWarning>
       <body>
         <LoginHint />
-        <SiteModalProvider>
+        <SiteModalProvider clinic={clinic}>
           <SiteSymbols />
           <a className="skip" href="#main-content">
             Skip to main content

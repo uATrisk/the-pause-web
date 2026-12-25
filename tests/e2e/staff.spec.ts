@@ -261,16 +261,22 @@ test("the clinic books for someone who called, and the therapist adds the sessio
   await own.close();
 });
 
-test("the coordinator never receives the topic or the private answers", async ({ page, world, context, baseURL }) => {
-  const b = await world.booking({ startsAt: at(0, "23:00"), answers: true });
+test("the coordinator sees topics only on the booking itself, and never the private answers or the patient’s own words", async ({ page, world, context, baseURL }) => {
+  const words = `Own words ${world.tag}`;
+  const b = await world.booking({ startsAt: at(0, "23:00"), answers: true, words });
   await world.booking({ startsAt: at(1, "19:00"), format: "online", answers: true });
   await world.slot(at(2, "19:00"), "clinic");
   await world.logIn(context, world.coordinator, baseURL!);
   const seen = record(page);
-  for (const path of ["/coordinator", "/coordinator/bookings", "/coordinator/availability", `/coordinator/bookings/${b.id}`]) {
+  for (const path of ["/coordinator", "/coordinator/bookings", "/coordinator/availability", "/coordinator/patients", `/coordinator/patients/${b.patientId}`,
+    "/coordinator/money", "/coordinator/changes"]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
   }
+  expect((await Promise.all(seen.bodies)).join("\n")).not.toMatch(/burnout/i);
+  await page.goto(`/coordinator/bookings/${b.id}`);
+  await expect(page.getByRole("main").getByText(TOPIC)).toBeVisible();
+  await expect(page.getByRole("main").getByText("In their own words")).toBeVisible();
   await page.getByRole("button", { name: "Move to another time" }).click();
   await page.getByRole("dialog").getByRole("radio", { name: "7:00 pm" }).check({ force: true });
   await page.getByRole("dialog").getByRole("button", { name: "Move session" }).click();
@@ -278,8 +284,7 @@ test("the coordinator never receives the topic or the private answers", async ({
   await page.waitForLoadState("networkidle");
   const bodies = (await Promise.all(seen.bodies)).join("\n");
   expect(bodies).toContain("Asha Example");
-  for (const secret of [SECRET, "Secret Contact", "9800000099", `"${TOPIC}"`, "burnout", "Pune"]) expect(bodies).not.toContain(secret);
-  await expect(page.locator("body")).not.toContainText(TOPIC);
+  for (const secret of [SECRET, "Secret Contact", "9800000099", words, "Pune"]) expect(bodies).not.toContain(secret);
   expect(seen.console).toEqual([]);
 });
 
@@ -289,8 +294,8 @@ test("staff screens download no picture early that they never show", async ({ pa
   const other = await browser.newContext();
   await world.logIn(other, world.clinician, baseURL!);
   const pages = [
-    [page, ["/coordinator", "/coordinator/bookings", "/coordinator/availability", `/coordinator/bookings/${b.id}`]],
-    [await other.newPage(), ["/clinician", "/clinician/times", `/clinician/sessions/${b.id}`]],
+    [page, ["/coordinator", "/coordinator/patients", "/coordinator/money", "/coordinator/settings", "/coordinator/changes", "/coordinator/bookings", "/coordinator/availability", `/coordinator/bookings/${b.id}`]],
+    [await other.newPage(), ["/clinician", "/clinician/profile", "/clinician/times", `/clinician/sessions/${b.id}`]],
   ] as const;
   for (const [tab, paths] of pages) {
     for (const path of paths) {
@@ -334,9 +339,10 @@ test("everyone stays in their own area", async ({ page, world, context, browser,
   const other = await world.addTherapist("Other");
   const theirs = await world.booking({ startsAt: at(2, "19:00"), therapistId: other.id });
   const mine = await world.booking({ startsAt: at(2, "19:00") });
-  const staffPages = ["/coordinator", "/coordinator/bookings", `/coordinator/bookings/${mine.id}`, "/coordinator/availability",
+  const staffPages = ["/coordinator", "/coordinator/patients", `/coordinator/patients/${mine.patientId}`, "/coordinator/money",
+    "/coordinator/settings", "/coordinator/changes", "/coordinator/bookings", `/coordinator/bookings/${mine.id}`, "/coordinator/availability",
     "/coordinator/therapists", "/coordinator/therapists/new", `/coordinator/therapists/${other.id}`, `/coordinator/therapists/${other.id}/edit`, "/admin"];
-  const therapistPages = ["/clinician", "/clinician/times", `/clinician/sessions/${mine.id}`];
+  const therapistPages = ["/clinician", "/clinician/times", "/clinician/profile", `/clinician/sessions/${mine.id}`];
   for (const path of [...staffPages, ...therapistPages]) {
     await page.goto(path);
     await expect(page, path).toHaveURL("/login");
@@ -351,6 +357,15 @@ test("everyone stays in their own area", async ({ page, world, context, browser,
     }
     await own.close();
   };
+  const money = "/coordinator/money/download?sheet=payments&from=2026-01-01&to=2026-01-31";
+  await page.goto(money);
+  await expect(page).toHaveURL("/login");
+  for (const userId of [await world.patient("Pim Example"), world.clinician]) {
+    const own = await browser.newContext({ baseURL });
+    await world.logIn(own, userId, baseURL!);
+    expect((await own.request.get(money)).status()).toBe(403);
+    await own.close();
+  }
   await as(await world.patient("Pat Example"), [...staffPages, ...therapistPages], "/account");
   await as(world.clinician, staffPages, "/clinician");
   await as(world.coordinator, therapistPages, "/coordinator");
@@ -405,9 +420,11 @@ test("staff screens fit every width and pass the accessibility check", async ({ 
   await look(page, `/coordinator/therapists/${world.therapist.id}`, "therapist");
   await look(page, `/coordinator/therapists/${world.therapist.id}/edit`, "therapist-edit");
   await look(page, "/coordinator/therapists/new", "therapist-new");
-  await noSidewaysScroll(page, [320, 360]); // four links in the menu, on the smallest phones
+  await noSidewaysScroll(page, [320, 360]); // five links in the bar, on the smallest phones
+  for (const place of ["patients", `patients/${today.patientId}`, "money", "settings", "changes", "changes?show=looked"]) await look(page, `/coordinator/${place}`, place.replace(/\W.*/, ""));
   await look(clinicianPage, "/clinician", "schedule");
   await look(clinicianPage, "/clinician/times", "own-times");
+  await look(clinicianPage, "/clinician/profile", "own-profile");
   await look(clinicianPage, `/clinician/sessions/${today.id}`, "session");
   await look(clinicianPage, "/clinician?show=past", "past");
   await own.close();

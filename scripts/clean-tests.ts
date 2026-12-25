@@ -4,10 +4,10 @@
  *   npm run test:clean
  */
 import { pathToFileURL } from "node:url";
-import { and, inArray, notInArray, sql } from "drizzle-orm";
+import { and, inArray, notInArray, or, sql } from "drizzle-orm";
 import type { Db } from "../db";
 import {
-  accessLog, booking, bookingEvent, consent, emailJob, intake, patientProfile, payment, slot, therapist, therapistApplication, therapistEvent, user,
+  accessLog, activity, booking, bookingEvent, clinicPayment, clinicSetting, consent, emailJob, intake, patientProfile, payment, slot, therapist, therapistApplication, therapistEdit, therapistEvent, user,
 } from "../db/schema";
 import { connect } from "./connect";
 
@@ -20,7 +20,7 @@ export async function cleanTests(db: Db) {
 
     const old = (await tx.select({ id: booking.id }).from(booking).where(inArray(booking.patientId, people))).map((b) => b.id);
     if (old.length > 0) {
-      for (const table of [accessLog, emailJob, intake, consent, bookingEvent, payment]) {
+      for (const table of [accessLog, activity, emailJob, intake, consent, bookingEvent, payment, clinicPayment]) {
         await tx.delete(table).where(inArray(table.bookingId, old));
       }
       await tx.delete(booking).where(inArray(booking.id, old));
@@ -38,8 +38,13 @@ export async function cleanTests(db: Db) {
 
     await tx.update(bookingEvent).set({ actorId: null }).where(inArray(bookingEvent.actorId, people));
     await tx.delete(therapistApplication).where(inArray(therapistApplication.invitedBy, people));
+    await tx.delete(therapistEdit).where(inArray(therapistEdit.requestedBy, people));
+    await tx.update(therapistEdit).set({ decidedBy: null }).where(inArray(therapistEdit.decidedBy, people));
+    await tx.delete(clinicPayment).where(inArray(clinicPayment.recordedBy, people));
+    await tx.update(clinicSetting).set({ updatedBy: null }).where(inArray(clinicSetting.updatedBy, people));
+    await tx.delete(activity).where(or(inArray(activity.actorId, people), inArray(activity.patientId, people)));
     await tx.delete(therapistEvent).where(inArray(therapistEvent.actorId, people));
-    await tx.delete(accessLog).where(inArray(accessLog.actorId, people));
+    await tx.delete(accessLog).where(or(inArray(accessLog.actorId, people), inArray(accessLog.patientId, people)));
     await tx.delete(patientProfile).where(inArray(patientProfile.userId, people));
     const persons = await tx.delete(user).where(inArray(user.id, people)).returning({ id: user.id });
     return { profiles: gone.length, people: persons.length, bookings: old.length, hidden: kept.length };

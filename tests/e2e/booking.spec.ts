@@ -7,13 +7,13 @@ import { at, expect, inMinutes, loginCode, noSidewaysScroll, record, SECRET, tes
 const NAME = "Ravi Example";
 const MOBILE = "9800000002";
 
-const next = (page: Page) => page.getByRole("button", { name: "Continue", exact: true }).click();
+const next = (page: Page) => page.getByRole("button", { name: "Next", exact: true }).click();
 const step = (page: Page, n: number) => expect(page.getByText(`Step ${n} of 6`)).toBeVisible();
 
 async function toTime(page: Page, world: World) {
   await page.goto("/book");
   await step(page, 1);
-  await page.getByRole("radio", { name: "Burnout" }).check();
+  await page.getByRole("checkbox", { name: "Burnout" }).check();
   await next(page);
   await step(page, 2);
   await page.getByRole("radio", { name: new RegExp(world.therapist.name) }).check();
@@ -32,7 +32,7 @@ async function fillDetails(page: Page, online: boolean) {
   await step(page, 5);
   await page.getByLabel("Full name").fill(NAME);
   await page.getByLabel("Mobile number").fill(MOBILE);
-  await page.getByLabel("City you are in now").fill("Pune");
+  await expect(page.getByLabel(/city/i)).toHaveCount(0);
   const boxes = page.getByRole("checkbox");
   await expect(boxes).toHaveCount(online ? 4 : 3);
   for (const box of await boxes.all()) {
@@ -97,9 +97,11 @@ for (const width of [390, 1440]) {
 
     await expect(page.getByRole("heading", { name: "Your session is confirmed" })).toBeVisible();
     await shot("7-confirmed");
-    await page.getByRole("link", { name: "Answer the questions" }).click();
+    await expect(page.getByRole("region", { name: "Questions before your session (optional)" })).toBeVisible();
+    await page.getByRole("link", { name: "See the questions" }).click();
+    await expect(page.getByText("Completely optional.")).toBeVisible();
     await page.getByRole("button", { name: "Send to my therapist" }).click();
-    await expect(page.getByLabel("What brings you here?")).toBeFocused();
+    await expect(page.getByText("Nothing is written yet. You can also skip this.")).toBeVisible();
     await page.getByLabel("What brings you here?").fill(SECRET);
     await page.getByLabel("Their name").fill("Secret Contact");
     await page.getByLabel("Their mobile number").fill("9800000099");
@@ -108,7 +110,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByText("Thank you")).toBeVisible();
     await page.getByRole("main").getByRole("link", { name: "My profile" }).click();
     await expect(page.getByRole("region", { name: "Coming up" }).getByRole("listitem")).toHaveCount(1);
-    await expect(page.getByText("Answer a few questions")).toBeHidden();
+    await expect(page.getByText("Questions before it")).toBeHidden();
     await shot("9-my-profile");
 
     // Nothing private may be left behind in addresses, titles, storage, cookies or the console.
@@ -136,12 +138,12 @@ test("booking works with only the keyboard", async ({ page, world, context, base
     }
     await expect(target).toBeFocused();
   }
-  const go = async (name = "Continue") => {
+  const go = async (name = "Next") => {
     await tabTo(page.getByRole("button", { name, exact: true }));
     await page.keyboard.press("Enter");
   };
 
-  await tabTo(page.getByRole("radio").first());
+  await tabTo(page.getByRole("checkbox").first());
   await page.keyboard.press("Space");
   await go();
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
@@ -157,7 +159,7 @@ test("booking works with only the keyboard", async ({ page, world, context, base
   await tabTo(page.getByRole("checkbox"));
   await page.keyboard.press("Space");
   await go();
-  for (const [label, text] of [["Full name", NAME], ["Mobile number", MOBILE], ["City you are in now", "Pune"]]) {
+  for (const [label, text] of [["Full name", NAME], ["Mobile number", MOBILE]]) {
     await tabTo(page.getByLabel(label));
     await page.keyboard.type(text);
   }
@@ -201,9 +203,9 @@ test("closing the payment window, trying again and double-clicking make one book
   await expect(page.getByText("We are keeping this time for you until")).toBeVisible();
 
   // Going back still shows the time this person holds.
-  await page.getByRole("button", { name: "Back" }).click();
-  await page.getByRole("button", { name: "Back" }).click();
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Previous" }).click();
+  await page.getByRole("button", { name: "Previous" }).click();
+  await page.getByRole("button", { name: "Previous" }).click();
   await expect(page.getByRole("radio", { name: "7:00 pm" })).toBeChecked();
   for (const n of [4, 5, 6]) {
     await next(page);
@@ -240,7 +242,7 @@ test("a patient changes the time, then cancels with a refund", async ({ page, wo
   expect((await world.bookingRow(b.id)).status).toBe("cancelled");
 });
 
-test("on a phone, the Continue button never covers a choice that still has to be made", async ({ page, world }) => {
+test("on a phone, the Next button never covers a choice that still has to be made", async ({ page, world }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await world.slot(at(3, "19:00"), "clinic");
   await world.slot(at(3, "20:15"), "online");
@@ -252,9 +254,9 @@ test("on a phone, the Continue button never covers a choice that still has to be
   }).map((label) => label.textContent));
 
   await page.goto("/book");
-  await expect(page.getByRole("radio", { name: "Burnout" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Burnout" })).toBeVisible();
   expect(await covered()).toEqual([]);
-  await page.getByRole("radio", { name: "Burnout" }).check();
+  await page.getByRole("checkbox", { name: "Burnout" }).check();
   await next(page);
   await step(page, 2);
   expect(await covered()).toEqual([]);
@@ -266,7 +268,7 @@ test("on a phone, the Continue button never covers a choice that still has to be
 
   // Once a time is chosen the button floats, but not on top of that time.
   await page.getByText("8:15 pm", { exact: true }).click();
-  await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Next", exact: true })).toBeInViewport({ ratio: 1 });
   await expect.poll(() => covered("form label:has(input:checked)")).toEqual([]);
 });
 
@@ -467,7 +469,9 @@ test("a past session has a receipt and leads to booking the same therapist again
   const theirs = await world.booking({ startsAt: at(2, "18:00") });
   await world.logIn(context, patient, baseURL!);
   await page.goto("/account");
-  await expect(page.getByRole("link", { name: "Tomorrow, 6:00 pm" })).toBeVisible();
+  const soon = page.getByRole("region", { name: "Coming up" });
+  await expect(soon.getByText(/^Tomorrow, /)).toBeVisible();
+  await expect(soon.getByText("6:00 pm to 6:50 pm")).toBeVisible();
 
   const entry = await page.request.get(`/account/bookings/${next.id}/calendar`);
   expect(entry.headers()).toMatchObject({ "content-type": "text/calendar; charset=utf-8", "cache-control": "private, no-store" });
@@ -484,10 +488,10 @@ test("a past session has a receipt and leads to booking the same therapist again
 
   await page.getByRole("link", { name: `Book with ${world.therapist.name} again` }).click();
   await expect(page.getByText(`With ${world.therapist.name}`)).toBeVisible();
-  await page.getByRole("radio", { name: "Burnout" }).check();
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Burnout" }).check();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByText("Step 3 of 6")).toBeVisible();
-  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Previous" }).click();
   await expect(page.getByRole("radio", { name: new RegExp(world.therapist.name) })).toBeChecked();
 });
 
@@ -602,7 +606,7 @@ test("a booking goes on where it was after the page is loaded again, and starts 
   // Back still goes one step at a time, with the answers.
   await page.goBack();
   await step(page, 5);
-  await expect(page.getByLabel("City you are in now")).toHaveValue("Pune");
+  await expect(page.getByLabel("Full name")).toHaveValue(NAME);
   await page.reload();
   await step(page, 5);
   await page.goBack();
@@ -613,9 +617,9 @@ test("a booking goes on where it was after the page is loaded again, and starts 
   await page.goto("/fees");
   await page.goto("/book");
   await step(page, 1);
-  await expect(page.getByRole("radio", { name: "Burnout" })).not.toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Burnout" })).not.toBeChecked();
   await toPay(page, world, "At the clinic", "7:00 pm");
-  const kept = () => page.evaluate(() => sessionStorage.getItem("pause-booking"));
+  const kept = () => page.evaluate(() => sessionStorage.getItem("pause-booking-2"));
   expect(await kept()).toContain("burnout");
   page.on("dialog", (d) => void d.accept());
   await page.getByRole("button", { name: "Pay ₹111" }).click();
@@ -720,7 +724,7 @@ test("patient screens fit every width and pass the accessibility check", async (
   }
   await page.goto("/book");
   await check();
-  await page.getByRole("radio", { name: "Burnout" }).check();
+  await page.getByRole("checkbox", { name: "Burnout" }).check();
   await next(page);
   await check();
   await page.getByRole("radio", { name: new RegExp(world.therapist.name) }).check();
@@ -734,7 +738,7 @@ test("patient screens fit every width and pass the accessibility check", async (
   await step(page, 5);
   await expect(page.getByLabel("Full name")).toHaveValue(NAME);
   await next(page);
-  await expect(page.getByLabel("City you are in now")).toBeFocused();
+  await expect(page.getByRole("checkbox", { name: "I am 18 or older." })).toBeFocused();
   await check();
 });
 

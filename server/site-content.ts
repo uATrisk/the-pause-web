@@ -3,30 +3,47 @@ import { cache } from "react";
 import {
   confirmed, ONLINE_OPEN, siteContent, unconfirmed, type SiteContent, type SiteService, type SiteTeamMember,
 } from "@/content/site";
-import type { TherapistDto, TopicDto } from "@/lib/contracts";
+import { changeRule } from "@/lib/clinic";
+import { NOT_SURE, type ClinicDto, type TherapistDto, type TopicDto } from "@/lib/contracts";
 import { isSiteIndexable } from "@/lib/env";
+import { clinicFacts } from "./core/clinic";
 import { publicTherapists } from "./core/therapists";
 
 /**
- * What the public pages show: the fixed facts from content/site.ts, with the real therapists and fees
- * from the admin page in place of the placeholders. While the site is being tested and nobody real is on it,
+ * What the public pages show: the fixed facts from content/site.ts, with the clinic's facts, the real therapists and fees
+ * from the admin pages in place of the placeholders. While the site is being tested and nobody real is on it,
  * Our team shows the test profiles, marked as such. Their made-up fees never reach Services or Fees.
- * The pages are built ahead, and saving on the admin page builds them again (server/actions/therapists.ts).
+ * The pages are built ahead, and saving on the admin page builds them again (server/public-pages.ts).
  */
 export const getSiteContent = cache(async (): Promise<SiteContent> => {
   // Without a database, `next build` still works and shows the placeholders.
   if (!process.env.DATABASE_URL) return siteContent;
   // A database that does not answer stops the build, so the pages that are already live stay as they are.
-  const { topics, therapists } = await publicTherapists();
-  if (therapists.length > 0) return withTherapists(siteContent, topics, therapists);
+  const [{ topics, therapists }, clinic] = await Promise.all([publicTherapists(), clinicFacts()]);
+  const content = withClinic(siteContent, clinic);
+  if (therapists.length > 0) return withTherapists(content, topics, therapists);
   if (isSiteIndexable() && process.env.NEXT_PHASE === "phase-production-build") {
     throw new Error("SITE_INDEXABLE=true needs at least one real therapist on the website. Add one on the admin page first.");
   }
-  return siteContent;
+  return content;
 });
 
-/** An answer for patients while booking. As a topic of a therapist it says nothing. */
-const NOT_SURE = "not-sure";
+/** What the admin saved in Settings takes the place of the fixed facts. What nobody has filled in stays "to be confirmed". */
+export function withClinic(content: SiteContent, clinic: ClinicDto): SiteContent {
+  const said = (text: string) => (text ? confirmed(text) : unconfirmed);
+  const { street, city, state, postcode } = clinic;
+  return {
+    ...content,
+    clinic: {
+      phoneDisplay: clinic.phoneDisplay, phoneHref: clinic.phoneHref, whatsappNumber: clinic.whatsapp, streetAddress: clinic.address,
+      address: { street, city, state, postcode }, mapsHref: clinic.mapsLink, eveningHours: said(clinic.hours),
+    },
+    policies: {
+      paymentMethods: said(clinic.paymentMethods),
+      cancellationRule: clinic.ruleConfirmed ? confirmed(changeRule(clinic)) : content.policies.cancellationRule,
+    },
+  };
+}
 
 export function withTherapists(content: SiteContent, topics: TopicDto[], therapists: TherapistDto[]): SiteContent {
   const team = therapists.map((t, i): SiteTeamMember => ({

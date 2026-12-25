@@ -17,8 +17,10 @@ const PLACES: { area: UserRole; href: string; label: string }[] = [
 const WAITING = [{ area: null, href: "/login", label: "My profile" }];
 
 /** The profile icon at the top of every page for someone who is logged in, on the public pages and in the app. */
-export function AccountMenu({ account, current = null }: {
+export function AccountMenu({ account, current = null, named = false }: {
   account: AccountDto | null;
+  /** Say who is logged in beside the icon, where there is room. */
+  named?: boolean;
   /** The area that is open now. */
   current?: UserRole | null;
 }) {
@@ -46,13 +48,15 @@ export function AccountMenu({ account, current = null }: {
   }, [open]);
 
   const places = account ? PLACES.filter(({ area }) => account.areas.includes(area)) : WAITING;
+  const name = named && account ? account.fullName ?? account.email : null;
   return (
     <div ref={root} className="account">
       <button
-        ref={button} type="button" className="account-button" aria-label="My account" aria-expanded={open} aria-controls="account-menu"
+        ref={button} type="button" className="account-button" aria-label={name ? `My account, ${name}` : "My account"} aria-expanded={open} aria-controls="account-menu"
         onClick={() => setOpen(!open)}
       >
         <ProfileFace />
+        {name && <span className="account-name">{name}</span>}
       </button>
       <div id="account-menu" className="account-menu" hidden={!open}>
         {account && (

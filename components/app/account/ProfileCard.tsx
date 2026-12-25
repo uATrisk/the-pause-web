@@ -52,15 +52,19 @@ export function ProfileCard({ fullName, phone, email }: ProfileCardProps) {
   );
 
   return (
-    <section aria-label="My details">
-      <div className="rounded-2xl border border-[#7d8fa0] bg-white px-5 pt-3 pb-4 leading-snug">
-        <div className="flex items-start justify-between gap-4">
-          <p className="min-w-0 pt-2 font-heading text-2xl leading-tight tracking-[-0.04em] break-words">{fullName ?? "My details"}</p>
-          <button type="button" className={`${quietButton} shrink-0`} onClick={edit}>{fullName ? "Edit" : "Add name"}</button>
-        </div>
-        {phone && <p className="text-muted-foreground">{formatPhone(phone)}</p>}
-        <p className="wrap-anywhere text-muted-foreground">{email}</p>
+    <section aria-labelledby="my-details">
+      <div className="mb-1.5 flex items-center justify-between gap-4">
+        <h2 id="my-details" className="text-2xl">My details</h2>
+        <button type="button" className={`${quietButton} shrink-0`} onClick={edit}>{fullName ? "Edit" : "Add my name"}<span className="sr-only">{fullName && " my details"}</span></button>
       </div>
+      <dl className="divide-y rounded-2xl border border-line bg-white px-4">
+        {([["Name", fullName], ["Mobile", phone && formatPhone(phone)], ["Email", email]] as const).map(([name, value]) => value && (
+          <div key={name} className="grid grid-cols-[4.75rem_minmax(0,1fr)] gap-x-3 py-3 leading-snug">
+            <dt className="text-muted-foreground">{name}</dt>
+            <dd className="font-bold wrap-anywhere">{value}</dd>
+          </div>
+        ))}
+      </dl>
       {saved && <div className="mt-3"><Notice tone="success">Saved.</Notice></div>}
       <Dialog open={open} onClose={() => setOpen(false)} title="My details" busy={pending}>
         <form onSubmit={save} noValidate className="space-y-4">

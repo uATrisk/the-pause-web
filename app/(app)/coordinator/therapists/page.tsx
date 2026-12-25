@@ -6,43 +6,48 @@ import { Portrait } from "@/components/app/Portrait";
 import { Applications } from "@/components/app/staff/Applications";
 import { InviteTherapist } from "@/components/app/staff/InviteTherapist";
 import { TherapistTag } from "@/components/app/staff/TherapistTag";
-import { outlineButton, wide } from "@/components/app/styles";
-import { getApplications, getStaffTherapists, requireRole } from "@/server/queries";
+import { inRow, outlineButton, tapLink, wide } from "@/components/app/styles";
+import { feeText } from "@/lib/format";
+import { getApplications, getEditsWaiting, getStaffTherapists, requireRole } from "@/server/queries";
 
-export const metadata: Metadata = { title: "Therapists — The Pause" };
+export const metadata: Metadata = { title: "Therapists · Admin · The Pause" };
 
 export default async function TherapistsPage() {
   await requireRole("coordinator");
-  const [{ therapists }, applications] = await Promise.all([getStaffTherapists(), getApplications()]);
+  const [{ therapists }, applications, edits] = await Promise.all([getStaffTherapists(), getApplications(), getEditsWaiting()]);
   return (
     <>
-      <PageHeading wide title="Therapists" />
-      <div className={`${wide} sm:pt-3 pb-12`}>
+      <PageHeading
+        wide title="Therapists"
+        actions={<>
+          <PendingLink href="/coordinator/therapists/new" className={`${outlineButton} ${inRow} max-sm:flex-1`}>Add one yourself</PendingLink>
+          <InviteTherapist />
+        </>}
+      />
+      <div className={`${wide} pb-10 sm:pt-3`}>
         <Applications rows={applications} />
         {therapists.length === 0 ? (
           <Empty sketch="chair" title="No therapists yet" />
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {therapists.map((t) => (
-              <li key={t.id}>
-                <PendingLink
-                  href={`/coordinator/therapists/${t.id}`}
-                  className="app-tap relative flex h-full items-center gap-4 rounded-2xl border border-[#7d8fa0] bg-white p-3 transition-colors duration-200 hover:bg-[#f3f8fc]"
-                >
-                  <Portrait photoUrl={t.photoUrl} className="w-14" />
-                  <span className="min-w-0 space-y-1.5">
-                    <span className="block font-heading text-xl leading-tight tracking-[-0.04em] break-words">{t.name}</span>
-                    <TherapistTag therapist={t} />
+          <div className="@container">
+            <ul className="app-list divide-y rounded-2xl border border-line bg-white">
+              {therapists.map((t) => (
+                <li key={t.id} className="app-tap grid grid-cols-[3.5rem_1fr] items-center gap-x-4 px-5 py-3 @4xl:grid-cols-[3.5rem_1.5fr_1.2fr_1fr_1.2fr]">
+                  <Portrait photoUrl={t.photoUrl} className="w-14 rounded-lg!" />
+                  <span className="min-w-0">
+                    <PendingLink href={`/coordinator/therapists/${t.id}`} className={`${tapLink} app-open min-h-0! text-[1.05rem] break-words`}>{t.name}</PendingLink>
+                    <span className="block text-sm text-muted-foreground">{t.title}</span>
+                    {edits.some((e) => e.therapistId === t.id) && <strong className="block text-sm">Changed profile to check</strong>}
+                    <span className="text-sm @4xl:hidden"><TherapistTag therapist={t} /></span>
                   </span>
-                </PendingLink>
-              </li>
-            ))}
-          </ul>
+                  <span className="@max-4xl:hidden">{feeText(t)}</span>
+                  <span className="@max-4xl:hidden">{t.upcomingSessions === 0 ? "Nothing booked" : t.upcomingSessions === 1 ? "1 session to come" : `${t.upcomingSessions} sessions to come`}</span>
+                  <span className="@max-4xl:hidden">{t.bookable && !t.isDemo && t.hasTimes ? <span className="text-muted-foreground">On the website</span> : <TherapistTag therapist={t} />}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
-        <div className="mt-6 flex flex-wrap gap-3">
-          <InviteTherapist />
-          <PendingLink href="/coordinator/therapists/new" className={`${outlineButton} relative`}>Add one yourself</PendingLink>
-        </div>
       </div>
     </>
   );

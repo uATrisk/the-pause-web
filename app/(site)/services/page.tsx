@@ -11,7 +11,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { StructuredData } from "@/components/site/StructuredData";
 import {
   ONLINE_OPEN,
-  formatFeeRange,
+  formatFeeFrom,
   formatMinutesRange,
 } from "@/content/site";
 import { BOOKING_OPEN } from "@/lib/flags";
@@ -55,7 +55,6 @@ export default async function ServicesPage() {
               One-to-one sessions for adults, with a therapist at our clinic in
               Dwarka{ONLINE_OPEN && " or online"}.
             </p>
-            <Link className="sp-fees-link" href="/fees">See the fees</Link>
           </div>
           <Scene name="rest" first />
         </section>
@@ -96,17 +95,15 @@ export default async function ServicesPage() {
                         )}
                       </dd>
                     </div>
-                    <div className="sp-fact-row">
+                    <div className="sp-fact-row sp-fact-row-wrap">
                       <dt className="sp-icon-label">
                         <LabelIcon kind="fee" />
                         <span className="sp-label-text">Fee</span>
                       </dt>
                       <dd>
-                        {service.feePaise.status === "confirmed" ? (
-                          formatFeeRange(service.feePaise.value)
-                        ) : (
-                          <ToBeConfirmed />
-                        )}
+                        {service.feePaise.status === "confirmed" ? formatFeeFrom(service.feePaise.value) : "Depends on the therapist"}
+                        {" "}
+                        <Link className="sp-fee-more" href="/fees">See the fees</Link>
                       </dd>
                     </div>
                   </dl>
@@ -155,7 +152,7 @@ export default async function ServicesPage() {
               </ol>
               <p className="sp-hours-note">
                 <LabelIcon kind="evening-availability" />
-                <strong>Evening hours:</strong>{" "}
+                <strong>{siteContent.clinic.eveningHours.status === "confirmed" ? "Open:" : "Evening hours:"}</strong>{" "}
                 {siteContent.clinic.eveningHours.status === "confirmed" ? (
                   <span>{siteContent.clinic.eveningHours.value}</span>
                 ) : (

@@ -126,7 +126,6 @@ test("header navigation marks current page and mobile menu works with Escape", a
   for (const [label, path] of [
     ["Services", "/services"],
     ["Our team", "/team"],
-    ["Fees", "/fees"],
     ["Home", "/"],
   ] as const) {
     await nav.getByRole("link", { name: label }).click();
@@ -623,16 +622,15 @@ test("label icons are consistent across pages, rows are centred, and closing sec
     );
   }
 
-  // /team Fee icon matches /services Fee icon (#rupee)
+  // The fee stands right under each name on Our team, without opening anything. Only a missing one is named in the details, with the same icon.
   await page.goto("/team");
-  await page.locator(".sp-team-details summary").first().click();
-  const teamFeeHref = await page
-    .locator(".sp-team-details")
-    .first()
-    .locator("dt", { hasText: "Fee" })
-    .locator("use")
-    .getAttribute("href");
-  expect(teamFeeHref).toBe("#rupee");
+  const cards = page.getByRole("article").filter({ has: page.locator(".sp-team-name") });
+  expect(await cards.count()).toBeGreaterThan(0);
+  for (const card of await cards.all()) {
+    const missing = card.locator(".sp-team-details dt", { hasText: "Fee" });
+    if (await missing.count()) expect(await missing.locator("use").getAttribute("href")).toBe("#rupee");
+    else await expect(card.locator(".sp-team-name .sp-team-fee")).toContainText(/₹\d/);
+  }
 });
 
 test("phone tap targets are at least 44px tall at 390px", async ({ page }) => {
@@ -649,7 +647,7 @@ test("phone tap targets are at least 44px tall at 390px", async ({ page }) => {
     heights.push(...await page.evaluate(() => {
     const els = [
       document.querySelector("header .nav-contact"),
-      document.querySelector(".sp-fees-link"),
+      document.querySelector(".sp-fee-more"),
       ...document.querySelectorAll(".phone-bar a"),
       document.querySelector("#menu"),
       ...document.querySelectorAll("header nav a"),
@@ -662,7 +660,7 @@ test("phone tap targets are at least 44px tall at 390px", async ({ page }) => {
     }));
     }));
   }
-  expect(heights.length).toBeGreaterThan(25);
+  expect(heights.length).toBeGreaterThan(24); // one fewer since Fees left the menu
   for (const h of heights) {
     expect(h.height, `tap target ${h.text}`).toBeGreaterThanOrEqual(44);
   }

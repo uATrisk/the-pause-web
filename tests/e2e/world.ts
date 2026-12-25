@@ -1,9 +1,9 @@
 import { createHmac, randomBytes, randomInt, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, test as base, type BrowserContext, type Page } from "@playwright/test";
-import { and, eq, inArray, like, sql } from "drizzle-orm";
+import { and, eq, inArray, like, or, sql } from "drizzle-orm";
 import {
-  accessLog, booking, bookingEvent, consent, emailJob, intake, patientProfile, payment, session, slot, therapist, therapistApplication,
+  accessLog, activity, booking, bookingEvent, bookingWords, clinicPayment, clinicSetting, consent, emailJob, intake, patientProfile, payment, session, slot, therapist, therapistApplication,
   therapistTopic, topic, user,
 } from "../../db/schema";
 import { connect } from "../../scripts/connect";
@@ -83,7 +83,9 @@ export class World {
 
   async booking(options: {
     startsAt: Date; name?: string; patientId?: string; format?: "clinic" | "online"; status?: Status;
-    therapistId?: string; answers?: boolean;
+    therapistId?: string; answers?: boolean; words?: string;
+    /** Booked by the clinic for someone who called: no payment on the website. */
+    unpaid?: boolean;
   }) {
     const { startsAt, name = "Asha Example", format = "clinic", status = "confirmed", answers = false } = options;
     const patientId = options.patientId ?? (await this.patient(name));
@@ -93,7 +95,8 @@ export class World {
       reference: `TP-E${randomInt(100_000, 999_999)}`, patientId, slotId: s.id, topicId: subject.id, status, patientCity: "Pune",
       holdExpiresAt: status === "held" ? new Date(Date.now() + 10 * 60_000) : null,
     }).returning();
-    await this.db.insert(payment).values({
+    if (options.words) await this.db.insert(bookingWords).values({ bookingId: b.id, words: options.words });
+    if (!options.unpaid) await this.db.insert(payment).values({
       bookingId: b.id, provider: "mock", amountPaise: 11_100, status: status === "held" ? "created" : "paid",
       orderId: `mock_order_${b.id}`, paymentId: status === "held" ? null : `mock_pay_${b.id}`, paidAt: status === "held" ? null : new Date(),
     });
@@ -160,7 +163,7 @@ export class World {
     const slots = therapists.length ? (await this.db.select({ id: slot.id }).from(slot).where(inArray(slot.therapistId, therapists))).map((r) => r.id) : [];
     const bookings = slots.length ? (await this.db.select({ id: booking.id }).from(booking).where(inArray(booking.slotId, slots))).map((r) => r.id) : [];
     if (bookings.length) {
-      for (const table of [accessLog, emailJob, intake, consent, bookingEvent, payment]) {
+      for (const table of [accessLog, activity, emailJob, intake, consent, bookingEvent, payment, clinicPayment]) {
         await this.db.delete(table).where(inArray(table.bookingId, bookings));
       }
       await this.db.delete(booking).where(inArray(booking.id, bookings));
@@ -169,7 +172,9 @@ export class World {
     if (therapists.length) await this.db.delete(therapist).where(inArray(therapist.id, therapists));
     if (people.length) {
       await this.db.delete(therapistApplication).where(inArray(therapistApplication.invitedBy, people));
-      await this.db.delete(accessLog).where(inArray(accessLog.actorId, people));
+      await this.db.delete(accessLog).where(or(inArray(accessLog.actorId, people), inArray(accessLog.patientId, people)));
+      await this.db.delete(activity).where(or(inArray(activity.actorId, people), inArray(activity.patientId, people)));
+      await this.db.update(clinicSetting).set({ updatedBy: null }).where(inArray(clinicSetting.updatedBy, people));
       await this.db.delete(patientProfile).where(inArray(patientProfile.userId, people));
       await this.db.delete(user).where(inArray(user.id, people));
     }

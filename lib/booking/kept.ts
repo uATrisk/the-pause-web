@@ -1,6 +1,7 @@
 import type { KeptBooking } from "./machine";
 
-const KEY = "pause-booking";
+/** The number goes up when the answers change shape, so an older one is never read. */
+const KEY = "pause-booking-2";
 const MINUTES = 60;
 
 /**

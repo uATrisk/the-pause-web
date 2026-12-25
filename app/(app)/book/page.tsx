@@ -9,7 +9,7 @@ import { HOME } from "@/components/app/words";
 import { BOOKING_OPEN } from "@/lib/flags";
 import { getBookingOptions, getCurrentUser } from "@/server/queries";
 
-export const metadata: Metadata = { title: "Book a session — The Pause" };
+export const metadata: Metadata = { title: "Find your hour · Book a session at The Pause" };
 
 export default async function BookPage({ searchParams }: PageProps<"/book">) {
   if (!BOOKING_OPEN) {

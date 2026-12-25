@@ -25,6 +25,8 @@
   --border: #bdcad5;
   --input: #bdcad5;
   --ring: #aa490a;
+  /* Around cards and lists. */
+  --line: #7d8fa0;
   --radius: 0.5rem;
 }
 
@@ -48,6 +50,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-line: var(--line);
   --font-sans: Manrope, sans-serif;
   --font-heading: Fraunces, serif;
   --radius-sm: calc(var(--radius) - 4px);
@@ -224,15 +227,14 @@
     animation: app-rise 220ms ease-out;
   }
 
-  /* Dots that appear only when a page takes a moment. */
-  .app-wait {
-    position: absolute;
-    opacity: 0;
-    animation: app-show 0s linear 180ms forwards;
+  /* What was tapped answers at once, while its page is on the way. */
+  a:has(> .app-asked) {
+    opacity: 0.55;
+    transition: opacity 120ms ease-out;
   }
 
-  .app-wait::before {
-    content: "\2026";
+  .app-asked {
+    position: absolute;
   }
 }
 
@@ -249,12 +251,6 @@
   }
 }
 
-@keyframes app-show {
-  to {
-    opacity: 1;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .app-dialog[open],
   .app-step {
@@ -266,10 +262,15 @@
   }
 }
 
-/* Moving between the public pages and the booking pages loads a new document. It fades instead of flashing. */
-@media (prefers-reduced-motion: no-preference) {
+/* Moving between the public pages and the booking pages loads a new document. With a mouse it fades instead of flashing.
+   Not on a phone: a page takes no taps while it fades, so a quick second tap would do nothing. */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   @view-transition {
     navigation: auto;
+  }
+
+  ::view-transition {
+    pointer-events: none;
   }
 
   ::view-transition-old(root),
@@ -308,7 +309,8 @@
   }
 
   :is(a, li).app-tap:active:not(:has(a:not(.app-open):active, button:active)),
-  .app-rows > :is(a, button):active {
+  .app-tap:has(.app-open > .app-asked),
+  .app-rows > :is(a, button):is(:active, :has(> .app-asked)) {
     background-color: #e6f0f7;
   }
 
@@ -316,7 +318,7 @@
   .app-rows {
     display: block;
     overflow: hidden;
-    border: 1px solid #7d8fa0;
+    border: 1px solid var(--line);
     border-radius: 1rem;
     background: #fff;
   }

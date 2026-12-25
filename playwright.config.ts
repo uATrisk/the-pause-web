@@ -20,13 +20,21 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
+      testIgnore: /settings\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "webkit",
-      testMatch: /(site|booking|staff|admin|phone)\.spec\.ts/,
+      testMatch: /(site|booking|staff|admin|clinic|phone)\.spec\.ts/,
       // public/sw.js is tested in Chromium. Playwright can not cut the internet of a service worker here.
       use: { ...devices["Desktop Safari"], serviceWorkers: "block" },
+    },
+    {
+      // The clinic settings change every page, so they wait until no other test is looking.
+      name: "settings",
+      testMatch: /settings\.spec\.ts/,
+      dependencies: ["chromium", "webkit"],
+      use: { ...devices["Desktop Chrome"] },
     },
   ],
   webServer: {

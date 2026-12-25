@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
 import { faqs } from "@/content/faq";
 import {
-  CLINIC_ADDRESS_PARTS,
-  CLINIC_MAPS_HREF,
-  CLINIC_PHONE_HREF,
   formatSessionMinutes,
   formatTherapistFees,
   ONLINE_OPEN,
@@ -32,26 +29,26 @@ export const PUBLIC_PAGES = {
   home: {
     path: "/",
     name: "Home",
-    title: "The Pause — Therapy in Dwarka, Delhi",
+    title: "A space to feel heard · The Pause, therapy in Dwarka",
     description: `One-to-one therapy for adults ${WHERE}. Talk about stress, anxiety, low mood or relationships. Book a session, call or message us.`,
   },
   services: {
     path: "/services",
     name: "Services",
-    title: "Adult therapy and work stress — The Pause, Dwarka",
+    title: "Bring what’s on your mind · Therapy at The Pause, Dwarka",
     description: `Adult therapy and help with work stress, one to one with a therapist ${WHERE}. See what each session is for and how to book.`,
   },
   team: {
     path: "/team",
     name: "Our team",
-    title: "Our therapists — The Pause, Dwarka",
+    title: "Who you’ll talk to · Therapists at The Pause, Dwarka",
     description:
       "Read about each therapist at The Pause in Dwarka, New Delhi, and choose the person you’d like to see.",
   },
   fees: {
     path: "/fees",
     name: "Fees",
-    title: "Therapy fees — The Pause, Dwarka",
+    title: "The fee first, then the talking · The Pause, Dwarka",
     description:
       "See what a therapy session costs at The Pause in Dwarka, New Delhi, before you choose a time.",
   },
@@ -108,16 +105,16 @@ export function clinicData(content: SiteContent = siteContent): Json {
     url: absolute("/"),
     logo: absolute("/apple-icon.png"),
     image: [absolute("/home/room.webp"), absolute("/home/sign.webp")],
-    telephone: CLINIC_PHONE_HREF.replace("tel:", ""),
+    telephone: content.clinic.phoneHref.replace("tel:", ""),
     address: {
       "@type": "PostalAddress",
-      streetAddress: CLINIC_ADDRESS_PARTS.street,
-      addressLocality: CLINIC_ADDRESS_PARTS.city,
-      addressRegion: CLINIC_ADDRESS_PARTS.state,
-      postalCode: CLINIC_ADDRESS_PARTS.postcode,
+      streetAddress: content.clinic.address.street,
+      addressLocality: content.clinic.address.city,
+      addressRegion: content.clinic.address.state,
+      postalCode: content.clinic.address.postcode,
       addressCountry: "IN",
     },
-    hasMap: CLINIC_MAPS_HREF,
+    hasMap: content.clinic.mapsHref,
     ...(fees.length > 0 && {
       priceRange: low === high ? `₹${low}` : `₹${low}-₹${high}`,
     }),
@@ -232,11 +229,11 @@ export function llmsText(content: SiteContent = siteContent): string {
     "",
     `> ${CLINIC_TAGLINE}. One-to-one therapy for adults ${WHERE}.`,
     "",
-    `- Address: ${CLINIC_ADDRESS_PARTS.full}`,
-    `- Map: ${CLINIC_MAPS_HREF}`,
+    `- Address: ${content.clinic.streetAddress}`,
+    `- Map: ${content.clinic.mapsHref}`,
     `- Phone and WhatsApp: ${content.clinic.phoneDisplay}`,
     ...(content.clinic.eveningHours.status === "confirmed"
-      ? [`- Evening hours: ${content.clinic.eveningHours.value}`]
+      ? [`- Opening hours: ${content.clinic.eveningHours.value}`]
       : []),
     "- The Pause is not an emergency service. In danger in India, call 112. For free mental health support at any hour, call Tele MANAS on 14416.",
     "",

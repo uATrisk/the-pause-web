@@ -1,0 +1,358 @@
+/* The look of the admin's and the therapists' pages: light, plain, with a navy menu. Same letters and symbols as the site,
+   without its paper. Not in a layer, so it wins over the utilities of the parts that patients' pages use too. */
+body:has(.desk) {
+  --background: #f4f6f8;
+  --secondary: #e9eff5;
+  --muted: #e9eff5;
+  --border: #dfe5eb;
+  --line: #d3dbe3;
+  --side: 15rem;
+  background: #f4f6f8;
+}
+
+/* As flat as the page. The strip that Safari fills around the clock has this colour too. */
+.desk .app-paper,
+.desk .app-stay {
+  background: #fff;
+}
+
+.desk .app-stay::before {
+  display: none;
+}
+
+.desk .app-navy {
+  background: #17406d;
+}
+
+.desk .app-navy:hover:not(:disabled) {
+  background: #102f52;
+}
+
+.desk .app-yellow {
+  background: #fff5cf;
+}
+
+.desk .app-button {
+  min-height: 2.75rem;
+  padding-inline: 1.15rem;
+  border-radius: 0.65rem;
+}
+
+.desk .app-back {
+  display: flex;
+  color: var(--muted-foreground);
+}
+
+.desk .app-dialog {
+  border-radius: 1.15rem;
+}
+
+.desk h1 {
+  letter-spacing: -0.04em;
+}
+
+.desk main {
+  min-height: 70dvh;
+  padding-bottom: 2rem;
+}
+
+.desk-logo {
+  display: flex;
+  align-items: center;
+}
+
+.desk-logo img {
+  width: auto;
+  height: 1.75rem;
+}
+
+.desk-logo span {
+  margin-left: 0.7rem;
+  padding-left: 0.7rem;
+  border-left: 1px solid currentColor;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.2;
+  opacity: 0.75;
+}
+
+.desk .app-link:not(.app-open) {
+  color: var(--accent);
+  text-decoration-color: #2256ac59;
+}
+
+.desk .app-link:not(.app-open):hover {
+  text-decoration-color: currentColor;
+}
+
+/* Facts already stand in a white box here. */
+.desk .app-details {
+  border: 0;
+  padding: 0;
+}
+
+/* Lists: the whole row opens the page, on a laptop too. */
+.desk .app-tap {
+  position: relative;
+  transition: background-color 0.15s ease;
+}
+
+.desk .app-tap .app-open {
+  position: static;
+  text-decoration: none;
+}
+
+.desk .app-tap .app-open::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+}
+
+.desk .app-tap a:not(.app-open),
+.desk .app-tap button {
+  position: relative;
+  z-index: 1;
+}
+
+@media (hover: hover) {
+  .desk li.app-tap:hover {
+    background-color: #f4f8fc;
+  }
+
+  .desk .app-tap:hover .app-open {
+    text-decoration: underline;
+  }
+}
+
+.desk .app-list > li {
+  padding-left: 1.25rem;
+}
+
+.desk .app-list > li:first-child {
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+
+.desk .app-list > li:last-child {
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
+}
+
+/* ---------- The list behind "More" on a phone ---------- */
+
+.desk-behind a {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 3.5rem;
+  border-radius: 0.75rem;
+  padding: 0 0.75rem;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.desk-behind a:active,
+.desk-behind a[data-open] {
+  background: #e9eff5;
+}
+
+/* ---------- Phone ---------- */
+
+@media (max-width: 760px) {
+  .desk-side {
+    position: relative;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 3.25rem;
+    padding: env(safe-area-inset-top) 1.25rem 0;
+  }
+
+  .desk .phone-bar {
+    background: #fff;
+  }
+
+  .desk .phone-bar li[data-more] {
+    display: none;
+  }
+
+  .desk .account-name {
+    display: none;
+  }
+}
+
+/* ---------- Laptop: the menu on the left ---------- */
+
+@media (min-width: 761px) {
+  .desk {
+    padding-left: var(--side);
+  }
+
+  .desk-more {
+    display: none;
+  }
+
+  .desk-side {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    width: var(--side);
+    padding: 1.35rem 0.85rem 0.85rem;
+    background: #0f2744;
+    color: #e6eef6;
+  }
+
+  .desk-logo {
+    min-height: 2.75rem;
+    padding-left: 0.65rem;
+  }
+
+  .desk-logo img {
+    height: 1.55rem;
+  }
+
+  .desk-logo span {
+    margin-left: 0.55rem;
+    padding-left: 0.55rem;
+    font-size: 0.8rem;
+  }
+
+  .desk .phone-bar {
+    display: block;
+    flex: 1;
+    margin-top: 1.5rem;
+    overflow-y: auto;
+  }
+
+  .desk .phone-bar a {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    margin-bottom: 2px;
+    border-radius: 0.65rem;
+    padding: 0 0.65rem;
+    color: #cbd8e5;
+    font-weight: 700;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .desk .phone-bar a:hover {
+    background: #ffffff0f;
+    color: #fff;
+  }
+
+  .desk .phone-bar a:is([data-open], :active, :has(.app-asked)) {
+    background: #ffffff1c;
+    color: #fff;
+    opacity: 1;
+  }
+
+  /* The place that was tapped is lit at once, and the one before it goes out. */
+  .desk .phone-bar:has(.app-asked) a[data-open]:not(:has(.app-asked)) {
+    background: none;
+    color: #cbd8e5;
+  }
+
+  .desk .phone-bar li[data-apart] {
+    margin-top: 1.1rem;
+  }
+
+  .desk .phone-bar a:focus-visible,
+  .desk-logo:focus-visible {
+    outline-color: #ffc28f;
+    outline-offset: -3px;
+  }
+
+  .desk .phone-icon {
+    display: block;
+    flex: none;
+    width: 1.6rem;
+    height: 1.6rem;
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .desk .phone-icon .tint {
+    fill: #ffffff14;
+  }
+
+  .desk a[data-open] .phone-icon .tint {
+    fill: #5f97ec;
+  }
+
+  /* The profile icon stands at the foot of the menu, with a name beside it. */
+  .desk .account {
+    border-top: 1px solid #ffffff24;
+    padding-top: 0.75rem;
+  }
+
+  .desk .account-button {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    width: 100%;
+    height: 3.25rem;
+    border-radius: 0.65rem;
+    padding: 0 0.5rem;
+    text-align: left;
+    transition: background-color 0.15s ease;
+  }
+
+  .desk .account-button:hover,
+  .desk .account-button[aria-expanded="true"] {
+    background: #ffffff14;
+  }
+
+  .desk .account-button svg {
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .desk .account-name {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.92rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .desk .account-menu {
+    inset: auto auto calc(100% + 6px) 0;
+    border-radius: 0.9rem;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1023px) {
+  body:has(.desk) {
+    --side: 12.5rem;
+  }
+
+  .desk-side {
+    padding-inline: 0.5rem;
+  }
+
+  .desk-logo span {
+    display: none;
+  }
+}
+
+@media print {
+  .desk {
+    padding: 0;
+  }
+
+  .desk-side {
+    display: none;
+  }
+}

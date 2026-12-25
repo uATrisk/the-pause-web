@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { authClient } from "@/lib/auth-client";
 import type { UserRole } from "@/lib/contracts";
 import { FieldError } from "./Notice";
@@ -51,10 +51,12 @@ function lastSent(): string | null {
 }
 
 /** Email first, then the 6-digit code. It never says whether an account exists. */
-export function EmailLogin({ onDone, remember = false }: {
+export function EmailLogin({ onDone, remember = false, previous }: {
   onDone: (role: UserRole) => void;
   /** Off while booking, where a reload starts the whole booking again. */
   remember?: boolean;
+  /** Stands beside the button, for a login in the middle of something else. */
+  previous?: ReactNode;
 }) {
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -141,7 +143,10 @@ export function EmailLogin({ onDone, remember = false }: {
         />
         <p id="email-help" className="mt-1.5 text-muted-foreground">We’ll email you a 6-digit code.</p>
         <div aria-live="polite"><FieldError id="email-error">{error}</FieldError></div>
-        <button className={`${primaryButton} mt-5`} disabled={busy}>{busy ? "Sending…" : "Send code"}</button>
+        <div className="mt-5 flex gap-3">
+          {previous}
+          <button className={primaryButton} disabled={busy}>{busy ? "Sending…" : "Send code"}</button>
+        </div>
       </form>
     );
   }
@@ -162,7 +167,10 @@ export function EmailLogin({ onDone, remember = false }: {
         aria-invalid={Boolean(error)} aria-describedby="code-error"
       />
       <div aria-live="polite"><FieldError id="code-error">{error}</FieldError></div>
-      <button className={`${primaryButton} mt-5`} disabled={busy}>{busy ? "Checking…" : "Continue"}</button>
+      <div className="mt-5 flex gap-3">
+        {previous}
+        <button className={primaryButton} disabled={busy}>{busy ? "Checking…" : "Continue"}</button>
+      </div>
       <div className="mt-3 flex flex-wrap gap-x-6">
         <button type="button" className={quietButton} disabled={busy || wait > 0} onClick={() => void send(sentTo)}>
           {wait > 0 ? `Send a new code in ${wait}s` : "Send a new code"}

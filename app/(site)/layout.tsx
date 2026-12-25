@@ -14,6 +14,7 @@ import { appMetadata, PAPER } from "@/lib/app-name";
 import { defaultRobots } from "@/lib/env";
 import { BOOKING_OPEN } from "@/lib/flags";
 import { SITE_URL } from "@/lib/seo";
+import { getSiteContent } from "@/server/site-content";
 import "./site.css";
 import "./pages.css";
 
@@ -30,11 +31,12 @@ export const metadata: Metadata = {
   robots: defaultRobots,
 };
 
-export default function SiteLayout({
+export default async function SiteLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const { clinic } = await getSiteContent();
   preload("/home/Fraunces_400Regular.woff2", {
     as: "font",
     type: "font/woff2",
@@ -51,7 +53,7 @@ export default function SiteLayout({
       <body>
         <LoginHint />
         <Opening />
-        <SiteModalProvider>
+        <SiteModalProvider clinic={clinic}>
           <SiteSymbols />
           <SectionReveals />
           <Stack />

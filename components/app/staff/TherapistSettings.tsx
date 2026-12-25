@@ -105,7 +105,7 @@ export function TherapistSettings({ therapist, myEmail, codesReachEveryone, test
           askLink={canAsk ? `https://wa.me/?text=${encodeURIComponent(asking)}` : null}
         />
       )}
-      <ul className="grid gap-px overflow-hidden rounded-2xl border border-[#7d8fa0] bg-border md:grid-cols-2 [&>li]:bg-white">
+      <ul className="grid gap-px overflow-hidden rounded-2xl border border-line bg-border md:grid-cols-2 [&>li]:bg-white">
         <li>
           <button type="button" role="switch" aria-checked={published} aria-label="On the website" className={row} onClick={() => ask(published ? "hide" : "show")}>
             <span className="font-bold">On the website</span>

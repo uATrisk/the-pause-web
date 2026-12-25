@@ -1,23 +1,27 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import type { BookingStatus, CoordinatorBookingDto } from "@/lib/contracts";
 import { addDays, dayMonth, daysBetween, groupByDay, longDay } from "@/lib/dates";
 import { DateJump } from "../DateField";
 import { Empty } from "../Empty";
-import { bar, field, outlineButton, wide } from "../styles";
+import { field, outlineButton, wide } from "../styles";
 import { STATUS } from "../words";
 import { BookingList } from "./BookingList";
 import { MAX_DAYS } from "./range";
+
+/** What was typed and chosen, so it is still there after opening a booking and coming back. Never saved anywhere. */
+let kept: { search: string; therapist: string; status: BookingStatus | "" } = { search: "", therapist: "", status: "" };
 
 /** Only the dates go in the web address. Names and filters stay on this screen. */
 export function BookingSearch({ bookings, from, to }: { bookings: CoordinatorBookingDto[]; from: string; to: string }) {
   const router = useRouter();
   const [loading, start] = useTransition();
-  const [search, setSearch] = useState("");
-  const [therapist, setTherapist] = useState("");
-  const [status, setStatus] = useState<BookingStatus | "">("");
+  const [search, setSearch] = useState(kept.search);
+  const [therapist, setTherapist] = useState(kept.therapist);
+  const [status, setStatus] = useState(kept.status);
+  useEffect(() => { kept = { search, therapist, status }; }, [search, therapist, status]);
 
   const therapists = new Map(bookings.map((b) => [b.therapistId, b.therapistName]));
   const text = search.trim().toLowerCase();
@@ -42,9 +46,9 @@ export function BookingSearch({ bookings, from, to }: { bookings: CoordinatorBoo
   }
 
   return (
-    <div className={`${wide} sm:pt-4 pb-12`}>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-[1fr_13rem_13rem_10.5rem_10.5rem]" role="group" aria-label="Find bookings">
-        <input id="search" aria-label="Patient name or reference, mobile or email" placeholder="Name, mobile or reference" type="search" autoComplete="off" value={search} onChange={(e) => setSearch(e.target.value)} className={`${field} app-search pl-11! max-lg:col-span-2`} />
+    <div className={`${wide} pb-10 sm:pt-3`}>
+      <div className="grid grid-cols-2 gap-3 min-[1200px]:grid-cols-[1fr_12rem_12rem_10rem_10rem]" role="group" aria-label="Find bookings">
+        <input id="search" aria-label="Patient name or reference, mobile or email" placeholder="Name, mobile or reference" type="search" autoComplete="off" value={search} onChange={(e) => setSearch(e.target.value)} className={`${field} app-search pl-11! max-[1199px]:col-span-2`} />
         <select id="therapist" aria-label="Therapist" value={therapist} onChange={(e) => setTherapist(e.target.value)} className={`${field} min-w-0`}>
           <option value="">All therapists</option>
           {[...therapists].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
@@ -59,7 +63,7 @@ export function BookingSearch({ bookings, from, to }: { bookings: CoordinatorBoo
         <DateJump aria-label="To" before="To" value={to} text={dayMonth} onPick={(date) => show({ to: date })} />
       </div>
 
-      <p role="status" className="mt-6 text-muted-foreground">
+      <p role="status" className="mt-5 text-muted-foreground">
         {loading ? "Loading…" : found.length === 1 ? "1 booking" : `${found.length} bookings`}
         {!loading && filtered && ` of ${bookings.length}`}
       </p>
@@ -73,8 +77,8 @@ export function BookingSearch({ bookings, from, to }: { bookings: CoordinatorBoo
         </Empty>
       ) : (
         groupByDay(found).map(([day, items]) => (
-          <section key={day} aria-label={longDay(day)} className="mt-6">
-            <h2 className={bar}>{longDay(day)}</h2>
+          <section key={day} aria-label={longDay(day)} className="mt-5">
+            <h2 className="mb-2 text-[1.2rem]">{longDay(day)}</h2>
             <BookingList bookings={items} />
           </section>
         ))

@@ -12,13 +12,10 @@ import {
   type SyntheticEvent,
 } from "react";
 import {
-  CLINIC_MAPS_HREF,
-  CLINIC_PHONE_DISPLAY,
-  CLINIC_PHONE_HREF,
-  CLINIC_STREET_ADDRESS,
   WHATSAPP_BOOK_DRAFT,
   WHATSAPP_CONTACT_DRAFT,
   getWhatsAppHref,
+  type ClinicContact,
 } from "@/content/site";
 import { BOOKING_OPEN } from "@/lib/flags";
 import { InstallSteps } from "@/components/phone/InstallSteps";
@@ -52,7 +49,7 @@ export function useSiteModal(): SiteModalContextValue {
   return ctx;
 }
 
-export function SiteModalProvider({ children }: { children: ReactNode }) {
+export function SiteModalProvider({ clinic, children }: { clinic: ClinicContact; children: ReactNode }) {
   const [modalState, setModalState] = useState<ModalState>(null);
   const [closing, setClosing] = useState(false);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
@@ -201,12 +198,12 @@ export function SiteModalProvider({ children }: { children: ReactNode }) {
                 className={BOOKING_OPEN ? "outline" : "solid"}
                 rel="noopener noreferrer"
                 target="_blank"
-                href={getWhatsAppHref(WHATSAPP_BOOK_DRAFT)}
+                href={getWhatsAppHref(WHATSAPP_BOOK_DRAFT, clinic.whatsappNumber)}
               >
                 Message on WhatsApp
               </a>
-              <a className="outline" href={CLINIC_PHONE_HREF}>
-                Call {CLINIC_PHONE_DISPLAY}
+              <a className="outline" href={clinic.phoneHref}>
+                Call {clinic.phoneDisplay}
               </a>
             </>
           )}
@@ -232,20 +229,20 @@ export function SiteModalProvider({ children }: { children: ReactNode }) {
                 className="solid"
                 rel="noopener noreferrer"
                 target="_blank"
-                href={getWhatsAppHref(WHATSAPP_CONTACT_DRAFT)}
+                href={getWhatsAppHref(WHATSAPP_CONTACT_DRAFT, clinic.whatsappNumber)}
               >
                 Message on WhatsApp
               </a>
-              <a className="outline" href={CLINIC_PHONE_HREF}>
-                Call {CLINIC_PHONE_DISPLAY}
+              <a className="outline" href={clinic.phoneHref}>
+                Call {clinic.phoneDisplay}
               </a>
               <div className="modal-location">
                 <LabelIcon kind="location" />
                 <div>
-                  <p className="modal-address">{CLINIC_STREET_ADDRESS}</p>
+                  <p className="modal-address">{clinic.streetAddress}</p>
                   <a
                     className="maps-link"
-                    href={CLINIC_MAPS_HREF}
+                    href={clinic.mapsHref}
                     target="_blank"
                     rel="noopener noreferrer"
                   >

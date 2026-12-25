@@ -61,7 +61,7 @@ test.describe("on a phone", () => {
     }
     expect(new Set(places).size, `distance from the edge: ${places}`).toBe(1);
     await page.goto("/services");
-    await page.getByRole("link", { name: "See the fees" }).click();
+    await page.getByRole("link", { name: "See the fees" }).first().click(); // each kind of therapy has one
     await expect(page).toHaveURL(/\/fees$/);
     await expect(bar(page).locator("[data-open]")).toHaveText("Services");
     await page.getByRole("banner").getByRole("link", { name: "Log in" }).click();
@@ -79,7 +79,8 @@ test.describe("on a phone", () => {
     await world.logIn(context, world.coordinator, baseURL!);
     for (const path of ["/", "/fees", "/account", "/coordinator"]) {
       await page.goto(path);
-      const last = page.locator('footer a[href="tel:14416"]');
+      // Staff pages have no footer, so there the end is the end of the page itself.
+      const last = path === "/coordinator" ? page.locator("main :is(section, ul, p):visible").last() : page.locator('footer a[href="tel:14416"]');
       await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
       const [text, tabs] = [await last.boundingBox(), await page.locator(".phone-bar").boundingBox()];
       expect(text!.y + text!.height, path).toBeLessThanOrEqual(tabs!.y);
@@ -101,7 +102,7 @@ test.describe("on a phone", () => {
     await check("/", "rgb(196, 225, 249)");
     for (const path of ["/services", "/team", "/fees", "/login"]) await check(path, "rgb(247, 243, 235)");
     await world.logIn(context, world.coordinator, baseURL!);
-    await check("/coordinator", "rgb(247, 243, 235)");
+    await check("/coordinator", "rgb(244, 246, 248)");
   });
 
   test("a pop-up rises from the bottom, comes back after a small pull and closes after a long one", async ({ page, world, context, baseURL }) => {
@@ -130,8 +131,8 @@ test.describe("on a phone", () => {
     await world.slot(at(3, "19:00"), "clinic");
     await page.goto("/fees");
     await page.goto("/book");
-    const next = () => page.getByRole("button", { name: "Continue", exact: true }).click();
-    await page.getByRole("radio", { name: "Burnout" }).check();
+    const next = () => page.getByRole("button", { name: "Next", exact: true }).click();
+    await page.getByRole("checkbox", { name: "Burnout" }).check();
     await next();
     await page.getByRole("radio", { name: new RegExp(world.therapist.name) }).check();
     await next();
@@ -140,9 +141,9 @@ test.describe("on a phone", () => {
     await expect(page.getByText("Step 2 of 6")).toBeVisible();
     await expect(page.getByRole("radio", { name: new RegExp(world.therapist.name) })).toBeChecked();
     // The Back button on the page and the browser's own agree with each other.
-    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await page.getByRole("button", { name: "Previous", exact: true }).click();
     await expect(page.getByText("Step 1 of 6")).toBeVisible();
-    await expect(page.getByRole("radio", { name: "Burnout" })).toBeChecked();
+    await expect(page.getByRole("checkbox", { name: "Burnout" })).toBeChecked();
     await next();
     await expect(page.getByText("Step 2 of 6")).toBeVisible();
     await page.goBack();
@@ -151,17 +152,22 @@ test.describe("on a phone", () => {
     await expect(page).toHaveURL(/\/fees$/);
   });
 
-  test("a slow private page shows its outline at once", async ({ page, world, context, baseURL }) => {
+  test("a tap answers at once, and only a slow page shows the logo", async ({ page, world, context, baseURL }) => {
     await world.logIn(context, world.coordinator, baseURL!);
     await page.goto("/coordinator");
     let answer = () => {};
     const asked = new Promise<void>((done) => { answer = done; });
-    await page.route("**/coordinator/therapists**", async (route) => { await asked; await route.continue(); });
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Therapists" }).click();
-    await expect(page.locator(".phone-wait")).toBeVisible();
+    await page.route("**/coordinator/patients**", async (route) => { await asked; await route.continue(); });
+    const tab = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Patients" });
+    const colour = () => tab.evaluate((e) => getComputedStyle(e).color);
+    const before = await colour();
+    await tab.click();
+    await expect.poll(colour).not.toBe(before);
+    await expect(page.locator(".wait img")).toBeVisible();
+    await expect(page.locator("body")).not.toContainText("…");
     answer();
-    await expect(page.getByRole("heading", { name: "Therapists", level: 1 })).toBeVisible();
-    await expect(page.locator(".phone-wait")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Patients", level: 1 })).toBeVisible();
+    await expect(page.locator(".wait")).toHaveCount(0);
   });
 
   test("the box for the login code is still there after the phone unloads the page", async ({ page, world }) => {

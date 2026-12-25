@@ -6,7 +6,6 @@
 .sp-label-text{min-width:0}
 .sp-intro{padding-block:clamp(54px,6.5vw,108px) clamp(28px,3.2vw,52px)}
 .sp-intro h1{font:400 clamp(2.5rem,5.4vw,4.9rem)/1.04 Fraunces,Georgia,serif;letter-spacing:-.05em;white-space:normal;max-width:14ch;text-wrap:balance}
-.sp-fees-link{display:none}
 .sp-intro-lead{margin-top:clamp(18px,2vw,28px);font-size:clamp(1.06rem,1.35vw,1.35rem);line-height:1.6;color:#3c5064;max-width:34em;text-wrap:pretty}
 
 /* Unconfirmed placeholder tag — high contrast, editorial, never an eyebrow */
@@ -50,11 +49,11 @@
 .sp-frame{position:relative;display:block;background-color:#fffaf0;background-image:var(--paper-cream);background-size:512px 512px;box-shadow:0 1px 2px #3124153d,1px 5px 7px #2f424a2a,4px 16px 21px -7px #25456347;container-type:inline-size;transition:transform .18s var(--ease),box-shadow .18s ease}
 .sp-frame img{display:block;width:100%;height:auto;object-fit:cover}
 .sp-frame-mind{width:min(100%,340px);padding:2.2%;transform:rotate(-2.5deg)}
-.sp-frame-mind:hover{transform:translateY(-2px) rotate(-2deg)}
+@media(hover:hover){.sp-frame-mind:hover{transform:translateY(-2px) rotate(-2deg)}}
 .sp-frame-mind img{transform:scaleX(-1)}
 .sp-frame-mind:after{content:"";position:absolute;pointer-events:none;background:repeating-linear-gradient(0deg,#ebd5ad45,#fffae818 .08cqw,#e1c9990f .17cqw),#f1dcafbb;width:36%;height:7%;top:-3.8%;left:32%;transform:rotate(2.5deg);clip-path:polygon(0 0,100% 0,99% 10%,100% 23%,99% 29%,100% 47%,99.3% 60%,100% 81%,99.3% 89%,100% 100%,0 100%,1% 92%,.2% 84%,1% 69%,0 60%,1.2% 41%,0 34%,1.3% 18%)}
 .sp-frame-sun{width:min(100%,410px);padding:2%;transform:rotate(2deg)}
-.sp-frame-sun:hover{transform:translateY(-2px) rotate(1.5deg)}
+@media(hover:hover){.sp-frame-sun:hover{transform:translateY(-2px) rotate(1.5deg)}}
 .sp-frame-sun:after{content:"";position:absolute;pointer-events:none;width:4.2cqw;min-width:12px;aspect-ratio:1;border-radius:50%;left:48%;top:2.8%;background:radial-gradient(circle at 35% 28%,#eff3fa 0%,#567ca8 15%,#213f69 41%,#102843 67%);box-shadow:0 .3cqw .25cqw #0d1c3888,.24cqw .78cqw .45cqw #533d285e}
 
 /* Subtle inline hand-drawn icons (consistent size & stroke weight across every label) */
@@ -99,10 +98,13 @@
 .sp-team-tilt-1:before{transform:rotate(3deg)}
 .sp-team-tilt-2{transform:rotate(-1.1deg)}
 .sp-team-tilt-2:before{transform:rotate(-4deg)}
-.sp-team-row:hover .sp-team-portrait{transform:translateY(-2px) rotate(0deg)}
+@media(hover:hover){.sp-team-row:hover .sp-team-portrait{transform:translateY(-2px) rotate(0deg)}}
 .sp-team-portrait img{height:64%;width:auto}
 .sp-team-portrait img.sp-team-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .sp-team-name p{margin:.35em 0 0;color:#3c5064;font-size:1.05rem}
+.sp-team-name p.sp-team-fee{color:#102949;font-weight:700}
+.sp-team-fee span{display:inline-block;white-space:pre}
+.sp-fee-more{display:inline-block;padding:.7em 0;margin:-.7em 0 -.7em .35em;font-weight:700;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 .sp-team-name p.sp-team-test{margin-top:.2em;font-size:1rem}
 .sp-team-bio{margin:.5em 0 1em;line-height:1.65;white-space:pre-line}
 .sp-team-body h2{font-size:clamp(1.9rem,3vw,2.85rem);letter-spacing:-.04em;line-height:1.1}
@@ -147,7 +149,6 @@
   .sp-scene{min-height:0;padding-bottom:0}
   .sp-scene .sp-intro-lead{max-width:30em}
   /* Fees are not in the bar at the bottom. */
-  .site-page .sp-fees-link{display:inline-flex;align-items:center;min-height:44px;margin-top:4px;font-weight:700;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
   .sp-intro.sp-scene{padding-top:16px}
   .sp-intro-fees.sp-scene{min-height:0}
   .sp-intro-fees{--fade:9%}

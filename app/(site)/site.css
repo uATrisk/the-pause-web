@@ -36,7 +36,8 @@ nav{position:absolute;left:50%;transform:translateX(-50%);gap:clamp(28px,3.2vw,6
 nav a,header .contact,.actions,dialog button,dialog a{font-weight:700}
 nav a{position:relative;white-space:nowrap;padding:.35em 0;font-size:clamp(.95rem,1.18vw,1.18rem);letter-spacing:-.022em}
 nav a:after{content:"";position:absolute;bottom:2px;left:0;right:0;height:1px;transform-origin:left;transform:scaleX(0);background:currentColor;transition:transform .4s var(--ease)}
-nav a:hover:after,nav a:focus-visible:after{transform:scaleX(1)}
+nav a:focus-visible:after{transform:scaleX(1)}
+@media(hover:hover){nav a:hover:after{transform:scaleX(1)}}
 .contact,.solid,.minute,.outline,.rest button{justify-content:center;gap:.65em;min-height:48px;padding:.75em 1.45em;border-radius:99px;white-space:nowrap;font-size:1rem;line-height:1.25;font-weight:700;letter-spacing:-.012em}
 .contact,.outline,.rest button{border:1px solid currentColor}
 .contact{min-height:46px;font-size:.96rem}
@@ -55,14 +56,15 @@ html:not([data-member]) .site-account,html[data-member] .login-link{display:none
 .wave i:nth-child(3){height:17px;animation-delay:-.65s!important}
 .wave i:nth-child(4){height:9px;animation-delay:-.4s!important}
 .wave i:nth-child(5){height:15px;animation-delay:-.2s!important}
-.sound:hover .wave,.sound[aria-pressed=true] .wave{background:#162a24ad}
+.sound[aria-pressed=true] .wave{background:#162a24ad}
+@media(hover:hover){.sound:hover .wave{background:#162a24ad}}
 .sound[aria-pressed=true] i{animation:level .87s ease-in-out infinite alternate}
 @keyframes level{0%{transform:scaleY(.36)}100%{transform:scaleY(1.24)}}
 .scenes{gap:13px}
 .scenes button{padding:0;width:clamp(56px,4.55vw,84px);height:clamp(46px,3.8vw,68px);border-radius:12px;box-shadow:0 2px 10px #13261c24;position:relative}
 .scenes button:before{content:"";border-radius:15px;position:absolute;inset:-4px;border:2px solid white;opacity:0;transform:scale(.87);transition:.3s var(--ease)}
 .scenes button[aria-pressed=true]:before{opacity:1;transform:scale(1)}
-.scenes button:hover{transform:translateY(-2px)}
+@media(hover:hover){.scenes button:hover{transform:translateY(-2px)}}
 .scenes img{object-fit:cover;object-position:center bottom;width:100%;height:100%;border-radius:inherit;display:block}
 .scenes button:first-child img{object-position:70% bottom}
 .scenes button:last-child img{object-position:95% bottom}
@@ -138,7 +140,7 @@ dialog.is-closing::backdrop{animation:backdrop-out .16s ease both}
 dialog h2{font-size:2.6rem;letter-spacing:-.045em}
 dialog p{font-size:1rem;margin:1.3em 0 1.9em}
 .close{position:absolute;right:12px;top:12px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
-.close:hover{background:#e4e9e2}
+@media(hover:hover){.close:hover{background:#e4e9e2}}
 dialog a{width:100%;margin-top:12px;min-height:53px!important;font-size:1rem!important}
 dialog small{display:block;font-size:.88rem;color:#56625b;margin-top:22px;letter-spacing:0}
 @media(min-aspect-ratio:2/1) and (min-width:1100px){
@@ -295,7 +297,8 @@ h1{font:400 clamp(3rem,6.98vw,116px)/.99 Fraunces,Georgia,serif;letter-spacing:-
 .print img{display:block;width:100%;height:100%;object-fit:cover}
 /* Until a picture at the top of a page arrives, a soft copy stands in its place (components/site/pictures.ts). */
 .soft{background:var(--preview) 50%/cover no-repeat}
-.print:hover,.print:focus-visible{transform:translateY(-2px) rotate(calc(var(--a)*.85));box-shadow:0 2px 3px #3124153d,0 6px 14px #2f424a2a,4px 18px 23px -7px #25456355}
+.print:focus-visible{transform:translateY(-2px) rotate(calc(var(--a)*.85));box-shadow:0 2px 3px #3124153d,0 6px 14px #2f424a2a,4px 18px 23px -7px #25456355}
+@media(hover:hover){.print:hover{transform:translateY(-2px) rotate(calc(var(--a)*.85));box-shadow:0 2px 3px #3124153d,0 6px 14px #2f424a2a,4px 18px 23px -7px #25456355}}
 .mind{width:38%;aspect-ratio:4/5;left:5%;top:4%;--a:-8deg;--delay:0s;padding:1.28%}
 .lake{width:69%;aspect-ratio:1.105;right:-1%;top:10.5%;--a:5deg;--delay:.09s;padding:1.8% 1.8% 3.2%}
 .lake img{object-position:100% 50%}
@@ -387,7 +390,8 @@ footer{color:#fffaf0}
 .topics details:nth-child(2){--colour:#76ccff;--tilt:3deg}
 .topics details:nth-child(3){--colour:#ff945b;--tilt:-3deg}
 .topics details:nth-child(4){--colour:#87dbaf;--tilt:4deg}
-summary:hover .stamp,details[open] .stamp{transform:rotate(0) scale(1.05)}
+details[open] .stamp{transform:rotate(0) scale(1.05)}
+@media(hover:hover){summary:hover .stamp{transform:rotate(0) scale(1.05)}}
 .topics summary{padding:.72em 0;letter-spacing:-.038em;font-weight:700;-webkit-text-stroke:0}
 .topics .inside{padding-bottom:2rem}
 #clinic{background:#c9e1f5 url(/home/wall.webp) center/cover;position:relative}
@@ -396,7 +400,7 @@ summary:hover .stamp,details[open] .stamp{transform:rotate(0) scale(1.05)}
 .clinic-location .sketch-icon{width:1.45em;height:1.45em;margin-top:.12em;flex:none}
 .clinic-location p.clinic-address{margin:0!important;font-size:1rem!important;line-height:1.5!important;color:var(--ink)!important}
 .maps-link{display:inline-flex;align-items:center;margin-top:.35em;font-size:.98rem;font-weight:700;text-decoration:underline;text-underline-offset:4px;color:var(--ink)}
-.maps-link:hover{color:#2256ac}
+@media(hover:hover){.maps-link:hover{color:#2256ac}}
 .footer-location{margin-top:14px;display:flex;align-items:flex-start;gap:.55em;max-width:26em}
 .footer-location .sketch-icon{width:1.3em;height:1.3em;color:#a2cdec;margin-top:.18em;flex:none}
 .footer-location p.footer-address{margin:0;opacity:.92;font-size:.95rem;line-height:1.5}
@@ -408,7 +412,7 @@ summary:hover .stamp,details[open] .stamp{transform:rotate(0) scale(1.05)}
 dialog .modal-location a.maps-link{width:auto;min-height:44px!important;margin-top:2px;font-size:.95rem!important;justify-content:flex-start}
 .windows{gap:1%;align-items:center;aspect-ratio:1.2}
 .windows figure{transition:transform .18s var(--ease),box-shadow .18s ease}
-.windows figure:hover{transform:translateY(-2px)}
+@media(hover:hover){.windows figure:hover{transform:translateY(-2px)}}
 .windows{gap:1%;align-items:center;aspect-ratio:1.2}
 .windows figure{width:100%;height:92%;border-radius:0;box-shadow:1px 2px 3px #2c405539,3px 16px 24px -10px #25456357;rotate:-4deg}
 .windows figure+figure{rotate:4deg;top:4%}
@@ -461,10 +465,15 @@ footer .footer-safety a{font-weight:700;text-decoration:underline;text-underline
 .opening-away{opacity:0}
 @keyframes opening-logo{from{opacity:0}}
 
-/* Moving between the public pages and the booking pages loads a new document. It fades instead of flashing. */
-@media (prefers-reduced-motion: no-preference) {
+/* Moving between the public pages and the booking pages loads a new document. With a mouse it fades instead of flashing.
+   Not on a phone: a page takes no taps while it fades, so a quick second tap would do nothing. */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   @view-transition {
     navigation: auto;
+  }
+
+  ::view-transition {
+    pointer-events: none;
   }
 
   ::view-transition-old(root),

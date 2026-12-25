@@ -7,7 +7,7 @@ import { PageHeading } from "@/components/app/PageHeading";
 import { narrow, primaryButton } from "@/components/app/styles";
 import { getOpenApplication } from "@/server/queries";
 
-export const metadata: Metadata = { title: "Your profile — The Pause" };
+export const metadata: Metadata = { title: "Come and join us · Therapist form for The Pause" };
 
 /** The private form for a new therapist. The link is the key, so nobody logs in. Afterwards it says how far the clinic is. */
 export default async function JoinPage({ params }: PageProps<"/join/[token]">) {

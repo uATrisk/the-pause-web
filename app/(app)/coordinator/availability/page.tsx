@@ -5,7 +5,7 @@ import { wide } from "@/components/app/styles";
 import { addDays, indiaToday, isDate } from "@/lib/dates";
 import { getSchedule, getStaffTherapists, requireRole } from "@/server/queries";
 
-export const metadata: Metadata = { title: "Times — The Pause" };
+export const metadata: Metadata = { title: "Times · Admin · The Pause" };
 
 export default async function AvailabilityPage({ searchParams }: PageProps<"/coordinator/availability">) {
   await requireRole("coordinator");
@@ -22,7 +22,7 @@ export default async function AvailabilityPage({ searchParams }: PageProps<"/coo
   return (
     <>
       <PageHeading wide title="Times" />
-      <div className={`${wide} sm:pt-4 pb-12`}>
+      <div className={`${wide} pb-10 sm:pt-3`}>
         <Availability path="/coordinator/availability" first={people.some((t) => t.id === who) ? String(who) : ""} week={week} today={today} now={new Date().toISOString()} therapists={people} onlineEnabled={onlineEnabled} slots={slots} />
       </div>
     </>

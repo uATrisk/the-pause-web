@@ -5,42 +5,38 @@ import { and, desc, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, type Tx } from "@/db";
 import {
-  booking, bookingEvent, consent, emailJob, intake, patientProfile, payment, slot, therapist,
-  therapistTopic, topic, user,
+  booking, bookingEvent, bookingTopic, bookingWords, consent, emailJob, intake, patientProfile, payment, slot, therapist,
+  topic, user,
 } from "@/db/schema";
 import {
-  NOTICE_VERSIONS, type BookForPatientInput, type CheckoutDto, type IntakeInput, type MyDetailsInput, type StartBookingInput,
+  MAX_OWN_WORDS, MAX_TOPICS, NOT_SURE, NOTICE_VERSIONS, type BookForPatientInput, type CheckoutDto, type IntakeInput, type MyDetailsInput, type StartBookingInput,
 } from "@/lib/contracts";
-import {
-  BOOKING_CUTOFF_HOURS, CHANGE_CUTOFF_HOURS, HOLD_MINUTES, JOIN_EARLY_MINUTES, MAX_RESCHEDULES,
-} from "@/lib/policy";
+import { tidyLines } from "@/lib/tidy";
+import { helps } from "@/lib/booking/match";
+import { BOOKING_CUTOFF_HOURS, HOLD_MINUTES, JOIN_EARLY_MINUTES } from "@/lib/policy";
+import { clinicFacts } from "./clinic";
 import { queueEmail } from "./email";
 import { onlineEnabled, paymentConfig } from "./env";
 import { AppError, parse, pgCode } from "./errors";
+import { indianPhone as phone, mustBeTrue, personName, typed as text } from "./inputs";
 import { ensureOrder, processRefunds } from "./payments";
 import { expireStaleHolds, feeFor, windowEnd } from "./slots";
-import { isBookable } from "./therapists";
+import { isBookable, topicLinks } from "./therapists";
 
 const HOUR = 3_600_000;
 const LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const newReference = () =>
   `TP-${Array.from({ length: 7 }, () => LETTERS[randomInt(LETTERS.length)]).join("")}`;
 
-const phone = z.string()
-  .transform((v) => v.replace(/[\s()-]/g, ""))
-  .pipe(z.string().regex(/^(\+?91|0)?[6-9]\d{9}$/, "Enter a 10-digit Indian mobile number."))
-  .transform((v) => `+91${v.slice(-10)}`);
-const text = (max: number, message: string) => z.string().trim().min(1, message).max(max, "This is too long.");
-const personName = (message: string) => z.string().transform(tidyName).pipe(text(100, message));
-const mustBeTrue = (message: string) => z.literal(true, { error: message });
 const city = text(80, "Enter your city.");
 
 const startSchema = z.object({
   slotId: z.uuid(),
-  topicSlug: z.string().min(1).max(60),
+  topicSlugs: z.array(z.string().min(1).max(60)).min(1, "Choose at least one topic.").transform((slugs) => [...new Set(slugs)])
+    .pipe(z.array(z.string()).max(MAX_TOPICS, `Choose up to ${MAX_TOPICS} topics.`)),
+  ownWords: z.string().transform(tidyLines).pipe(z.string().max(MAX_OWN_WORDS, `Use up to ${MAX_OWN_WORDS} letters.`)).default(""),
   fullName: personName("Enter your full name."),
   phone,
-  city,
   isAdult: mustBeTrue("Online booking is only for people aged 18 or older."),
   isInIndia: mustBeTrue("We can only offer sessions to people who are in India."),
   audioOnly: z.boolean().default(false),
@@ -76,6 +72,14 @@ export async function saveDetails(patientId: string, input: MyDetailsInput) {
     .onConflictDoUpdate({ target: patientProfile.userId, set: { ...data, updatedAt: sql`now()` } });
 }
 
+/** The chosen topics in order, and the patient's own words in a table that only the therapist's page reads. */
+async function setReasons(tx: Tx, bookingId: string, topicIds: string[], ownWords: string) {
+  await tx.delete(bookingTopic).where(eq(bookingTopic.bookingId, bookingId));
+  await tx.insert(bookingTopic).values(topicIds.map((topicId, position) => ({ bookingId, topicId, position })));
+  await tx.delete(bookingWords).where(eq(bookingWords.bookingId, bookingId));
+  if (ownWords) await tx.insert(bookingWords).values({ bookingId, words: ownWords });
+}
+
 export async function startBooking(
   patient: { id: string; email: string },
   input: StartBookingInput,
@@ -103,14 +107,17 @@ export async function startBooking(
         });
       }
 
-      const [match] = await tx.select({ t: therapist, topicId: topic.id }).from(therapist)
-        .innerJoin(therapistTopic, eq(therapistTopic.therapistId, therapist.id))
-        .innerJoin(topic, eq(topic.id, therapistTopic.topicId))
-        .where(and(
-          eq(therapist.id, s.therapistId), isBookable(tx), eq(topic.slug, data.topicSlug),
-        ));
-      if (!match) throw new AppError("INVALID_INPUT", { topicSlug: "Please choose the topic again." });
-      const amountPaise = feeFor(match.t, s.format);
+      const [chosen] = await tx.select().from(therapist).where(and(eq(therapist.id, s.therapistId), isBookable(tx)));
+      const topics = await tx.select({ id: topic.id, slug: topic.slug }).from(topic)
+        .where(and(inArray(topic.slug, data.topicSlugs), eq(topic.hidden, false)));
+      const topicSlugs = chosen ? (await topicLinks(tx, chosen.id)).map((link) => link.slug) : [];
+      if (!chosen || topics.length !== data.topicSlugs.length || !helps({ topicSlugs }, data.topicSlugs)) {
+        throw new AppError("INVALID_INPUT", { topicSlugs: "Please choose your topics again." });
+      }
+      const topicIds = data.topicSlugs.map((slug) => topics.find((t) => t.slug === slug)!.id);
+      // The box for own words is only there beside "Something else".
+      const ownWords = data.topicSlugs.includes(NOT_SURE) ? data.ownWords : "";
+      const amountPaise = feeFor(chosen, s.format);
       if (amountPaise === null) throw new AppError("SLOT_TAKEN");
 
       await tx.insert(patientProfile)
@@ -138,8 +145,8 @@ export async function startBooking(
       const audioOnly = s.format === "online" && data.audioOnly;
 
       if (same) {
-        await tx.update(booking).set({ topicId: match.topicId, patientCity: data.city, audioOnly })
-          .where(eq(booking.id, same.id));
+        await tx.update(booking).set({ topicId: topicIds[0], audioOnly }).where(eq(booking.id, same.id));
+        await setReasons(tx, same.id, topicIds, ownWords);
         return { booking: same, payment: started };
       }
 
@@ -147,11 +154,12 @@ export async function startBooking(
         reference: newReference(),
         patientId: patient.id,
         slotId: s.id,
-        topicId: match.topicId,
-        patientCity: data.city,
+        topicId: topicIds[0],
+        patientCity: "",
         audioOnly,
         holdExpiresAt: new Date(Date.now() + HOLD_MINUTES * 60_000),
       }).returning();
+      await setReasons(tx, created.id, topicIds, ownWords);
       const [p] = await tx.insert(payment)
         .values({ bookingId: created.id, provider, amountPaise }).returning();
       const kinds = ["privacy", "treatment", ...(s.format === "online" ? ["telehealth"] : [])] as
@@ -192,7 +200,7 @@ export async function bookForPatient(actorId: string, input: BookForPatientInput
       await expireStaleHolds(tx, [s.id]);
       await assertNoClash(tx, patient.id, s, []);
       // The clinic never picks a topic for a patient, so the least telling one stands in.
-      const [subject] = await tx.select({ id: topic.id }).from(topic).orderBy(sql`${topic.slug} = 'not-sure' desc`, desc(topic.displayOrder)).limit(1);
+      const [subject] = await tx.select({ id: topic.id }).from(topic).orderBy(sql`${topic.slug} = ${NOT_SURE} desc`, desc(topic.displayOrder)).limit(1);
       // Someone who has booked before keeps the name and number they gave themselves.
       await tx.insert(patientProfile).values({ userId: patient.id, fullName: data.fullName, phone: data.phone }).onConflictDoNothing();
       const [profile] = await tx.select().from(patientProfile).where(eq(patientProfile.userId, patient.id));
@@ -200,6 +208,7 @@ export async function bookForPatient(actorId: string, input: BookForPatientInput
         reference: newReference(), patientId: patient.id, slotId: s.id, topicId: subject.id, status: "confirmed", patientCity: "",
         audioOnly: s.format === "online" && data.audioOnly,
       }).returning();
+      await setReasons(tx, b.id, [subject.id], "");
       await tx.insert(bookingEvent).values({ bookingId: b.id, kind: "booked_by_clinic", actorId, toSlotId: s.id });
       await queueEmail(tx, b.id, "confirmed", "once");
       return { bookingId: b.id, patientName: tidyName(profile.fullName) };
@@ -253,14 +262,14 @@ async function findOwned(tx: Tx, actor: Actor, bookingId: string) {
   return b;
 }
 
-const tooLate = (startsAt: Date) => startsAt.getTime() - Date.now() < CHANGE_CUTOFF_HOURS * HOUR;
+const tooLate = (startsAt: Date, changeHours: number) => startsAt.getTime() - Date.now() < changeHours * HOUR;
 
 export async function cancelBooking(actor: Actor, bookingId: string, staffRefund = true) {
   const refundPaise = await getDb().transaction(async (tx) => {
     const b = await findOwned(tx, actor, bookingId);
     const [s] = await tx.select().from(slot).where(eq(slot.id, b.slotId));
     if (b.status !== "held" && b.status !== "confirmed") throw new AppError("WRONG_STATE");
-    if (b.status === "confirmed" && actor.role === "patient" && tooLate(s.startsAt)) throw new AppError("TOO_LATE");
+    if (b.status === "confirmed" && actor.role === "patient" && tooLate(s.startsAt, (await clinicFacts(tx)).changeHours)) throw new AppError("TOO_LATE");
 
     const [p] = await tx.select().from(payment).where(eq(payment.bookingId, b.id)).for("update");
     const refund = p?.status === "paid" && (actor.role === "patient" || staffRefund);
@@ -302,8 +311,9 @@ export async function rescheduleBooking(actor: Actor, bookingId: string, newSlot
       if (from.id === newSlotId) throw new AppError("INVALID_INPUT", { newSlotId: "This is the time you already have." });
 
       const self = actor.role === "patient";
-      if (self && tooLate(from.startsAt)) throw new AppError("TOO_LATE");
-      if (self && b.selfReschedules >= MAX_RESCHEDULES) throw new AppError("LIMIT_REACHED");
+      const { changeHours, maxMoves } = await clinicFacts(tx);
+      if (self && tooLate(from.startsAt, changeHours)) throw new AppError("TOO_LATE");
+      if (self && b.selfReschedules >= maxMoves) throw new AppError("LIMIT_REACHED");
       const earliest = Date.now() + (self ? BOOKING_CUTOFF_HOURS * HOUR : 0);
       if (!to || to.removedAt || to.startsAt.getTime() < earliest) throw new AppError("SLOT_TAKEN");
       if (self && to.startsAt >= windowEnd()) throw new AppError("SLOT_TAKEN");
@@ -346,12 +356,15 @@ export async function setAudioOnly(actor: Actor, bookingId: string, audioOnly: b
   });
 }
 
+const answer = z.string().trim().max(4000, "This is too long.").default("");
+
+/** Every question can be left empty. A phone number that is given must still be a real one. */
 const intakeSchema = z.object({
-  whatBringsYou: text(4000, "Please write a few words."),
-  goals: z.string().trim().max(4000, "This is too long.").default(""),
-  previousSupport: z.string().trim().max(4000, "This is too long.").default(""),
-  emergencyContactName: text(100, "Enter a name."),
-  emergencyContactPhone: phone,
+  whatBringsYou: answer,
+  goals: answer,
+  previousSupport: answer,
+  emergencyContactName: z.string().trim().max(100, "This is too long.").default(""),
+  emergencyContactPhone: z.union([z.string().trim().length(0), phone], { error: "Enter a 10-digit Indian mobile number, or leave it empty." }).default(""),
 });
 
 const isEmpty = (value: unknown) => typeof value !== "string" || value.trim() === "";
@@ -366,6 +379,7 @@ export async function submitIntake(patientId: string, bookingId: string, input: 
     const data = parse(intakeSchema, before
       ? Object.fromEntries(fields.map((name) => [name, isEmpty(input?.[name]) ? before[name] : input[name]]))
       : input);
+    if (Object.values(data).every(isEmpty)) throw new AppError("INVALID_INPUT", { form: "Nothing is written yet. You can also skip this." });
     await tx.insert(intake).values({ bookingId, ...data })
       .onConflictDoUpdate({ target: intake.bookingId, set: { ...data, submittedAt: sql`now()` } });
     return { submitted: true as const };
@@ -453,6 +467,10 @@ export async function queueReminders() {
 }
 
 export async function expireOldHolds() {
-  await getDb().update(booking).set({ status: "expired", updatedAt: sql`now()` })
+  const db = getDb();
+  await db.update(booking).set({ status: "expired", updatedAt: sql`now()` })
     .where(and(eq(booking.status, "held"), lt(booking.holdExpiresAt, sql`now()`)));
+  // Nobody will read the words of a booking that was never paid. A late payment can still arrive for a few days.
+  await db.delete(bookingWords).where(inArray(bookingWords.bookingId,
+    db.select({ id: booking.id }).from(booking).where(and(eq(booking.status, "expired"), lt(booking.createdAt, sql`now() - interval '7 days'`)))));
 }

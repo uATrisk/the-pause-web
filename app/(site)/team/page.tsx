@@ -82,6 +82,7 @@ export default async function TeamPage() {
                     {member.title.status === "confirmed" && !(member.isTest && saysTest(member.title.value)) && (
                       <p>{member.title.value}</p>
                     )}
+                    {member.fees.status === "confirmed" && <p className="sp-team-fee">{formatTherapistFees(member.fees.value).split(/(?<=,) /).map((fee) => <span key={fee}>{fee} </span>)}</p>}
                     {member.isTest && <p className="sp-team-test">Test profile, not a real person</p>}
                   </div>
                   <dl className="sp-team-summary">
@@ -166,19 +167,15 @@ export default async function TeamPage() {
                             <dd>{formatSessionMinutes(member.sessionMinutes.value)}</dd>
                           </div>
                         )}
-                        <div className="sp-fact-row">
-                          <dt className="sp-icon-label">
-                            <LabelIcon kind="fee" />
-                            <span className="sp-label-text">Fee</span>
-                          </dt>
-                          <dd>
-                            {member.fees.status === "confirmed" ? (
-                              formatTherapistFees(member.fees.value)
-                            ) : (
-                              <ToBeConfirmed />
-                            )}
-                          </dd>
-                        </div>
+                        {member.fees.status !== "confirmed" && (
+                          <div className="sp-fact-row">
+                            <dt className="sp-icon-label">
+                              <LabelIcon kind="fee" />
+                              <span className="sp-label-text">Fee</span>
+                            </dt>
+                            <dd><ToBeConfirmed /></dd>
+                          </div>
+                        )}
                       </dl>
                     </div>
                   </details>

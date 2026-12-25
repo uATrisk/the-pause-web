@@ -4,9 +4,12 @@ import { useEffect } from "react";
 import { stopWait, useWait } from "./wait";
 import "./phone.css";
 
-/** The outline of a page, on phones, from the tap until the page is there. The page below keeps its place. */
+/**
+ * The logo, gently breathing, when the next page takes longer than a moment. A quick page never shows it, and until it
+ * shows, the page below can still be tapped.
+ */
 export function WaitScreen() {
-  const top = useWait();
+  const place = useWait();
 
   useEffect(() => {
     // The browser can bring this page back exactly as it was left.
@@ -14,10 +17,12 @@ export function WaitScreen() {
     return () => window.removeEventListener("pageshow", stopWait);
   }, []);
 
-  if (top === null) return null;
+  if (place === null) return null;
   return (
-    <div className="phone-wait" style={{ top }} aria-hidden="true">
-      <i /><i /><i /><i /><i />
+    <div className="wait" style={place} aria-hidden="true">
+      {/* The file is already here: it is the logo of every page. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/logo-colour.svg" alt="" width="1010" height="204" />
     </div>
   );
 }
