@@ -388,6 +388,17 @@ test.describe("on a phone", () => {
     await context.setOffline(false);
     await expect(page.getByRole("heading", { name: "Bring whatever’s weighing on you" })).toBeVisible();
   });
+
+  test("the closing drawing and heading are centred on Services and Fees", async ({ page }) => {
+    for (const path of ["/services", "/fees"]) {
+      await page.goto(path);
+      const closing = page.locator(".sp-closing-blue");
+      const box = (await closing.locator(".sp-ink").boundingBox())!;
+      expect(Math.abs(box.x + box.width / 2 - 390 / 2), path).toBeLessThanOrEqual(2);
+      expect(await closing.locator("p").evaluate((el) => getComputedStyle(el).textAlign), path).toBe("center");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), path).toBe(true);
+    }
+  });
 });
 
 test("a laptop has no bar, and pop-ups stay in the middle", async ({ page, browserName }) => {

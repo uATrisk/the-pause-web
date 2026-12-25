@@ -230,8 +230,8 @@
 
   /* The last words before the footer */
   .sp-closing-blue{background-image:url(/home/wall-phone.webp)}
-  .sp-closing-blue .sp-ink{height:auto;width:min(58%,220px)}
-  .sp-closing-blue p{margin-right:0}
+  .sp-closing-blue .sp-ink{height:auto;width:min(58%,220px);align-self:center}
+  .sp-closing-blue p{margin-right:0;text-align:center}
   .sp-closing{padding-block:40px 44px}
   .sp-closing-inner{flex-direction:column;align-items:stretch;gap:18px}
   .sp-scene-end{padding-bottom:0}
