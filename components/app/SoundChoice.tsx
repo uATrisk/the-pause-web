@@ -26,7 +26,7 @@ export function SoundChoice({ bookingId, audioOnly, staff = false }: { bookingId
   return (
     <span className="flex flex-wrap items-center gap-x-4 sm:justify-end">
       <span role="status">{formatPlace({ format: "online", audioOnly })}</span>
-      <button type="button" className={`${quietButton} -my-3 text-foreground`} disabled={pending} onClick={change}>
+      <button type="button" className={`${quietButton} -mb-3 text-left text-foreground min-[390px]:-mt-3`} disabled={pending} onClick={change}>
         {pending ? "Changing…" : audioOnly ? "Change to video" : "Change to audio only"}
       </button>
       {error && <span className="mt-3 basis-full text-left"><ActionError error={error} /></span>}

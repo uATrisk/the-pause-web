@@ -29,6 +29,10 @@ export async function saveRule(input: Pick<ClinicFacts, "changeHours" | "maxMove
   return save("saveRule", (me) => clinic.saveClinic(me, "rule", input));
 }
 
+export async function saveWords(input: Pick<ClinicFacts, "ownWords">) {
+  return save("saveWords", (me) => clinic.saveClinic(me, "words", input));
+}
+
 export async function addTopic(input: { label: string }) {
   return save("addTopic", (me) => clinic.addTopic(me, input));
 }
@@ -42,6 +46,10 @@ export async function hideTopic(input: { slug: string; hidden: boolean }) {
     const data = parse(z.object({ slug, hidden: z.boolean() }), input);
     return clinic.hideTopic(me, data.slug, data.hidden);
   });
+}
+
+export async function deleteTopic(input: { slug: string }) {
+  return save("deleteTopic", (me) => clinic.deleteTopic(me, parse(z.object({ slug }), input).slug));
 }
 
 export async function moveTopic(input: { slug: string; by: -1 | 1 }) {

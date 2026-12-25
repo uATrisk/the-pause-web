@@ -102,7 +102,7 @@ test.describe("on a phone", () => {
     await check("/", "rgb(196, 225, 249)");
     for (const path of ["/services", "/team", "/fees", "/login"]) await check(path, "rgb(247, 243, 235)");
     await world.logIn(context, world.coordinator, baseURL!);
-    await check("/coordinator", "rgb(244, 246, 248)");
+    await check("/coordinator", "rgb(255, 255, 255)");
   });
 
   test("a pop-up rises from the bottom, comes back after a small pull and closes after a long one", async ({ page, world, context, baseURL }) => {

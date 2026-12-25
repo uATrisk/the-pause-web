@@ -36,6 +36,11 @@ function format(date: string, options: Intl.DateTimeFormatOptions): string {
 }
 
 /** Thursday, 24 December */
+/** For a list of days: true where the reader has to be told the month. */
+export function startsMonth(days: string[], i: number, today: string) {
+  return days[i].slice(0, 7) !== (i === 0 ? today : days[i - 1]).slice(0, 7);
+}
+
 export function longDay(date: string): string {
   return format(date, { weekday: "long", day: "numeric", month: "long" });
 }

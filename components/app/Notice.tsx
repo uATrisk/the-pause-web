@@ -9,7 +9,7 @@ const TONES = {
 /** A message the person needs to read now. Screen readers announce it. */
 export function Notice({ tone, children }: { tone: keyof typeof TONES; children: ReactNode }) {
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={`rounded-2xl px-4 py-3 ${TONES[tone]}`}>
+    <div role={tone === "error" ? "alert" : "status"} className={`app-notice rounded-2xl px-4 py-3 ${TONES[tone]}`}>
       {children}
     </div>
   );

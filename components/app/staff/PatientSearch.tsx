@@ -64,12 +64,12 @@ export function PatientSearch({ first }: { first: PatientListDto }) {
         <Empty sketch="notebook" title={text.trim() ? "Nobody matches" : "No patients yet"}>{!text.trim() && "People show here after their first booking."}</Empty>
       ) : (
         <div className={`@container transition-opacity duration-200 ${busy ? "opacity-60" : ""}`}>
-          <ul className="app-list divide-y rounded-2xl border border-line bg-white">
-            <li aria-hidden="true" className="hidden grid-cols-[1.5fr_1.6fr_6rem_8.5rem_6.5rem_7rem] gap-x-4 px-5 py-2.5 text-sm font-bold text-muted-foreground @4xl:grid">
+          <ul className="app-list desk-list divide-y">
+            <li aria-hidden="true" className="hidden grid-cols-[1.5fr_1.6fr_6rem_8.5rem_6.5rem_7rem] gap-x-4 py-2.5 text-sm font-bold text-muted-foreground @4xl:grid">
               <span>Name</span><span>Contact</span><span>Sessions</span><span>Next session</span><span>Last one</span><span className="text-right">Paid</span>
             </li>
             {patients.map((p) => (
-              <li key={p.id} className="app-tap grid gap-x-4 px-5 py-3 @4xl:grid-cols-[1.5fr_1.6fr_6rem_8.5rem_6.5rem_7rem] @4xl:items-center">
+              <li key={p.id} className="app-tap grid gap-x-4 py-3 @4xl:grid-cols-[1.5fr_1.6fr_6rem_8.5rem_6.5rem_7rem] @4xl:items-center">
                 <PendingLink href={`/coordinator/patients/${p.id}`} className={`${tapLink} app-open min-h-0! break-words`}>{p.name}</PendingLink>
                 <span className="min-w-0 text-muted-foreground @4xl:text-sm">
                   <span className="block">{formatPhone(p.phone)}</span>

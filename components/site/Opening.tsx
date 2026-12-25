@@ -1,5 +1,9 @@
+/** A tangle that comes undone, like the thread on the homepage. */
+const THREAD = "M4 58Q18 60 24 56Q30 52 36 51Q42 49 39 43Q36 36 42 32Q49 29 55 31Q60 33 65 38Q69 42 66 49Q62 57 53 56Q44 55 38 50Q32 46 30 37Q28 29 36 22Q45 16 55 19Q65 22 71 29Q78 35 77 45Q77 56 67 59Q57 63 48 59Q40 56 34 49Q28 42 32 33Q36 25 44 25Q52 25 57 29Q63 33 65 40Q67 47 60 50Q54 54 48 50Q43 45 41 40Q39 35 43 29Q47 22 56 24Q64 26 67 33Q70 40 69 48Q69 56 60 61Q51 66 42 60Q33 54 30 46Q28 38 31 28Q34 19 45 17Q56 14 63 21Q70 28 72 36Q74 44 69 52Q64 60 55 59Q46 57 43 51Q40 45 40 38Q40 32 46 28Q53 24 58 30Q63 35 62 40Q61 46 56 51Q52 56 44 54Q36 52 36 44Q35 35 40 29Q44 23 53 20Q61 17 69 24Q77 31 75 40Q73 49 67 56Q61 63 50 64Q38 64 33 56Q28 47 30 39Q33 31 40 25Q47 18 56 21Q66 23 67 31Q68 38 65 44Q62 49 55 52Q47 55 43 50Q38 44 41 39Q45 33 50 30Q55 27 63 30Q70 32 69 40Q68 49 61 52Q54 56 45 57Q37 57 56 58Q76 58 87 55Q98 52 109 47Q120 42 133 44Q146 46 159 51Q172 56 185 57Q198 58 211 52Q224 46 230 36Q236 26 229 18Q222 10 211 12Q200 14 195 24Q190 34 195 44Q200 54 208 60L216 66";
+
 /**
- * The first page of a visit opens with a glimpse of the name, on the paper of the site: about half a second in all.
+ * The first page of a visit opens with the thread that comes undone and the name under it, on the paper of the site:
+ * about one second in all.
  * The page is laid out behind it meanwhile, so it waits only for the letters, and never for a picture.
  * It runs before anything is painted and needs nothing else to load, so it can always take itself away.
  * It is not shown again in the same tab, nor to people who asked their device for less motion,
@@ -14,7 +18,7 @@ const SCRIPT = `(function () {
   var box = document.createElement("div");
   box.className = "opening";
   box.setAttribute("aria-hidden", "true");
-  box.innerHTML = '<img src="/brand/logo-colour.svg" alt="" width="1010" height="204">';
+  box.innerHTML = '<svg viewBox="0 0 240 80"><path pathLength="1" d="${THREAD}"/></svg><img src="/brand/logo-colour.svg" alt="" width="1010" height="204">';
   document.documentElement.appendChild(box);
   var wait = function (ms) { return new Promise(function (done) { setTimeout(done, ms); }); };
   var letters = new Promise(function (done) {
@@ -22,7 +26,7 @@ const SCRIPT = `(function () {
   }).then(function () { return document.fonts && document.fonts.ready; });
   // Counted from when it can be seen, which is later on a slow phone.
   var seen = new Promise(requestAnimationFrame);
-  Promise.race([Promise.all([letters, seen.then(function () { return wait(320); })]), seen.then(function () { return wait(480); })]).then(function () {
+  Promise.race([Promise.all([letters, seen.then(function () { return wait(900); })]), seen.then(function () { return wait(1100); })]).then(function () {
     box.classList.add("opening-away");
     setTimeout(function () { box.remove(); }, 200);
   });

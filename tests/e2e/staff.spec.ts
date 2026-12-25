@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { at, expect, inMinutes, noSidewaysScroll, record, SECRET, test } from "./world";
+import type { Page } from "@playwright/test";
+import { at, expect, inMinutes, noSidewaysScroll, record, SECRET, test, type World } from "./world";
 import { addDays, indiaDate, indiaToday, longDay } from "../../lib/dates";
 
 const TOPIC = "Burnout";
@@ -12,7 +13,7 @@ test("today shows the day's bookings and what needs action", async ({ page, worl
   await page.goto("/coordinator");
   const list = page.getByRole("region", { name: /^Bookings on/ });
   await expect(list.getByRole("listitem").filter({ hasText: "Asha Today" })).toContainText("Paid, ₹111");
-  const todo = page.getByRole("region", { name: /Needs action/ });
+  const todo = page.getByRole("region", { name: "To do" });
   await expect(todo.getByRole("listitem").filter({ hasText: "Bina Tomorrow" })).toContainText("Add the session link");
   await expect(todo.getByRole("listitem").filter({ hasText: "Chitra Past" })).toContainText("Record what happened");
   await page.getByRole("link", { name: "Next day" }).click();
@@ -21,6 +22,40 @@ test("today shows the day's bookings and what needs action", async ({ page, worl
   await expect(list.getByRole("link", { name: "Chitra Past" })).toBeVisible();
   await page.getByRole("link", { name: "Back to today" }).click();
   await expect(list.getByRole("link", { name: "Asha Today" })).toBeVisible();
+});
+
+test("a free time on Today is booked with one tap, on a laptop and on a phone", async ({ page, world, context, baseURL }) => {
+  const day = addDays(indiaToday(), 1);
+  const words = `, ${longDay(day)}, ${world.therapist.name}`;
+  await world.slot(at(1, "19:00"), "clinic");
+  await world.slot(at(1, "20:30"), "clinic");
+  await world.logIn(context, world.coordinator, baseURL!);
+  await page.goto("/coordinator");
+  await page.getByRole("navigation", { name: "Days" }).getByRole("link", { name: longDay(day) }).click();
+  await expect(page).toHaveURL(`/coordinator?day=${day}`);
+  const book = page.getByRole("region", { name: `Bookings on ${longDay(day)}` });
+  const dialog = page.getByRole("dialog");
+  const fill = async (name: string) => {
+    await dialog.getByLabel("Patient’s name").fill(name);
+    await dialog.getByLabel("Mobile number").fill("98765 43210");
+    await dialog.getByLabel("Email").fill(world.email("caller"));
+    await dialog.getByRole("checkbox").check();
+    await dialog.getByRole("button", { name: "Book", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+  };
+  await book.getByRole("button", { name: new RegExp(`^Book 7:00 pm.*${words}`) }).click();
+  await fill("Cara Caller");
+  await expect(book.getByRole("listitem").filter({ hasText: "Cara Caller" })).toContainText("Not paid");
+  await expect(book.getByRole("button", { name: new RegExp(`^Book 7:00 pm.*${words}`) })).toHaveCount(0);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "New booking" }).click();
+  await dialog.getByRole("radio").last().waitFor();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(book.getByRole("listitem").filter({ hasText: "Cara Caller" })).toContainText(world.therapist.name);
+  await book.getByRole("link", { name: /free times? on this day$/ }).click();
+  await expect(page).toHaveURL(`/coordinator/availability?week=${day}`);
 });
 
 test("bookings can be searched and filtered, and names stay out of the address", async ({ page, world, context, baseURL }) => {
@@ -92,7 +127,7 @@ test("the coordinator moves a booking, then cancels it without a refund", async 
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("radio", { name: "8:15 pm" }).check({ force: true });
   await dialog.getByRole("button", { name: "Move session" }).click();
-  await expect(page.getByText(/^Moved to/)).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /^Moved to/ })).toBeVisible();
   await expect(page.getByText("8:15 pm to 9:05 pm")).toBeVisible();
 
   await page.getByRole("button", { name: "Cancel booking" }).click();
@@ -280,7 +315,7 @@ test("the coordinator sees topics only on the booking itself, and never the priv
   await page.getByRole("button", { name: "Move to another time" }).click();
   await page.getByRole("dialog").getByRole("radio", { name: "7:00 pm" }).check({ force: true });
   await page.getByRole("dialog").getByRole("button", { name: "Move session" }).click();
-  await expect(page.getByText(/^Moved to/)).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /^Moved to/ })).toBeVisible();
   await page.waitForLoadState("networkidle");
   const bodies = (await Promise.all(seen.bodies)).join("\n");
   expect(bodies).toContain("Asha Example");
@@ -335,49 +370,65 @@ test("a therapist sees the schedule without a recorded view, and one view per op
   expect(await world.views(b.id)).toBe(1);
 });
 
-test("everyone stays in their own area", async ({ page, world, context, browser, baseURL }) => {
-  const other = await world.addTherapist("Other");
-  const theirs = await world.booking({ startsAt: at(2, "19:00"), therapistId: other.id });
-  const mine = await world.booking({ startsAt: at(2, "19:00") });
-  const staffPages = ["/coordinator", "/coordinator/patients", `/coordinator/patients/${mine.patientId}`, "/coordinator/money",
-    "/coordinator/settings", "/coordinator/changes", "/coordinator/bookings", `/coordinator/bookings/${mine.id}`, "/coordinator/availability",
-    "/coordinator/therapists", "/coordinator/therapists/new", `/coordinator/therapists/${other.id}`, `/coordinator/therapists/${other.id}/edit`, "/admin"];
-  const therapistPages = ["/clinician", "/clinician/times", "/clinician/profile", `/clinician/sessions/${mine.id}`];
-  for (const path of [...staffPages, ...therapistPages]) {
-    await page.goto(path);
-    await expect(page, path).toHaveURL("/login");
-  }
-  const as = async (userId: string, paths: string[], home: string) => {
-    const own = await browser.newContext({ baseURL });
-    await world.logIn(own, userId, baseURL!);
-    const tab = await own.newPage();
-    for (const path of paths) {
-      await tab.goto(path);
-      await expect(tab, path).toHaveURL(home);
-    }
-    await own.close();
-  };
+// One test per person: together they open almost 60 pages, too many for one time limit when the database is far away.
+test.describe("everyone stays in their own area", () => {
   const money = "/coordinator/money/download?sheet=payments&from=2026-01-01&to=2026-01-31";
-  await page.goto(money);
-  await expect(page).toHaveURL("/login");
-  for (const userId of [await world.patient("Pim Example"), world.clinician]) {
-    const own = await browser.newContext({ baseURL });
-    await world.logIn(own, userId, baseURL!);
-    expect((await own.request.get(money)).status()).toBe(403);
-    await own.close();
-  }
-  await as(await world.patient("Pat Example"), [...staffPages, ...therapistPages], "/account");
-  await as(world.clinician, staffPages, "/clinician");
-  await as(world.coordinator, therapistPages, "/coordinator");
 
-  await world.logIn(context, world.clinician, baseURL!);
-  for (const id of [theirs.id, crypto.randomUUID(), "nonsense"]) {
-    const response = await page.goto(`/clinician/sessions/${id}`);
-    expect(response!.status()).toBe(404);
-    expect(response!.headers()["cache-control"]).toContain("no-store");
-    await expect(page.getByText("Not found", { exact: true })).toBeVisible();
-  }
-  expect(await world.views(theirs.id)).toBe(0);
+  const area = async (world: World) => {
+    const other = await world.addTherapist("Other");
+    const theirs = await world.booking({ startsAt: at(2, "19:00"), therapistId: other.id });
+    const mine = await world.booking({ startsAt: at(2, "19:00") });
+    return {
+      theirs,
+      staffPages: ["/coordinator", "/coordinator/patients", `/coordinator/patients/${mine.patientId}`, "/coordinator/money",
+        "/coordinator/settings", "/coordinator/changes", "/coordinator/bookings", `/coordinator/bookings/${mine.id}`, "/coordinator/availability",
+        "/coordinator/therapists", "/coordinator/therapists/new", `/coordinator/therapists/${other.id}`, `/coordinator/therapists/${other.id}/edit`, "/admin"],
+      therapistPages: ["/clinician", "/clinician/times", "/clinician/profile", `/clinician/sessions/${mine.id}`],
+    };
+  };
+  const leadTo = async (page: Page, paths: string[], home: string) => {
+    for (const path of paths) {
+      await page.goto(path);
+      await expect(page, path).toHaveURL(home);
+    }
+  };
+
+  test("someone who is not logged in", async ({ page, world }) => {
+    const { staffPages, therapistPages } = await area(world);
+    await leadTo(page, [...staffPages, ...therapistPages, money], "/login");
+  });
+
+  test("a patient", async ({ page, world, context, baseURL }) => {
+    const { staffPages, therapistPages } = await area(world);
+    await world.logIn(context, await world.patient("Pat Example"), baseURL!);
+    expect((await context.request.get(money)).status()).toBe(403);
+    await leadTo(page, [...staffPages, ...therapistPages], "/account");
+  });
+
+  test("a therapist", async ({ page, world, context, baseURL }) => {
+    const { staffPages } = await area(world);
+    await world.logIn(context, world.clinician, baseURL!);
+    expect((await context.request.get(money)).status()).toBe(403);
+    await leadTo(page, staffPages, "/clinician");
+  });
+
+  test("the admin", async ({ page, world, context, baseURL }) => {
+    const { therapistPages } = await area(world);
+    await world.logIn(context, world.coordinator, baseURL!);
+    await leadTo(page, therapistPages, "/coordinator");
+  });
+
+  test("a therapist and somebody else's session", async ({ page, world, context, baseURL }) => {
+    const { theirs } = await area(world);
+    await world.logIn(context, world.clinician, baseURL!);
+    for (const id of [theirs.id, crypto.randomUUID(), "nonsense"]) {
+      const response = await page.goto(`/clinician/sessions/${id}`);
+      expect(response!.status()).toBe(404);
+      expect(response!.headers()["cache-control"]).toContain("no-store");
+      await expect(page.getByText("Not found", { exact: true })).toBeVisible();
+    }
+    expect(await world.views(theirs.id)).toBe(0);
+  });
 });
 
 test("staff pop-ups show the ring only for the keyboard", async ({ page, world, context, baseURL, browserName }) => {

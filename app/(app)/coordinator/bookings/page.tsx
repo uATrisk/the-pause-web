@@ -25,7 +25,7 @@ export default async function BookingsPage({ searchParams }: PageProps<"/coordin
   return (
     <>
       <PageHeading wide title="Bookings" actions={<NewBooking slots={slots.filter((s) => !s.booked && s.startsAt > now)} />} />
-      <BookingSearch bookings={bookings} from={from} to={to} />
+      <BookingSearch bookings={bookings} from={from} to={to} today={today} />
     </>
   );
 }

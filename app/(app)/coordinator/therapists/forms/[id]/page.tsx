@@ -18,7 +18,7 @@ export default async function CheckTherapistPage({ params }: PageProps<"/coordin
   return (
     <>
       <PageHeading wide title={application.name} back={<BackLink href="/coordinator/therapists" name="Back to therapists">Therapists</BackLink>}>Read it, then approve.</PageHeading>
-      <div className={`${wide} pb-10 sm:pt-3`}><div className="max-w-[46rem] sm:rounded-2xl sm:border sm:border-line sm:bg-white sm:p-7">
+      <div className={wide}><div className="max-w-[46rem]">
         <TherapistForm
           topics={topics} application={application} codesReachEveryone={loginCodesReachEveryone()}
           testsStepAside={therapists.some((t) => t.isDemo && t.bookable)}

@@ -17,7 +17,7 @@ export default async function EditTherapistPage({ params }: PageProps<"/coordina
   return (
     <>
       <PageHeading wide title={therapist.name} back={<BackLink href={`/coordinator/therapists/${id}`} name={`Back to ${therapist.name}`}>Back</BackLink>} />
-      <div className={`${wide} pb-10 sm:pt-3`}><div className="max-w-[46rem] sm:rounded-2xl sm:border sm:border-line sm:bg-white sm:p-7">
+      <div className={wide}><div className="max-w-[46rem]">
         <TherapistForm topics={topics} therapist={therapist} />
       </div></div>
     </>

@@ -20,6 +20,6 @@ export const label = "mb-1.5 block font-bold";
 /** The heading above one day or one person in a list. */
 export const bar = "border-line text-xl max-sm:pb-2.5 sm:border-b sm:pb-1.5";
 export const panel = "rounded-3xl bg-secondary px-5 py-6 sm:p-7";
-/** Page width: one narrow column for patients, a wide one for staff. */
+/** Page width: one narrow column for patients, a wide one for staff that starts below their logo. */
 export const narrow = "mx-auto max-w-[42.5rem] px-5";
-export const wide = "mx-auto max-w-[80rem] px-5 md:px-8";
+export const wide = "desk-page";

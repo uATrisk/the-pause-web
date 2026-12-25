@@ -59,7 +59,7 @@ export function BookingChanges({ booking, children }: { booking: PatientBookingD
   );
 }
 
-function MoveForm({ booking, setBusy, onDone }: FormProps) {
+export function MoveForm({ booking, setBusy, onDone }: FormProps) {
   const { pending, run } = useAction();
   const { status, slots: all, retry } = useSlots(booking.therapist.slug);
   const [slot, setSlot] = useState<SlotDto | null>(null);
@@ -101,7 +101,7 @@ function MoveForm({ booking, setBusy, onDone }: FormProps) {
   );
 }
 
-function CancelForm({ booking, setBusy, onDone, onClose }: FormProps) {
+export function CancelForm({ booking, setBusy, onDone, onClose }: FormProps) {
   const { pending, run } = useAction();
   const [error, setError] = useState<Failure | null>(null);
   const paid = booking.payment?.status === "paid" ? formatFee(booking.payment.amountPaise) : null;

@@ -47,7 +47,7 @@ html[data-member] .phone-bar [data-only=guest],html:not([data-member]) .phone-ba
 /* When the next page takes longer than a moment: the logo, gently moving. Until it shows, it can't be in the way of a tap. */
 .wait{position:fixed;inset:0;z-index:24;display:flex;align-items:center;justify-content:center;padding-bottom:12vh;background:#f7f3eb url(/home/paper-cream.webp);background-size:512px;animation:wait-in .2s ease .4s both}
 .wait img{width:min(38vw,168px);height:auto;animation:wait-breathe 1.7s ease-in-out .4s infinite alternate}
-body:has(.desk) .wait{background:#f4f6f8}
+body:has(.desk) .wait{background:#fff}
 body:has(.desk) .wait img{width:132px}
 @keyframes wait-in{from{opacity:0;visibility:hidden}}
 @keyframes wait-breathe{from{transform:translateY(3px) scale(.985);opacity:.72}to{transform:translateY(-3px) scale(1.015);opacity:1}}

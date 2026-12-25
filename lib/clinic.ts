@@ -18,6 +18,7 @@ export const FIRST_FACTS: ClinicFacts = {
   paymentMethods: said(siteContent.policies.paymentMethods),
   changeHours: CHANGE_CUTOFF_HOURS,
   maxMoves: MAX_RESCHEDULES,
+  ownWords: true,
 };
 
 export function clinicOf(saved: Partial<ClinicFacts> = {}): ClinicDto {

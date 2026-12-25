@@ -14,7 +14,7 @@ type Place = "clinic" | "online";
 const PLACES: Record<Place, string> = { clinic: "At the clinic", online: "Online" };
 
 /** For a patient who calls: therapist, time, then their details, without leaving the page. */
-export function NewBooking({ slots }: { slots: CoordinatorSlotDto[] }) {
+export function NewBooking({ slots, round = false }: { slots: CoordinatorSlotDto[]; /** Only a plus on a phone, beside the date. */ round?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [who, setWho] = useState("");
@@ -42,7 +42,10 @@ export function NewBooking({ slots }: { slots: CoordinatorSlotDto[] }) {
 
   return (
     <>
-      <button type="button" className={`${primaryButton} ${inRow} max-sm:flex-1`} onClick={start}>New booking</button>
+      <button type="button" className={`${primaryButton} ${round ? "max-[760px]:w-12! max-[760px]:p-0!" : `${inRow} max-sm:flex-1`}`} onClick={start}>
+        {round && <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6 min-[761px]:hidden" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>}
+        <span className={round ? "max-[760px]:sr-only" : ""}>New booking</span>
+      </button>
       {message && <div className="fixed right-4 bottom-24 z-40 max-w-[calc(100vw-2rem)] shadow-lg min-[761px]:bottom-6"><Notice tone="success">{message}</Notice></div>}
       <Dialog open={open} onClose={() => setOpen(false)} title="New booking" busy={busy}>
         {people.length === 0 ? (

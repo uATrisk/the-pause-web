@@ -132,7 +132,8 @@ test("one login runs the whole clinic: add a therapist, add a time, book it, pay
 
   await openArea(page, "Admin");
   await expect(page).toHaveURL("/coordinator");
-  const todo = page.getByRole("region", { name: /Needs action/ });
+  const todo = page.getByRole("region", { name: "To do" });
+  await todo.getByRole("button", { name: /things? to do$/ }).click(); // on a phone it is one line first
   await todo.getByRole("listitem").filter({ hasText: "Asha Admin" }).filter({ hasText: name }).getByRole("link").click();
   await page.getByRole("textbox", { name: "Link" }).fill(`https://meet.example.com/${world.tag}`);
   await page.getByRole("button", { name: "Save link" }).click();
@@ -188,7 +189,7 @@ test("a new therapist fills in a private form, and the admin changes and approve
   expect(link).toMatch(new RegExp(`^${baseURL}/join/[\\w-]{43}$`));
   await expect(dialog.getByRole("link", { name: "Send on WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=/);
   await dialog.getByRole("button", { name: "Close" }).click();
-  await expect(page.getByRole("button", { name: `Send ${name}’s link` })).toBeVisible();
+  await expect(page.getByRole("button", { name: `Send link, ${name}` })).toBeVisible();
 
   // The therapist, on a phone and without a login.
   const own = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
@@ -246,7 +247,7 @@ test("a new therapist fills in a private form, and the admin changes and approve
 
   // The admin finds it, changes the title and approves it.
   await page.goto("/coordinator");
-  await page.getByRole("region", { name: /Needs action/ }).getByRole("link", { name }).click();
+  await page.getByRole("region", { name: "To do" }).getByRole("link", { name }).click();
   // Everything can be read at once. The boxes come only when something should change.
   const main = page.getByRole("main");
   for (const text of ["Only for testing.", "English, Hindi, French", "Burnout", "50 minutes, ₹1,250", world.email("joined")]) {

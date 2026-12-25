@@ -7,7 +7,7 @@ import { saveMyDetails } from "@/server/actions/patient";
 import { ActionError, type Failure } from "../ActionError";
 import { Dialog } from "../Dialog";
 import { FieldError, Notice } from "../Notice";
-import { field, label, outlineButton, primaryButton, quietButton } from "../styles";
+import { field, label, outlineButton, primaryButton } from "../styles";
 import { useAction } from "../useAction";
 
 interface ProfileCardProps { fullName: string | null; phone: string | null; email: string }
@@ -52,19 +52,16 @@ export function ProfileCard({ fullName, phone, email }: ProfileCardProps) {
   );
 
   return (
-    <section aria-labelledby="my-details">
-      <div className="mb-1.5 flex items-center justify-between gap-4">
-        <h2 id="my-details" className="text-2xl">My details</h2>
-        <button type="button" className={`${quietButton} shrink-0`} onClick={edit}>{fullName ? "Edit" : "Add my name"}<span className="sr-only">{fullName && " my details"}</span></button>
-      </div>
-      <dl className="divide-y rounded-2xl border border-line bg-white px-4">
+    <>
+      <dl className="divide-y divide-[#b9c7d3] border-y border-[#b9c7d3]">
         {([["Name", fullName], ["Mobile", phone && formatPhone(phone)], ["Email", email]] as const).map(([name, value]) => value && (
-          <div key={name} className="grid grid-cols-[4.75rem_minmax(0,1fr)] gap-x-3 py-3 leading-snug">
+          <div key={name} className="grid grid-cols-[4.75rem_minmax(0,1fr)] gap-x-3 py-4 leading-snug">
             <dt className="text-muted-foreground">{name}</dt>
             <dd className="font-bold wrap-anywhere">{value}</dd>
           </div>
         ))}
       </dl>
+      <button type="button" className={`${primaryButton} mt-6`} onClick={edit}>{fullName ? "Edit my details" : "Add my name"}</button>
       {saved && <div className="mt-3"><Notice tone="success">Saved.</Notice></div>}
       <Dialog open={open} onClose={() => setOpen(false)} title="My details" busy={pending}>
         <form onSubmit={save} noValidate className="space-y-4">
@@ -77,6 +74,6 @@ export function ProfileCard({ fullName, phone, email }: ProfileCardProps) {
           </div>
         </form>
       </Dialog>
-    </section>
+    </>
   );
 }

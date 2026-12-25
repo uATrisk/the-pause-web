@@ -35,13 +35,13 @@ export function ReviewProfile({ therapist, edit, topics }: { therapist: Therapis
   if (!edit) return message ? <Notice tone="success">{message}</Notice> : null;
   const seen = edit.sentAt;
   return (
-    <section aria-labelledby="review" className="overflow-hidden rounded-2xl border border-[#e3cd83] bg-white">
-      <div className="app-yellow px-5 py-3">
-        <h2 id="review" className="text-[1.35rem] leading-tight">Changes to approve</h2>
+    <section aria-labelledby="review">
+      <div className="app-yellow px-5 py-3.5">
+        <h2 id="review" className="text-[1.6rem] leading-tight">Changes to approve</h2>
         <p>Sent on {dayMonth(indiaDate(edit.sentAt))}, {formatTime(edit.sentAt)}. The website shows the old profile until you approve.</p>
       </div>
       <ProfileChanges therapist={therapist} edit={edit} topics={topics} />
-      <div className="space-y-4 px-5 py-4">
+      <div className="space-y-4 py-5">
         {!asking && <ActionError error={error} />}
         <div className="flex flex-wrap gap-3">
           <button type="button" className={primaryButton} disabled={pending} onClick={() => send(() => approveProfile({ id: edit.id, seen }), "Approved. The new profile is on the website where this therapist is shown.")}>

@@ -36,7 +36,7 @@ export default async function PatientPage({ params }: PageProps<"/coordinator/pa
           <a className={`${textLink} break-all`} href={`mailto:${patient.email}`}>{patient.email}</a>
         </span>
       </PageHeading>
-      <div className={`${wide} grid gap-5 pb-10 sm:pt-3`}>
+      <div className={`${wide} grid gap-x-12 gap-y-9`}>
         <Figures
           items={[
             { name: "Sessions", value: patient.sessions, more: missed || "None missed or cancelled" },
@@ -45,11 +45,9 @@ export default async function PatientPage({ params }: PageProps<"/coordinator/pa
             { name: "Patient since", value: dayMonth(indiaDate(patient.since)), more: patient.last ? `Last session on ${formatDate(patient.last)}` : "No session yet" },
           ]}
         />
-        {coming.length > 0 && <Panel id="coming" title="Coming up" flush><div className="pt-2"><BookingList box={false} when={when} bookings={coming} /></div></Panel>}
-        <Panel id="before" title="Past and cancelled" flush>
-          <div className="pt-2">
-            {before.length > 0 ? <BookingList box={false} when={when} bookings={before} /> : <p className="border-t px-5 py-6 text-muted-foreground">Nothing yet</p>}
-          </div>
+        {coming.length > 0 && <Panel id="coming" title="Coming up"><BookingList line={false} when={when} bookings={coming} /></Panel>}
+        <Panel id="before" title="Past and cancelled">
+          {before.length > 0 ? <BookingList line={false} when={when} bookings={before} /> : <p className="py-4 text-muted-foreground">Nothing yet</p>}
         </Panel>
       </div>
     </>

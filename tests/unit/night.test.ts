@@ -277,6 +277,51 @@ describe("clinic settings", () => {
     await clinic.hideTopic("desk", "worry", false);
     expect((await staffTherapists()).therapists.find((t) => t.id === docId)!.topicSlugs).toEqual(["worry"]);
   });
+
+  it("deletes a removed topic for good, but never one that a booking still shows", async () => {
+    const id = await paid(await addSlot(48), { topicSlugs: ["sleep", "worry"] });
+    await clinic.addTopic("desk", { label: "Exam stress" });
+    await expect(clinic.deleteTopic("desk", "exam-stress")).rejects.toMatchObject({ code: "WRONG_STATE" }); // still shown
+    for (const slug of ["worry", "sleep", "exam-stress"]) await clinic.hideTopic("desk", slug, true);
+    expect((await clinic.staffTopics()).filter((t) => t.used).map((t) => t.slug).sort()).toEqual(["sleep", "worry"]);
+    for (const slug of ["worry", "sleep"]) await expect(clinic.deleteTopic("desk", slug)).rejects.toMatchObject({ code: "WRONG_STATE" });
+    await expect(clinic.deleteTopic("desk", "not-sure")).rejects.toMatchObject({ code: "WRONG_STATE" });
+    await clinic.deleteTopic("desk", "exam-stress");
+    await expect(clinic.deleteTopic("desk", "exam-stress")).rejects.toEqual(code("NOT_FOUND"));
+    expect((await clinic.staffTopics()).map((t) => t.slug)).toEqual(expect.not.arrayContaining(["exam-stress"]));
+    expect((await reads.clinicianSession("doc", id))!.topics).toEqual(["Sleep", "Worry"]);
+    expect((await activityList("changes")).items[0]).toMatchObject({ kind: "topic_deleted", detail: "Exam stress" });
+  });
+
+  it("forgets a deleted topic in what a therapist has sent but nobody has approved yet", async () => {
+    await clinic.addTopic("desk", { label: "Exam stress" });
+    const { therapist: t } = await edits.myProfile(await ownTherapist("doc"));
+    await edits.sendEdit("doc", docId, {
+      name: t.name, title: t.title, qualifications: t.qualifications, registration: t.registration ?? "", bio: "New words.", languages: t.languages, topicSlugs: ["sleep", "exam-stress"],
+    });
+    await clinic.hideTopic("desk", "exam-stress", true);
+    await clinic.deleteTopic("desk", "exam-stress");
+    const waiting = (await edits.waitingEdit(docId))!;
+    await edits.approveEdit("desk", waiting.id, waiting.sentAt);
+    expect((await staffTherapists()).therapists.find((x) => x.id === docId)).toMatchObject({ bio: "New words.", topicSlugs: ["sleep"] });
+  });
+
+  it("moves a topic past the removed ones in one step", async () => {
+    await clinic.hideTopic("desk", "sleep", true);
+    await clinic.moveTopic("desk", "burnout", -1);
+    expect((await clinic.staffTopics()).filter((t) => !t.hidden).map((t) => t.slug)).toEqual(["burnout", "worry", "grief", "not-sure"]);
+  });
+
+  it("keeps a patient's own words only while the clinic asks for them", async () => {
+    const words = async (id: string) => (await reads.clinicianSession("doc", id))!.ownWords;
+    const asked = { topicSlugs: ["not-sure"], ownWords: "Something of my own" };
+    expect((await clinic.clinicFacts()).ownWords).toBe(true);
+    expect(await words(await paid(await addSlot(48), asked))).toBe("Something of my own");
+    await clinic.saveClinic("desk", "words", { ownWords: false });
+    expect(await words(await paid(await addSlot(52), asked))).toBeNull();
+    expect((await activityList("changes")).items.map((i) => i.detail)).toContain("patients can no longer write in their own words");
+    await expect(clinic.saveClinic("desk", "words", { ownWords: "yes" })).rejects.toMatchObject({ code: "INVALID_INPUT" });
+  });
 });
 
 describe("a therapist's own profile", () => {

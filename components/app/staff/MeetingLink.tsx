@@ -35,8 +35,8 @@ export function MeetingLink({ booking, own = false }: { booking: { id: string; m
   }
 
   return (
-    <section aria-labelledby="link" className="min-w-0 rounded-2xl border border-line bg-white px-5 pt-4 pb-5">
-      <h2 id="link" className="mb-2 text-[1.35rem] leading-tight">Session link</h2>
+    <section aria-labelledby="link" className="desk-part">
+      <h2 id="link" className="mb-2 text-[1.6rem] leading-tight">Session link</h2>
       <p className="mb-3 text-muted-foreground">
         {current ? "For the patient and the therapist." : "Paste a private link made only for this session."}
         {booking.audioOnly && " The patient chose audio only, so cameras stay off."}

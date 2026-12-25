@@ -3,14 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { changeRule } from "@/lib/clinic";
-import type { ActionResult, ClinicDto, StaffTopicDto } from "@/lib/contracts";
-import { NOT_SURE } from "@/lib/contracts";
-import { addTopic, hideTopic, moveTopic, renameTopic, saveContact, saveHours, saveRule } from "@/server/actions/settings";
+import type { ActionResult, ClinicDto } from "@/lib/contracts";
+import { saveContact, saveHours, saveRule } from "@/server/actions/settings";
 import { ActionError, type Failure } from "../ActionError";
 import { Panel } from "../desk/Panel";
-import { Dialog } from "../Dialog";
 import { FieldError } from "../Notice";
-import { field, inRow, label, outlineButton, primaryButton, quietButton } from "../styles";
+import { field, label, primaryButton } from "../styles";
 import { useAction } from "../useAction";
 
 /** One part of the settings, with its own button, so saving one never touches another. */
@@ -137,99 +135,9 @@ export function RuleForm({ clinic }: { clinic: ClinicDto }) {
           </div>
         </div>
         <FieldError id="rule-error">{wrong.changeHours ?? wrong.maxMoves}</FieldError>
-        <p className="rounded-xl bg-secondary px-4 py-3">Patients read: “{changeRule({ changeHours })}” Whoever cancels in time gets the full fee back. You can always change or cancel for them.</p>
+        <p className="bg-secondary px-4 py-3">Patients read: “{changeRule({ changeHours })}” Whoever cancels in time gets the full fee back. You can always change or cancel for them.</p>
         <SaveRow {...state} />
       </form>
-    </Panel>
-  );
-}
-
-function Arrow({ up = false }: { up?: boolean }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d={up ? "M5.500 14.500l6.500-6 6.500 6" : "M5.500 9.500l6.500 6 6.500-6"} />
-    </svg>
-  );
-}
-
-const small = "grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg transition-colors duration-200 hover:bg-secondary disabled:cursor-default disabled:opacity-25 disabled:hover:bg-transparent";
-
-/** The topics patients choose from, and therapists tick in their profile. */
-export function TopicsForm({ topics }: { topics: StaffTopicDto[] }) {
-  const router = useRouter();
-  const { pending, run } = useAction();
-  const [adding, setAdding] = useState("");
-  const [editing, setEditing] = useState<StaffTopicDto | null>(null);
-  const [words, setWords] = useState("");
-  const [error, setError] = useState<Failure | null>(null);
-  const movable = topics.filter((t) => t.slug !== NOT_SURE);
-
-  async function send<T>(work: () => Promise<ActionResult<T>>, done?: () => void) {
-    setError(null);
-    const result = await run(work);
-    if (!result) return;
-    if (!result.ok) return setError(result.error);
-    done?.();
-    router.refresh();
-  }
-
-  const about = (t: StaffTopicDto) =>
-    t.hidden ? "Hidden" : t.slug === NOT_SURE ? "Always last. Patients can also write their own words." : t.therapists === 0 ? "No therapist has it, so patients don’t see it" : t.therapists === 1 ? "1 therapist" : `${t.therapists} therapists`;
-
-  return (
-    <Panel id="topics" title="Topics" flush>
-      <p className="px-5 pb-3 text-muted-foreground">Patients choose from these when they book, and therapists tick the ones they help with.</p>
-      <ul className="divide-y border-y">
-        {topics.map((t) => {
-          const place = movable.indexOf(t);
-          return (
-            <li key={t.slug} className="flex items-center gap-1 py-1.5 pr-2 pl-5">
-              <span className={`min-w-0 flex-1 py-1 ${t.hidden ? "opacity-65" : ""}`}>
-                <strong className="block break-words">{t.label}</strong>
-                <span className="block text-sm text-muted-foreground">{about(t)}</span>
-              </span>
-              <button type="button" className={`${quietButton} px-2`} aria-label={`Change ${t.label}`} disabled={pending} onClick={() => { setError(null); setWords(t.label); setEditing(t); }}>Change</button>
-              {place >= 0 && (
-                <span className="flex">
-                  <button type="button" className={small} aria-label={`Move ${t.label} up`} disabled={pending || place === 0} onClick={() => send(() => moveTopic({ slug: t.slug, by: -1 }))}><Arrow up /></button>
-                  <button type="button" className={small} aria-label={`Move ${t.label} down`} disabled={pending || place === movable.length - 1} onClick={() => send(() => moveTopic({ slug: t.slug, by: 1 }))}><Arrow /></button>
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      <form className="px-5 py-4" noValidate onSubmit={(event) => { event.preventDefault(); void send(() => addTopic({ label: adding }), () => setAdding("")); }}>
-        <label className={label} htmlFor="new-topic">Add a topic</label>
-        <div className="flex gap-3">
-          <input id="new-topic" className={field} autoComplete="off" maxLength={80} value={adding} onChange={(e) => setAdding(e.target.value)}
-            aria-invalid={Boolean(!editing && error?.fields?.label)} aria-describedby="new-topic-error" />
-          <button className={`${outlineButton} ${inRow} shrink-0`} disabled={pending || !adding.trim()}>Add</button>
-        </div>
-        <FieldError id="new-topic-error">{editing ? undefined : error?.fields?.label}</FieldError>
-        {!editing && !error?.fields && <div className="mt-3 empty:hidden"><ActionError error={error} /></div>}
-      </form>
-
-      <Dialog open={editing !== null} onClose={() => setEditing(null)} title="Change this topic" busy={pending}>
-        {editing && (
-          <form noValidate onSubmit={(event) => { event.preventDefault(); void send(() => renameTopic({ slug: editing.slug, label: words }), () => setEditing(null)); }}>
-            <label className={label} htmlFor="topic-words">Words</label>
-            <input id="topic-words" className={field} autoComplete="off" maxLength={80} value={words} onChange={(e) => setWords(e.target.value)}
-              aria-invalid={Boolean(error?.fields?.label)} aria-describedby="topic-words-help topic-words-error" />
-            <p id="topic-words-help" className="mt-1.5 text-sm text-muted-foreground">Earlier bookings show the new words too. For a different topic, hide this one and add a new one.</p>
-            <FieldError id="topic-words-error">{error?.fields?.label}</FieldError>
-            {!error?.fields && <div className="mt-3 empty:hidden"><ActionError error={error} /></div>}
-            <div className="mt-5 flex flex-wrap gap-3">
-              <button className={primaryButton} disabled={pending}>{pending ? "Saving…" : "Save"}</button>
-              {editing.slug !== NOT_SURE && (
-                <button type="button" className={outlineButton} disabled={pending} onClick={() => send(() => hideTopic({ slug: editing.slug, hidden: !editing.hidden }), () => setEditing(null))}>
-                  {editing.hidden ? "Show it again" : "Hide it from patients"}
-                </button>
-              )}
-            </div>
-          </form>
-        )}
-      </Dialog>
     </Panel>
   );
 }

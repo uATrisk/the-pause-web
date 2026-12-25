@@ -29,8 +29,8 @@ export default async function SessionPage({ params }: PageProps<"/clinician/sess
   return (
     <>
       <PageHeading wide title={session.patientName} back={<BackLink href="/clinician" name="Back to my schedule">My schedule</BackLink>}>{session.reference}</PageHeading>
-      <div className={`${wide} grid gap-5 pb-10 sm:pt-3 min-[1100px]:grid-cols-[2fr_3fr] min-[1100px]:items-start`}>
-        <div className="grid min-w-0 gap-5">
+      <div className={`${wide} grid gap-x-12 gap-y-9 min-[1100px]:grid-cols-[2fr_3fr] min-[1100px]:items-start`}>
+        <div className="grid min-w-0 gap-9">
           <Panel id="session" title="Session">
             <Details
               items={[
@@ -45,7 +45,7 @@ export default async function SessionPage({ params }: PageProps<"/clinician/sess
           {session.format === "online" && session.status === "confirmed" && <MeetingLink own booking={session} />}
           <ClinicianOutcome bookingId={session.id} status={session.status} startsAt={session.startsAt} now={new Date().toISOString()} />
         </div>
-        <div className="grid min-w-0 gap-5">
+        <div className="grid min-w-0 gap-9">
           <Panel id="topics" title="What they want to talk about">
             <ul className="space-y-1 text-lg">{topics.map((topic) => <li key={topic} className="break-words">{topic}</li>)}</ul>
             {ownWords && (

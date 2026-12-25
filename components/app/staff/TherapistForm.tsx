@@ -7,7 +7,6 @@ import { approveApplication } from "@/server/actions/applications";
 import { addTherapist, changeTherapist } from "@/server/actions/therapists";
 import { ActionError, type Failure } from "../ActionError";
 import { Check } from "../booking/Check";
-import { Notice } from "../Notice";
 import { PendingLink } from "../PendingLink";
 import { primaryButton, quietButton } from "../styles";
 import { useAction } from "../useAction";
@@ -87,7 +86,7 @@ export function TherapistForm({ topics, therapist, application, codesReachEveryo
           <button type="button" className={`${quietButton} mt-2`} onClick={() => setChanging(true)}>Change something</button>
         </div>
       )}
-      {application && !codesReachEveryone && <Notice tone="info">For now, login codes only reach the owner of the clinic’s email account.</Notice>}
+      {application && !codesReachEveryone && <p className="text-muted-foreground">For now, login codes only reach the owner of the clinic’s email account.</p>}
       {!therapist && (
         <div>
           {application && (

@@ -70,6 +70,8 @@ export interface ClinicFacts {
   changeHours: number;
   /** How often they can move one session online. */
   maxMoves: number;
+  /** Patients can add their own words to "Something else, or not sure" when they book. */
+  ownWords: boolean;
 }
 
 /** The same facts, ready to show. */
@@ -347,6 +349,8 @@ export interface MoneyDto {
 export interface StaffTopicDto extends TopicDto {
   hidden: boolean;
   therapists: number;
+  /** A booking says it, so it can be hidden but not deleted. */
+  used: boolean;
 }
 
 export interface ActivityDto {

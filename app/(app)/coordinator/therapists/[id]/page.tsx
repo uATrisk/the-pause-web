@@ -33,7 +33,7 @@ export default async function TherapistPage({ params, searchParams }: PageProps<
         <p>{therapist.title}</p>
         <TherapistTag therapist={therapist} />
       </PageHeading>
-      <div className={`${wide} grid gap-6 pb-10 sm:pt-4`}>
+      <div className={`${wide} grid gap-9`}>
         <ReviewProfile therapist={therapist} edit={edit} topics={topics} />
         <TherapistSettings
           therapist={therapist}
@@ -45,7 +45,7 @@ export default async function TherapistPage({ params, searchParams }: PageProps<
           onlineEnabled={onlineEnabled} today={today} loginPage={`${appUrl()}/login`}
         />
         <section aria-labelledby="schedule" className="min-w-0">
-          <h2 id="schedule" className="mb-3 text-[1.5rem]">Schedule</h2>
+          <h2 id="schedule" className="mb-3 text-[1.6rem] leading-tight">Schedule</h2>
           <Availability one path={path} week={week} today={today} now={new Date().toISOString()} therapists={[therapist]} onlineEnabled={onlineEnabled} slots={slots} />
         </section>
       </div>

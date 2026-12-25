@@ -59,19 +59,19 @@ export function MyProfile({ profile, email }: { profile: MyProfileDto; email: st
 
   const waiting = edit?.status === "waiting";
   return (
-    <div className="grid gap-5 min-[1100px]:grid-cols-[3fr_2fr] min-[1100px]:items-start">
-      <div className="grid min-w-0 gap-5">
+    <div className="grid gap-x-12 gap-y-9 min-[1100px]:grid-cols-[3fr_2fr] min-[1100px]:items-start">
+      <div className="grid min-w-0 gap-9">
         {message && <Notice tone="success">{message}</Notice>}
         {edit && (
-          <section aria-labelledby="edit" className="overflow-hidden rounded-2xl border border-[#e3cd83] bg-white">
-            <div className="app-yellow px-5 py-3">
-              <h2 id="edit" className="text-[1.35rem] leading-tight">{waiting ? "Waiting for the clinic" : "The clinic asked for a change"}</h2>
+          <section aria-labelledby="edit">
+            <div className="app-yellow px-5 py-3.5">
+              <h2 id="edit" className="text-[1.6rem] leading-tight">{waiting ? "Waiting for the clinic" : "The clinic asked for a change"}</h2>
               {waiting
                 ? <p>Sent on {dayMonth(indiaDate(edit.sentAt))}. Patients see your old profile until the clinic approves this.</p>
                 : <p className="mt-1 break-words whitespace-pre-line">“{edit.note}”</p>}
             </div>
             <ProfileChanges therapist={therapist} edit={edit} topics={topics} />
-            <div className="flex flex-wrap gap-3 px-5 py-4">
+            <div className="flex flex-wrap gap-3 py-5">
               <button type="button" className={waiting ? outlineButton : primaryButton} onClick={show}>{waiting ? "Change it again" : "Change it"}</button>
               <button type="button" className={outlineButton} onClick={() => { setError(null); setAsking(true); }}>Take it back</button>
             </div>
@@ -150,7 +150,7 @@ function ProfileForm({ profile: { therapist, topics, edit }, onCancel, onSent }:
   }
 
   return (
-    <form ref={form} onSubmit={send} noValidate className="max-w-[46rem] space-y-5 sm:rounded-2xl sm:border sm:border-line sm:bg-white sm:p-7">
+    <form ref={form} onSubmit={send} noValidate className="max-w-[46rem] space-y-5">
       <p className="text-muted-foreground">The clinic reads your changes first. Patients see your old profile until then.</p>
       <PhotoField profile={profile} error={wrong.photo} />
       <TextField {...shared} name="name" title="Name" />

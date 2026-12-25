@@ -36,7 +36,7 @@ export function Applications({ rows }: { rows: ApplicationRowDto[] }) {
   return (
     <>
       {ready.length > 0 && (
-        <section aria-labelledby="to-check" className="mb-6 app-yellow rounded-2xl px-5 py-4">
+        <section aria-labelledby="to-check" className="mb-9 app-yellow px-5 py-4">
           <h2 id="to-check" className="text-xl">Ready for you to check</h2>
           <ul className="mt-1 divide-y divide-[#152c5033]">
             {ready.map((r) => (
@@ -49,16 +49,16 @@ export function Applications({ rows }: { rows: ApplicationRowDto[] }) {
         </section>
       )}
       {out.length > 0 && (
-        <section aria-labelledby="invited" className="mb-6">
-          <h2 id="invited" className="mb-2.5 text-xl">Invited</h2>
-          <ul className="divide-y rounded-2xl border border-line bg-white">
+        <section aria-labelledby="invited" className="mb-9">
+          <h2 id="invited" className="mb-2 text-[1.6rem] leading-tight">Invited</h2>
+          <ul className="desk-list divide-y">
             {out.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center gap-x-6 gap-y-0.5 px-4 py-2.5 sm:px-5">
+              <li key={r.id} className="flex flex-wrap items-center gap-x-6 gap-y-0.5 py-2.5">
                 <div className="min-w-0 max-sm:w-full sm:flex-1">
                   <strong className="break-words">{r.name}</strong>
                   <span className="block text-muted-foreground">{STATE[r.state as keyof typeof STATE]}{r.state !== "expired" && `, until ${dayMonth(r.until)}`}</span>
                 </div>
-                {r.state !== "expired" && <button type="button" aria-label={`Send ${r.name}’s link`} className={quietButton} onClick={() => setSharing(r)}>Send link</button>}
+                {r.state !== "expired" && <button type="button" aria-label={`Send link, ${r.name}`} className={quietButton} onClick={() => setSharing(r)}>Send link</button>}
                 <button type="button" aria-label={`Remove ${r.name}’s invitation`} className={quietButton} onClick={() => { setError(null); setCancelling(r); }}>Remove</button>
               </li>
             ))}

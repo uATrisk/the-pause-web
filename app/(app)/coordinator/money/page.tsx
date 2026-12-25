@@ -49,7 +49,7 @@ export default async function MoneyPage({ searchParams }: PageProps<"/coordinato
   return (
     <>
       <PageHeading wide title="Money">{m.testMoney && "Some of these are test payments. No real money moved for them."}</PageHeading>
-      <div className={`${wide} grid gap-5 pb-10 sm:pt-3`}>
+      <div className={`${wide} grid gap-x-12 gap-y-9`}>
         <MoneyDates from={from} to={to} presets={presets} />
         <Figures
           items={[
@@ -64,11 +64,11 @@ export default async function MoneyPage({ searchParams }: PageProps<"/coordinato
         </Panel>
 
         {m.unpaid.length > 0 && (
-          <Panel id="unpaid" title="Sessions without a payment" flush>
-            <p className="px-5 pb-3 text-muted-foreground">These took place, but no payment is written down. Open one to add it.</p>
+          <Panel id="unpaid" title="Sessions without a payment">
+            <p className="pb-3 text-muted-foreground">These took place, but no payment is written down. Open one to add it.</p>
             <ul className="max-h-80 divide-y overflow-y-auto border-t">
               {m.unpaid.map((u) => (
-                <li key={u.bookingId} className="app-tap grid gap-x-5 px-5 py-2.5 sm:grid-cols-[13rem_1fr_auto] sm:items-center">
+                <li key={u.bookingId} className="app-tap grid gap-x-5 py-2.5 sm:grid-cols-[13rem_1fr_auto] sm:items-center">
                   <span>{dayMonth(indiaDate(u.startsAt))}, {formatTime(u.startsAt)}</span>
                   <PendingLink href={`/coordinator/bookings/${u.bookingId}`} className={`${tapLink} app-open min-h-0! break-words`}>{u.patientName}</PendingLink>
                   <span className="text-sm text-muted-foreground">{u.reference}</span>
@@ -78,18 +78,18 @@ export default async function MoneyPage({ searchParams }: PageProps<"/coordinato
           </Panel>
         )}
 
-        <Panel id="by-therapist" title="By therapist" flush aside={m.therapists.length > 0 && <a className={tapLink} aria-label="Download for Excel, by therapist" href={file("therapists")} download>Download for Excel</a>}>
-          {m.therapists.length === 0 ? <p className="border-t px-5 py-6 text-muted-foreground">Nothing in these days</p> : (
+        <Panel id="by-therapist" title="By therapist" aside={m.therapists.length > 0 && <a className={tapLink} aria-label="Download for Excel, by therapist" href={file("therapists")} download>Download for Excel</a>}>
+          {m.therapists.length === 0 ? <p className="border-t py-6 text-muted-foreground">Nothing in these days</p> : (
             <div className="overflow-x-auto border-t" tabIndex={0} role="group" aria-label="By therapist, table">
               <table className="w-full min-w-[34rem]">
                 <thead className="text-sm text-muted-foreground">
-                  <tr className="border-b [&>th]:px-2 [&>th]:py-2.5 [&>th:first-child]:pl-5 [&>th:last-child]:pr-5">
+                  <tr className="border-b [&>th]:px-2 [&>th]:py-2.5 [&>th:first-child]:pl-0 [&>th:last-child]:pr-0">
                     <th className="text-left">Therapist</th><th className={number}>Took place</th><th className={number}>Did not attend</th><th className={number}>Cancelled</th><th className={number}>To come</th><th className={number}>Money</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
                   {m.therapists.map((t) => (
-                    <tr key={t.id} className="[&>*]:px-2 [&>*]:py-2.5 [&>*:first-child]:pl-5 [&>*:last-child]:pr-5">
+                    <tr key={t.id} className="[&>*]:px-2 [&>*]:py-2.5 [&>*:first-child]:pl-0 [&>*:last-child]:pr-0">
                       <th scope="row" className="text-left"><PendingLink href={`/coordinator/therapists/${t.id}`} className="hover:underline">{t.name}</PendingLink></th>
                       <td className={number}>{t.completed}</td><td className={number}>{t.missed}</td><td className={number}>{t.cancelled}</td><td className={number}>{t.toCome}</td>
                       <td className={`${number} font-bold`}>{formatFee(t.netPaise)}</td>
@@ -101,12 +101,12 @@ export default async function MoneyPage({ searchParams }: PageProps<"/coordinato
           )}
         </Panel>
 
-        <Panel id="payments" title="Every payment" flush aside={m.rows.length > 0 && <a className={tapLink} aria-label="Download for Excel, every payment" href={file("payments")} download>Download for Excel</a>}>
-          {m.rows.length === 0 ? <p className="border-t px-5 py-6 text-muted-foreground">No payments in these days</p> : (
+        <Panel id="payments" title="Every payment" aside={m.rows.length > 0 && <a className={tapLink} aria-label="Download for Excel, every payment" href={file("payments")} download>Download for Excel</a>}>
+          {m.rows.length === 0 ? <p className="border-t py-6 text-muted-foreground">No payments in these days</p> : (
             <div className="@container">
               <ul className="divide-y border-t">
                 {m.rows.slice(0, ROWS).map((r) => (
-                  <li key={r.id} className="app-tap grid grid-cols-[1fr_auto] gap-x-4 px-5 py-2.5 @3xl:grid-cols-[5.5rem_1.3fr_1.2fr_10rem_9rem] @3xl:items-center">
+                  <li key={r.id} className="app-tap grid grid-cols-[1fr_auto] gap-x-4 py-2.5 @3xl:grid-cols-[5.5rem_1.3fr_1.2fr_10rem_9rem] @3xl:items-center">
                     <span className="text-muted-foreground @max-3xl:order-3">{dayMonth(r.date)}</span>
                     <span className="min-w-0">
                       <PendingLink href={`/coordinator/bookings/${r.bookingId}`} className={`${tapLink} app-open min-h-0! break-words`}>{r.patientName}</PendingLink>
@@ -117,7 +117,7 @@ export default async function MoneyPage({ searchParams }: PageProps<"/coordinato
                   </li>
                 ))}
               </ul>
-              {m.rows.length > ROWS && <p className="border-t px-5 py-3 text-muted-foreground">The newest {ROWS} of {m.rows.length}. The download has all of them.</p>}
+              {m.rows.length > ROWS && <p className="border-t py-3 text-muted-foreground">The newest {ROWS} of {m.rows.length}. The download has all of them.</p>}
             </div>
           )}
         </Panel>

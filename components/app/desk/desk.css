@@ -1,16 +1,39 @@
-/* The look of the admin's and the therapists' pages: light, plain, with a navy menu. Same letters and symbols as the site,
-   without its paper. Not in a layer, so it wins over the utilities of the parts that patients' pages use too. */
+/* The admin's and the therapists' pages look like the clinic's appointment book: white pages, ink lines instead of boxes,
+   big dates, cobalt for what is booked and yellow paper for what still has to be done. Same letters and symbols as the site.
+   Not in a layer, so it wins over the utilities of the parts that patients' pages use too. */
 body:has(.desk) {
-  --background: #f4f6f8;
-  --secondary: #e9eff5;
-  --muted: #e9eff5;
-  --border: #dfe5eb;
-  --line: #d3dbe3;
-  --side: 15rem;
-  background: #f4f6f8;
+  --background: #fff;
+  --secondary: #eaf0fa;
+  --muted: #eaf0fa;
+  --muted-foreground: #46586e;
+  --border: #dbe2eb;
+  --line: #dbe2eb;
+  --accent: #2447c4;
+  /* The strong line above a list or a part of the page. */
+  --rule: 1.5px solid #102949;
+  --edge: 1.25rem;
+  background: #fff;
 }
 
-/* As flat as the page. The strip that Safari fills around the clock has this colour too. */
+.desk-page {
+  width: 100%;
+  max-width: 100rem;
+  padding-inline: var(--edge);
+}
+
+.desk h1 {
+  letter-spacing: -0.045em;
+}
+
+.desk main {
+  min-height: 70dvh;
+}
+
+.desk .desk-page:last-child {
+  padding-bottom: 3rem;
+}
+
+/* White, also in the pop-ups and behind a button that stays in reach. */
 .desk .app-paper,
 .desk .app-stay {
   background: #fff;
@@ -20,22 +43,8 @@ body:has(.desk) {
   display: none;
 }
 
-.desk .app-navy {
-  background: #17406d;
-}
-
-.desk .app-navy:hover:not(:disabled) {
-  background: #102f52;
-}
-
-.desk .app-yellow {
-  background: #fff5cf;
-}
-
-.desk .app-button {
-  min-height: 2.75rem;
-  padding-inline: 1.15rem;
-  border-radius: 0.65rem;
+.desk .app-dialog {
+  border-radius: 1.25rem;
 }
 
 .desk .app-back {
@@ -43,69 +52,84 @@ body:has(.desk) {
   color: var(--muted-foreground);
 }
 
-.desk .app-dialog {
-  border-radius: 1.15rem;
-}
-
-.desk h1 {
-  letter-spacing: -0.04em;
-}
-
-.desk main {
-  min-height: 70dvh;
-  padding-bottom: 2rem;
-}
-
-.desk-logo {
-  display: flex;
-  align-items: center;
-}
-
-.desk-logo img {
-  width: auto;
-  height: 1.75rem;
-}
-
-.desk-logo span {
-  margin-left: 0.7rem;
-  padding-left: 0.7rem;
-  border-left: 1px solid currentColor;
-  font-size: 0.85rem;
-  font-weight: 700;
-  line-height: 1.2;
-  opacity: 0.75;
-}
-
 .desk .app-link:not(.app-open) {
   color: var(--accent);
-  text-decoration-color: #2256ac59;
+  text-decoration-color: #2447c45c;
 }
 
 .desk .app-link:not(.app-open):hover {
   text-decoration-color: currentColor;
 }
 
-/* Facts already stand in a white box here. */
+/* Facts already stand between lines here. */
+.desk .app-notice {
+  border-radius: 0.35rem;
+}
+
 .desk .app-details {
   border: 0;
+  border-radius: 0;
   padding: 0;
 }
 
-/* Lists: the whole row opens the page, on a laptop too. */
+/* What it is stands quietly at the left, and the fact itself right beside it. */
+.desk .app-details > div.flex {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  padding-block: 0.65rem;
+}
+
+.desk .app-details dt {
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+
+.desk .app-details dd {
+  max-width: none;
+  color: var(--foreground);
+  font-weight: 600;
+  text-align: left;
+}
+
+.desk .app-details dd > span {
+  justify-content: flex-start;
+}
+
+/* ---------- Lines ---------- */
+
+.desk-part {
+  min-width: 0;
+  border-top: var(--rule);
+  padding-top: 1rem;
+}
+
+.desk .desk-list {
+  overflow: visible;
+  border: 0;
+  border-top: var(--rule);
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+}
+
+.desk .desk-list > li {
+  padding-inline: 0;
+}
+
+/* The whole row opens the page, on a laptop too. */
 .desk .app-tap {
   position: relative;
-  transition: background-color 0.15s ease;
 }
 
 .desk .app-tap .app-open {
   position: static;
   text-decoration: none;
+  transition: color 0.15s ease;
 }
 
 .desk .app-tap .app-open::after {
   position: absolute;
   inset: 0;
-  border-radius: inherit;
   content: "";
 }
 
@@ -116,27 +140,554 @@ body:has(.desk) {
 }
 
 @media (hover: hover) {
-  .desk li.app-tap:hover {
-    background-color: #f4f8fc;
-  }
-
   .desk .app-tap:hover .app-open {
-    text-decoration: underline;
+    color: var(--accent);
   }
 }
 
-.desk .app-list > li {
-  padding-left: 1.25rem;
+@media (max-width: 639px) {
+  .desk li.app-tap {
+    background-position: right -0.25rem center;
+    padding-right: 1.75rem;
+  }
 }
 
-.desk .app-list > li:first-child {
-  border-top-left-radius: inherit;
-  border-top-right-radius: inherit;
+/* ---------- A date, as big as in a diary ---------- */
+
+.desk-number {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  line-height: 0.8;
+  letter-spacing: -0.07em;
 }
 
-.desk .app-list > li:last-child {
-  border-bottom-left-radius: inherit;
-  border-bottom-right-radius: inherit;
+.desk-date {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  font-size: clamp(1.35rem, 6.9vw, 1.7rem);
+  line-height: 1.06;
+}
+
+.desk-date .desk-number {
+  margin-left: -0.03em;
+  padding-right: 0.04em;
+  color: var(--accent);
+  font-size: clamp(5.25rem, 27.5vw, 6.75rem);
+}
+
+@media (min-width: 761px) {
+  .desk-date {
+    gap: 1.5rem;
+    font-size: 2.4rem;
+  }
+
+  .desk-date .desk-number {
+    font-size: 10.5rem;
+  }
+}
+
+/* ---------- Today: the week, the day and what has to be done ---------- */
+
+.desk-today {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.week-strip a {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+  gap: 0.1rem;
+  min-height: 4.75rem;
+  padding: 0.35rem 0 0.6rem;
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+}
+
+.week-strip strong {
+  color: var(--foreground);
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+
+.week-strip [aria-current] strong,
+.week-strip .tally {
+  color: var(--accent);
+}
+
+.week-strip [aria-current]::after {
+  position: absolute;
+  inset: auto 0.25rem 0;
+  height: 4px;
+  background: var(--accent);
+  content: "";
+}
+
+.week-strip .week-free {
+  display: none;
+}
+
+.tally {
+  display: block;
+  max-width: 100%;
+  height: 1.05rem;
+  width: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+}
+
+/* The day. On a phone a list in order of time, on a laptop a page of hours with a column for each therapist.
+   Every row knows its place: --col, --at (hours from the top) and --long (hours). */
+.day-heads,
+.day-hours,
+.day-list > li.day-hide {
+  display: none;
+}
+
+.day-list > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 4.6rem minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.5rem;
+  min-height: 4.25rem;
+  padding: 0.7rem var(--edge);
+  border-bottom: 1px solid var(--border);
+}
+
+.day-list .day-time {
+  grid-row: 1;
+  align-self: start;
+  font-weight: 700;
+}
+
+.day-list .day-name {
+  grid-column: 2;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.day-list .day-more {
+  grid-column: 2;
+  color: var(--muted-foreground);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.day-list .day-mark {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+}
+
+.day-list :is(a, button).day-open::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.day-list .day-over {
+  color: #46586e;
+}
+
+.day-list .day-next {
+  border-color: #ffffff47;
+  background: var(--accent);
+  color: #fff;
+}
+
+.day-list .day-next .day-more {
+  color: #e3eafd;
+}
+
+.day-list > li.day-free {
+  display: none;
+}
+
+.day-list > li.day-now {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+}
+
+.day-now::before {
+  position: absolute;
+  inset: -1px 0 auto;
+  z-index: 2;
+  height: 2px;
+  background: #e8490f;
+  content: "";
+}
+
+.day-now span {
+  position: absolute;
+  top: -0.7rem;
+  right: var(--edge);
+  z-index: 2;
+  padding: 0 0.45rem;
+  border-radius: 3px;
+  background: #c93c07;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.35rem;
+}
+
+/* A small yellow slip for the one thing to know. */
+.slip {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 3px;
+  background: #ffe37a;
+  color: #102949;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.todo {
+  border-bottom: 1px solid #1029492e;
+}
+
+.todo li {
+  border-color: #1029492e;
+}
+
+@media (min-width: 761px) and (max-width: 1099px) {
+  .desk-today {
+    grid-template-columns: 13.5rem minmax(0, 1fr);
+  }
+
+  .desk-today .todo,
+  .desk-today .month {
+    grid-column: 1 / -1;
+  }
+
+  .desk-today .todo {
+    grid-row: 1;
+  }
+
+  .desk-today .month {
+    border-top: var(--rule);
+  }
+}
+
+@media (min-width: 1100px) {
+  .desk-today {
+    grid-template: auto 1fr / 16.4rem minmax(0, 1fr) clamp(18rem, 23vw, 22rem);
+    min-height: calc(100dvh - 4.5rem);
+  }
+
+  .desk-today :is(.desk-days, .day-page) {
+    grid-row: 1 / 3;
+  }
+
+  .desk-today :is(.todo, .month) {
+    grid-column: 3;
+    border: 0;
+    border-left: var(--rule);
+  }
+
+  .desk-today .month {
+    background: #fff0a5 url("/home/paper-yellow.webp");
+    background-size: 512px;
+  }
+}
+
+/* The one button on a blue block. */
+.desk-white {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0.5rem 1.6rem;
+  border-radius: 999px;
+  background: #fff;
+  color: #102949;
+  font-weight: 700;
+  transition: background-color 0.15s ease;
+}
+
+.desk-white:hover {
+  background: #e3eafd;
+}
+
+@media (min-width: 761px) {
+  /* The words stand below the number where the column is narrow. */
+  .desk-days .desk-date {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.15rem;
+    font-size: 2rem;
+  }
+
+  .desk .app-details > div.flex {
+    grid-template-columns: 11rem minmax(0, 1fr);
+  }
+
+  .week-strip {
+    display: block;
+    border-top: 1px solid var(--border);
+  }
+
+  .week-strip a {
+    grid-template-columns: 2.6rem 1.9rem 1fr auto;
+    align-items: baseline;
+    align-content: center;
+    justify-items: start;
+    min-height: 2.75rem;
+    padding: 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 1rem;
+  }
+
+  .week-strip a > :first-child {
+    color: var(--foreground);
+    font-weight: 700;
+  }
+
+  .week-strip strong {
+    font-size: 1rem;
+    line-height: inherit;
+  }
+
+  .week-strip .tally {
+    align-self: center;
+  }
+
+  .week-strip .week-free {
+    display: block;
+    font-size: 0.88rem;
+  }
+
+  .week-strip [aria-current] > :first-child {
+    color: var(--accent);
+  }
+
+  .week-strip [aria-current]::after {
+    inset: 0.55rem auto 0.55rem -0.9rem;
+    width: 4px;
+    height: auto;
+  }
+
+  .day-page {
+    border-left: var(--rule);
+  }
+
+  .day-scroll {
+    overflow-x: auto;
+  }
+
+  .day-sheet {
+    --hour: 3.5rem;
+    --hours-wide: 3.9rem;
+    min-width: calc(var(--hours-wide) + var(--cols) * 11.5rem);
+    padding-inline: 1.6rem 2rem;
+  }
+
+  .day-heads {
+    display: grid;
+    grid-template-columns: var(--hours-wide) repeat(var(--cols), minmax(0, 1fr));
+    align-items: end;
+    min-height: 4.4rem;
+    padding-bottom: 0.9rem;
+    font-family: var(--font-heading);
+    font-size: 1.4rem;
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+  }
+
+  .day-heads a {
+    display: -webkit-box;
+    margin: 1rem 0.75rem 0 0;
+    padding-bottom: 0.1em;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  .day-heads a:hover {
+    color: var(--accent);
+  }
+
+  .day-body {
+    position: relative;
+    height: calc(var(--hours) * var(--hour));
+    margin-bottom: 1.5rem;
+  }
+
+  .day-hours {
+    display: block;
+  }
+
+  .day-hours li {
+    position: absolute;
+    top: calc(var(--at) * var(--hour));
+    right: 0;
+    left: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .day-hours span {
+    position: absolute;
+    top: -0.7rem;
+    padding-right: 0.6rem;
+    background: #fff;
+    color: var(--muted-foreground);
+    font-size: 0.85rem;
+    line-height: 1.4rem;
+  }
+
+  .day-list {
+    position: absolute;
+    inset: 0 0 0 var(--hours-wide);
+  }
+
+  .day-list > li,
+  .day-list > li.day-free {
+    position: absolute;
+    top: calc(var(--at) * var(--hour) + 2px);
+    left: calc(var(--col) * 100% / var(--cols));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    align-items: center;
+    width: calc(100% / var(--cols) - 0.6rem);
+    height: calc(var(--long) * var(--hour) - 3px);
+    min-height: 1.6rem;
+    padding: 0 0.85rem;
+    border: 0;
+    border-radius: 5px;
+    transition: background-color 0.15s ease;
+  }
+
+  .day-list .day-time,
+  .day-list .day-whom {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .day-list .day-name,
+  .day-list .day-more {
+    grid-column: 1;
+    overflow: hidden;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .day-list .day-more {
+    font-size: 0.86rem;
+  }
+
+  .day-list .day-mark {
+    grid-column: 2;
+  }
+
+  .day-list .day-over {
+    background: #e8eef7;
+    color: #33465f;
+  }
+
+  .day-list .day-over:hover {
+    background: #dce6f4;
+  }
+
+  .day-list .day-next:hover {
+    background: #1b38a3;
+  }
+
+  .day-list > li {
+    container-type: inline-size;
+  }
+
+  /* In a narrow column the name keeps the whole first line. */
+  @container (max-width: 13rem) {
+    .day-list > :is(.day-over, .day-next):not(.day-short) > .day-name {
+      grid-column: 1 / -1;
+    }
+
+    .day-list > :is(.day-over, .day-next):not(.day-short) > .day-mark {
+      grid-row: 2;
+      padding-left: 0.4rem;
+      font-size: 0.78rem;
+      line-height: 1.2;
+    }
+
+    .day-list .slip {
+      padding-block: 0;
+      font-size: 0.78rem;
+      line-height: 1.35;
+    }
+  }
+
+  .day-list > li.day-short {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .day-list .day-short :is(.day-name, .day-more) {
+    grid-row: 1;
+    grid-column: auto;
+  }
+
+  .day-list .day-free .day-mark {
+    grid-row: 1;
+  }
+
+  .day-list > li.day-free {
+    border: 1.5px solid #9fb0c4;
+    background: #fff;
+  }
+
+  .day-list > li.day-free:hover {
+    border-color: var(--accent);
+    background: #f4f7fe;
+    color: var(--accent);
+  }
+
+  /* Takes away the name of the hour that the time now stands on. */
+  .day-list > li.day-hide {
+    left: calc(var(--hours-wide) * -1);
+    display: block;
+    width: calc(var(--hours-wide) - 0.7rem);
+    height: 1.4rem;
+    min-height: 0;
+    margin-top: -0.75rem;
+    padding: 0;
+    background: #fff;
+  }
+
+  .day-list > li.day-now {
+    left: calc(-0.7rem);
+    display: block;
+    width: calc(100% + 0.1rem);
+    height: 0;
+    min-height: 0;
+    margin-top: -2px;
+    pointer-events: none;
+  }
+
+  .day-now span {
+    top: -0.65rem;
+    right: 100%;
+    padding: 0 0.35rem;
+  }
 }
 
 /* ---------- The list behind "More" on a phone ---------- */
@@ -146,213 +697,202 @@ body:has(.desk) {
   align-items: center;
   gap: 0.9rem;
   min-height: 3.5rem;
-  border-radius: 0.75rem;
-  padding: 0 0.75rem;
+  border-bottom: 1px solid var(--border);
   font-weight: 700;
   font-size: 1.05rem;
 }
 
-.desk-behind a:active,
-.desk-behind a[data-open] {
-  background: #e9eff5;
+.desk-behind li:last-child a {
+  border: 0;
 }
 
-/* ---------- Phone ---------- */
+.desk-behind a:active,
+.desk-behind a[data-open] {
+  color: var(--accent);
+}
+
+/* ---------- The frame ---------- */
+
+.desk-logo img {
+  width: auto;
+  height: 1.75rem;
+}
+
+.desk-who {
+  color: var(--muted-foreground);
+  font-size: 0.92rem;
+}
+
+.desk .phone-bar {
+  background: #fff;
+}
 
 @media (max-width: 760px) {
-  .desk-side {
+  .desk-top {
     position: relative;
     z-index: 30;
     display: flex;
     align-items: center;
-    justify-content: space-between;
     min-height: 3.25rem;
     padding: env(safe-area-inset-top) 1.25rem 0;
   }
 
-  .desk .phone-bar {
-    background: #fff;
+  .desk-who {
+    margin-left: 0.7rem;
+    padding-left: 0.7rem;
+    border-left: 1px solid var(--muted-foreground);
+    line-height: 1.2;
+  }
+
+  .desk-top .account {
+    margin-left: auto;
   }
 
   .desk .phone-bar li[data-more] {
     display: none;
   }
-
-  .desk .account-name {
-    display: none;
-  }
 }
 
-/* ---------- Laptop: the menu on the left ---------- */
-
 @media (min-width: 761px) {
-  .desk {
-    padding-left: var(--side);
+  body:has(.desk) {
+    --edge: 1.5rem;
   }
 
-  .desk-more {
+  .desk-more,
+  .desk .phone-bar li[data-behind] {
     display: none;
   }
 
-  .desk-side {
-    position: fixed;
-    inset: 0 auto 0 0;
+  .desk-top {
+    position: sticky;
+    top: 0;
     z-index: 30;
     display: flex;
-    flex-direction: column;
-    width: var(--side);
-    padding: 1.35rem 0.85rem 0.85rem;
-    background: #0f2744;
-    color: #e6eef6;
-  }
-
-  .desk-logo {
-    min-height: 2.75rem;
-    padding-left: 0.65rem;
+    align-items: center;
+    height: 4.5rem;
+    padding-inline: var(--edge);
+    border-bottom: var(--rule);
+    background: #fff;
   }
 
   .desk-logo img {
-    height: 1.55rem;
-  }
-
-  .desk-logo span {
-    margin-left: 0.55rem;
-    padding-left: 0.55rem;
-    font-size: 0.8rem;
+    height: 1.6rem;
   }
 
   .desk .phone-bar {
     display: block;
-    flex: 1;
-    margin-top: 1.5rem;
-    overflow-y: auto;
+    align-self: stretch;
+    margin-inline: auto;
+    background: none;
+  }
+
+  .desk .phone-bar ul {
+    display: flex;
+    height: 100%;
   }
 
   .desk .phone-bar a {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    min-height: 2.75rem;
-    margin-bottom: 2px;
-    border-radius: 0.65rem;
-    padding: 0 0.65rem;
-    color: #cbd8e5;
+    gap: 0.5rem;
+    height: 100%;
+    padding-inline: 0.6rem;
+    color: #3b4d66;
+    font-size: 0.92rem;
     font-weight: 700;
-    transition: background-color 0.15s ease, color 0.15s ease;
-  }
-
-  .desk .phone-bar a:hover {
-    background: #ffffff0f;
-    color: #fff;
-  }
-
-  .desk .phone-bar a:is([data-open], :active, :has(.app-asked)) {
-    background: #ffffff1c;
-    color: #fff;
+    white-space: nowrap;
     opacity: 1;
+    transition: color 0.15s ease;
+  }
+
+  .desk .phone-bar a:hover,
+  .desk .phone-bar a:is([data-open], :active, :has(.app-asked)) {
+    color: #102949;
+  }
+
+  .desk .phone-bar a::after {
+    position: absolute;
+    inset: auto 0.45rem -1.5px;
+    height: 5px;
+    background: var(--accent);
+    content: "";
+    transform: scaleX(0);
+    transition: transform 0.18s cubic-bezier(0.19, 1, 0.22, 1);
+  }
+
+  .desk .phone-bar a:is([data-open], :has(.app-asked))::after {
+    transform: none;
   }
 
   /* The place that was tapped is lit at once, and the one before it goes out. */
   .desk .phone-bar:has(.app-asked) a[data-open]:not(:has(.app-asked)) {
-    background: none;
-    color: #cbd8e5;
+    color: #3b4d66;
   }
 
-  .desk .phone-bar li[data-apart] {
-    margin-top: 1.1rem;
+  .desk .phone-bar:has(.app-asked) a[data-open]:not(:has(.app-asked))::after {
+    transform: scaleX(0);
   }
 
-  .desk .phone-bar a:focus-visible,
-  .desk-logo:focus-visible {
-    outline-color: #ffc28f;
-    outline-offset: -3px;
+  .desk .phone-bar a:focus-visible {
+    outline-offset: -4px;
   }
 
   .desk .phone-icon {
-    display: block;
     flex: none;
-    width: 1.6rem;
-    height: 1.6rem;
+    width: 1.5rem;
+    height: 1.5rem;
     overflow: visible;
     fill: none;
     stroke: currentColor;
-    stroke-width: 1.75;
+    stroke-width: 1.9;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
 
   .desk .phone-icon .tint {
-    fill: #ffffff14;
+    fill: none;
   }
 
-  .desk a[data-open] .phone-icon .tint {
-    fill: #5f97ec;
+  .desk a:is([data-open], :has(.app-asked)) .phone-icon .tint {
+    fill: #8fb4f5;
   }
 
-  /* The profile icon stands at the foot of the menu, with a name beside it. */
-  .desk .account {
-    border-top: 1px solid #ffffff24;
-    padding-top: 0.75rem;
-  }
-
-  .desk .account-button {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-    width: 100%;
-    height: 3.25rem;
-    border-radius: 0.65rem;
-    padding: 0 0.5rem;
-    text-align: left;
-    transition: background-color 0.15s ease;
-  }
-
-  .desk .account-button:hover,
-  .desk .account-button[aria-expanded="true"] {
-    background: #ffffff14;
-  }
-
-  .desk .account-button svg {
-    flex: none;
-    width: 2.25rem;
-    height: 2.25rem;
-  }
-
-  .desk .account-name {
-    min-width: 0;
-    overflow: hidden;
-    font-size: 0.92rem;
-    font-weight: 700;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .desk .account-menu {
-    inset: auto auto calc(100% + 6px) 0;
-    border-radius: 0.9rem;
+  .desk-who {
+    display: none;
+    margin-right: 0.75rem;
   }
 }
 
-@media (min-width: 761px) and (max-width: 1023px) {
+@media (min-width: 1160px) {
   body:has(.desk) {
-    --side: 12.5rem;
+    --edge: 2.75rem;
   }
 
-  .desk-side {
-    padding-inline: 0.5rem;
+  .desk-logo img {
+    height: 1.9rem;
   }
 
-  .desk-logo span {
-    display: none;
+  .desk .phone-bar {
+    margin-inline: clamp(1.25rem, 3vw, 2.75rem) auto;
+  }
+
+  .desk .phone-bar a {
+    padding-inline: 0.75rem;
+    font-size: 0.95rem;
+  }
+
+  .desk .phone-icon {
+    display: block;
+  }
+
+  .desk-who {
+    display: block;
   }
 }
 
 @media print {
-  .desk {
-    padding: 0;
-  }
-
-  .desk-side {
+  .desk-top {
     display: none;
   }
 }

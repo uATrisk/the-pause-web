@@ -7,6 +7,7 @@ import { addDays } from "@/lib/dates";
 import { formatFee } from "@/lib/format";
 import { removeTherapistLogin, setTestTherapist, setTherapistLogin, showTherapist } from "@/server/actions/therapists";
 import { ActionError, type Failure } from "../ActionError";
+import { Switch } from "../desk/Switch";
 import { Dialog } from "../Dialog";
 import { FieldError, Notice } from "../Notice";
 import { PendingLink } from "../PendingLink";
@@ -17,21 +18,13 @@ import { NextSteps } from "./NextSteps";
 
 type Open = "show" | "hide" | "test" | "real" | "times" | "login" | "remove";
 
-const row = "relative flex h-full min-h-14 w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left sm:px-5 transition-colors duration-200 hover:bg-[#f3f8fc]";
+const row = "relative flex h-full min-h-14 w-full cursor-pointer items-center gap-3 border-b py-2.5 text-left transition-colors duration-200 hover:text-accent";
 
 function Chevron() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="m9.5 5.5 6 6.5-6 6.5" />
     </svg>
-  );
-}
-
-function Switch({ on }: { on: boolean }) {
-  return (
-    <span aria-hidden="true" className={`ml-auto flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 ${on ? "bg-primary" : "bg-[#7d8fa0]"}`}>
-      <span className={`size-6 rounded-full bg-white transition-transform duration-200 ${on ? "translate-x-5" : ""}`} />
-    </span>
   );
 }
 
@@ -98,14 +91,14 @@ export function TherapistSettings({ therapist, myEmail, codesReachEveryone, test
   );
 
   return (
-    <div className="min-w-0 space-y-3">
+    <div className="min-w-0 space-y-4">
       {unfinished && (
         <NextSteps
           therapist={therapist} onShow={() => ask("show")} onTimes={() => ask("times")} onLogin={() => ask("login")}
           askLink={canAsk ? `https://wa.me/?text=${encodeURIComponent(asking)}` : null}
         />
       )}
-      <ul className="grid gap-px overflow-hidden rounded-2xl border border-line bg-border md:grid-cols-2 [&>li]:bg-white">
+      <ul className="desk-list grid gap-x-12 border-b-0! md:grid-cols-2">
         <li>
           <button type="button" role="switch" aria-checked={published} aria-label="On the website" className={row} onClick={() => ask(published ? "hide" : "show")}>
             <span className="font-bold">On the website</span>
@@ -130,11 +123,11 @@ export function TherapistSettings({ therapist, myEmail, codesReachEveryone, test
         </li>
       </ul>
       {published && !bookable && (
-        <p className="text-sm text-muted-foreground sm:px-1">
+        <p className="text-muted-foreground">
           {siteIsPublic ? "Hidden, because the website is open to everyone now." : "Hidden while a real therapist is on the website."}
         </p>
       )}
-      {bookable && <div className="app-rows sm:pt-3"><a className={`${tapLink} sm:px-1`} href={`/team#${slug}`}>See it as a patient</a></div>}
+      {bookable && <div className="app-rows"><a className={tapLink} href={`/team#${slug}`}>See it as a patient</a></div>}
       {message && <Notice tone="success">{message}</Notice>}
 
       <Dialog open={open === "show"} onClose={close} title="Put on the website?" busy={pending}>
@@ -224,7 +217,7 @@ export function TherapistSettings({ therapist, myEmail, codesReachEveryone, test
             {loginEmail && <button type="button" className={quietButton} onClick={() => ask("remove")}>Remove login</button>}
           </div>
           {!codesReachEveryone && (
-            <div className="mt-3"><Notice tone="info">For now, login codes only reach the owner of the clinic’s email account.</Notice></div>
+            <p className="mt-3 text-muted-foreground">For now, login codes only reach the owner of the clinic’s email account.</p>
           )}
           {buttons(<button className={primaryButton} disabled={pending}>{pending ? "Saving…" : "Save login"}</button>)}
         </form>

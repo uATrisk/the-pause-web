@@ -186,7 +186,7 @@ test("a therapist changes their profile, and patients see it only after the admi
 
   await world.logIn(context, world.coordinator, baseURL!);
   await page.goto("/coordinator");
-  await page.getByRole("region", { name: /Needs action/ }).getByRole("listitem").filter({ hasText: world.therapist.name }).filter({ hasText: /profile/i }).getByRole("link").click();
+  await page.getByRole("region", { name: "To do" }).getByRole("listitem").filter({ hasText: world.therapist.name }).filter({ hasText: /profile/i }).getByRole("link").click();
   const review = page.getByRole("region", { name: "Changes to approve" });
   await expect(review).toContainText("Only for testing.");
   await review.getByRole("button", { name: "Send back with a note" }).click();
@@ -242,6 +242,40 @@ test("the patient's profile opens with the next session, and the calendar holds 
   const file = await (await page.request.get(`/account/bookings/${b.id}/calendar`)).text();
   expect(file).toContain("BEGIN:VEVENT");
   for (const text of [decodeURIComponent(google.href), file]) expect(text).not.toMatch(/burnout|therap|Secret/i);
+});
+
+test("a patient changes and cancels a session from the note on their profile", async ({ page, world, context, baseURL }) => {
+  const patient = await world.patient("Asha Example");
+  const b = await world.booking({ startsAt: at(3, "19:00"), patientId: patient, answers: true });
+  await world.slot(at(4, "18:00"));
+  await world.logIn(context, patient, baseURL!);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/account");
+  const note = page.getByRole("region", { name: "Coming up" });
+  const dialog = page.getByRole("dialog");
+  await expect(note.getByRole("link", { name: "Directions" })).toHaveAttribute("href", /^https:/);
+  await note.getByRole("button", { name: "Calendar" }).click();
+  await expect(dialog.getByRole("link", { name: /Google Calendar/ })).toHaveAttribute("href", /^https:\/\/calendar\.google\.com/);
+  await dialog.getByRole("button", { name: "Close" }).click();
+
+  await note.getByRole("button", { name: "Change" }).click();
+  await expect(dialog).toContainText("Free to change or cancel until");
+  await dialog.getByRole("button", { name: "Change time" }).click();
+  await dialog.getByRole("radio", { name: /^\w+, \d+ \w+$/ }).last().check({ force: true });
+  await dialog.getByRole("radio", { name: "6:00 pm" }).check({ force: true });
+  await dialog.getByRole("button", { name: "Change time" }).click();
+  await expect(dialog.getByRole("status")).toContainText("Your session is now on");
+  await dialog.getByRole("button", { name: "Close" }).last().click();
+  await expect(note.getByRole("heading", { name: /6:00 pm$/ })).toBeVisible();
+
+  await note.getByRole("button", { name: "Change" }).click();
+  await dialog.getByRole("button", { name: "Cancel session" }).click();
+  await dialog.getByRole("button", { name: /^(Yes, )?cancel/i }).click();
+  await expect(dialog.getByRole("status")).toBeVisible();
+  expect((await world.bookingRow(b.id)).status).toBe("cancelled");
+  await dialog.getByRole("button", { name: "Close" }).last().click();
+  await expect(page.getByRole("heading", { name: "Nothing booked yet" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Past sessions/ })).toBeVisible();
 });
 
 test("a finger that slips a little still opens the page, once", async ({ world, browser, baseURL, browserName }) => {

@@ -12,7 +12,7 @@ export default async function MyProfilePage() {
   return (
     <>
       <PageHeading wide title="My profile" />
-      <div className={`${wide} pb-10 sm:pt-3`}><MyProfile profile={profile} email={me.email} /></div>
+      <div className={wide}><MyProfile profile={profile} email={me.email} /></div>
     </>
   );
 }

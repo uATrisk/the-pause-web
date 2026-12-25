@@ -39,7 +39,7 @@ export function InviteTherapist() {
 
   return (
     <>
-      <button type="button" className={`${primaryButton} ${inRow} max-sm:flex-1`} onClick={start}>Invite a therapist</button>
+      <button type="button" className={`${primaryButton} ${inRow} max-sm:flex-1 max-sm:px-3!`} onClick={start}>Invite a therapist</button>
       <Dialog open={open} onClose={() => setOpen(false)} title={link ? "The link is ready" : "Invite a therapist"} busy={pending}>
         {link ? <ShareLink link={link} name={name.trim()} /> : (
           <form onSubmit={make} noValidate>

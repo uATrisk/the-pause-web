@@ -94,8 +94,8 @@ export function Availability({ path, first = "", one = false, own = false, week,
       {message && <div className={inList ? "sr-only" : "mt-3"}><Notice tone="success">{message}</Notice></div>}
       {therapists.length === 0 && <Empty sketch="chair" title="No therapists yet" />}
       {listed.map((t) => (
-        <section key={t.id} aria-label={t.name} className={one ? "mt-5" : "mt-7"}>
-          {!one && <h2 className="mb-2.5 text-xl">{t.name}</h2>}
+        <section key={t.id} aria-label={t.name} className={one ? "mt-5" : "mt-8"}>
+          {!one && <h2 className="mb-2.5 text-[1.6rem] leading-tight">{t.name}</h2>}
           <WeekTimes
             name={one ? "" : t.name} from={week} today={today} now={now} everyDay={one || who !== ""} sessions={sessions}
             slots={slots.filter((s) => s.therapistId === t.id)}

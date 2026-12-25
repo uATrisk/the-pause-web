@@ -24,9 +24,9 @@ export function ProfileChanges({ therapist, edit, topics }: { therapist: Therapi
   if (draft.languages) rows.push({ name: "Languages", now: therapist.languages.join(", "), next: draft.languages.join(", ") });
   if (draft.topicSlugs) rows.push({ name: "Topics", now: labels(therapist.topicSlugs), next: labels(draft.topicSlugs) });
   return (
-    <dl className="divide-y border-y">
+    <dl className="divide-y border-b">
       {rows.map(({ name, now, next }) => (
-        <div key={name} className="grid gap-x-6 gap-y-2 px-5 py-3.5 sm:grid-cols-2">
+        <div key={name} className="grid gap-x-6 gap-y-2 py-3.5 sm:grid-cols-2">
           <dt className="font-bold sm:col-span-2">{name}</dt>
           <dd className="min-w-0 break-words whitespace-pre-line text-muted-foreground"><span className="block text-sm">Now</span>{now}</dd>
           <dd className="min-w-0 break-words whitespace-pre-line"><span className="block text-sm text-muted-foreground">New</span>{next}</dd>

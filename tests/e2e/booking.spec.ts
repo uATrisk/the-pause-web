@@ -110,7 +110,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByText("Thank you")).toBeVisible();
     await page.getByRole("main").getByRole("link", { name: "My profile" }).click();
     await expect(page.getByRole("region", { name: "Coming up" }).getByRole("listitem")).toHaveCount(1);
-    await expect(page.getByText("Questions before it")).toBeHidden();
+    await expect(page.getByRole("link", { name: /^Session questions/ })).toHaveCount(0);
     await shot("9-my-profile");
 
     // Nothing private may be left behind in addresses, titles, storage, cookies or the console.
@@ -120,6 +120,7 @@ for (const width of [390, 1440]) {
       expect(outside).not.toContain(secret);
     }
     expect(seen.console.filter((text) => !text.includes("400"))).toEqual([]);
+    expect(seen.photosGone.join()).not.toContain(world.therapist.id);
   });
 }
 
@@ -352,7 +353,8 @@ test("an online session on a phone, from booking to the end", async ({ page, wor
     await expect(desk.getByRole("button", { name: "Change link" })).toBeVisible();
   };
   await desk.goto("/coordinator");
-  await expect(desk.getByRole("region", { name: /Needs action/ }).getByRole("listitem").filter({ hasText: NAME })).toContainText("Add the session link");
+  await desk.getByRole("button", { name: /things? to do$/ }).click();
+  await expect(desk.getByRole("region", { name: "To do" }).getByRole("listitem").filter({ hasText: NAME })).toContainText("Add the session link");
   await addLink("first");
   await expect(desk.getByText("Online, audio only")).toBeVisible();
 
@@ -429,11 +431,17 @@ test("the profile shows the session now, the next ones and the past ones, and sa
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/account");
   await expect(page.getByRole("region", { name: "Coming up" }).getByRole("listitem")).toHaveCount(1);
-  const past = page.getByRole("region", { name: "Past" }).getByRole("listitem");
+  await expect(page.getByRole("link", { name: /^Session questions/ })).toHaveAttribute("href", `/account/bookings/${now.id}/intake`);
+  await page.getByRole("link", { name: /^Past sessions/ }).click();
+  await expect(page).toHaveURL("/account/past");
+  const past = page.getByRole("main").getByRole("listitem");
   await expect(past).toHaveCount(2);
   await expect(past.filter({ hasText: "Cancelled" })).toHaveCount(1);
+  await page.getByRole("main").getByRole("link", { name: "My profile" }).click();
 
-  await page.getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("link", { name: "My details" }).click();
+  await expect(page).toHaveURL("/account/details");
+  await page.getByRole("button", { name: "Edit my details" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Mobile number").fill("123");
   await dialog.getByRole("button", { name: "Save" }).click();
@@ -443,6 +451,8 @@ test("the profile shows the session now, the next ones and the past ones, and sa
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("main").getByText("Asha New")).toBeVisible();
   await expect(page.getByText("+91 98765 43210")).toBeVisible();
+  await page.getByRole("main").getByRole("link", { name: "My profile" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hello, Asha");
 
   await page.getByRole("region", { name: "Your session now" }).getByRole("link", { name: "Join session" }).click();
   await expect(page).toHaveURL(`/account/bookings/${now.id}`);
@@ -470,8 +480,10 @@ test("a past session has a receipt and leads to booking the same therapist again
   await world.logIn(context, patient, baseURL!);
   await page.goto("/account");
   const soon = page.getByRole("region", { name: "Coming up" });
-  await expect(soon.getByText(/^Tomorrow, /)).toBeVisible();
-  await expect(soon.getByText("6:00 pm to 6:50 pm")).toBeVisible();
+  await expect(soon.getByRole("heading", { name: "Tomorrow, 6:00 pm" })).toBeVisible();
+  await soon.getByRole("link", { name: /Tomorrow, 6:00 pm/ }).click();
+  await expect(page).toHaveURL(`/account/bookings/${next.id}`);
+  await expect(page.getByText("6:00 pm to 6:50 pm")).toBeVisible();
 
   const entry = await page.request.get(`/account/bookings/${next.id}/calendar`);
   expect(entry.headers()).toMatchObject({ "content-type": "text/calendar; charset=utf-8", "cache-control": "private, no-store" });

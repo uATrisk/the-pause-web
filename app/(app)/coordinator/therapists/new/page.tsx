@@ -13,7 +13,7 @@ export default async function NewTherapistPage() {
   return (
     <>
       <PageHeading wide title="Add a therapist" back={<BackLink href="/coordinator/therapists" name="Back to therapists">Therapists</BackLink>} />
-      <div className={`${wide} pb-10 sm:pt-3`}><div className="max-w-[46rem] sm:rounded-2xl sm:border sm:border-line sm:bg-white sm:p-7">
+      <div className={wide}><div className="max-w-[46rem]">
         <TherapistForm topics={topics} />
       </div></div>
     </>

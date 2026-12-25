@@ -115,8 +115,8 @@ export async function startBooking(
         throw new AppError("INVALID_INPUT", { topicSlugs: "Please choose your topics again." });
       }
       const topicIds = data.topicSlugs.map((slug) => topics.find((t) => t.slug === slug)!.id);
-      // The box for own words is only there beside "Something else".
-      const ownWords = data.topicSlugs.includes(NOT_SURE) ? data.ownWords : "";
+      // The box for own words is only there beside "Something else", and only while the clinic wants it.
+      const ownWords = data.topicSlugs.includes(NOT_SURE) && (await clinicFacts(tx)).ownWords ? data.ownWords : "";
       const amountPaise = feeFor(chosen, s.format);
       if (amountPaise === null) throw new AppError("SLOT_TAKEN");
 

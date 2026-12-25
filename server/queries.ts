@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 import { clinicOf } from "@/lib/clinic";
+import { tidyName } from "@/lib/tidy";
 import type { CurrentUserDto, UserRole } from "@/lib/contracts";
 import {
   bookingOptions, clinicianSchedule, clinicianSession, coordinatorBooking, coordinatorBookings,
@@ -13,7 +14,7 @@ import { clinicFacts, staffTopics } from "./core/clinic";
 import { money } from "./core/money";
 import { overview } from "./core/overview";
 import { patientDetail, patients } from "./core/patients";
-import { editsWaiting, myProfile, waitingEdit } from "./core/profile-edits";
+import { myProfile, waitingEdit } from "./core/profile-edits";
 import { listApplications, openApplication, sentApplication } from "./core/applications";
 import { emailReachesEveryone, onlineEnabled } from "./core/env";
 import { ownTherapist, staffTherapists } from "./core/therapists";
@@ -74,6 +75,14 @@ export async function getSchedule(dates: DateRange, therapistId?: string) {
   return staffSlots(dates, { therapistId, names: true, actorId: id });
 }
 
+/** How the therapist who is logged in is called on the website. */
+export const getMyName = cache(async () => {
+  const current = await viewer();
+  // Without a profile yet, the page itself says what is wrong.
+  const own = current && actingAs(current, "clinician") ? await ownTherapist(current.id).catch(() => null) : null;
+  return own && tidyName(own.name);
+});
+
 /** A therapist's own profile and times. */
 export async function getMyTimes(dates: DateRange) {
   const own = await ownTherapist((await requireRole("clinician")).id);
@@ -123,11 +132,6 @@ export async function getMyProfile() {
 export async function getWaitingEdit(therapistId: string) {
   await requireRole("coordinator");
   return waitingEdit(therapistId);
-}
-
-export async function getEditsWaiting() {
-  await requireRole("coordinator");
-  return editsWaiting();
 }
 
 export async function getOverview() {

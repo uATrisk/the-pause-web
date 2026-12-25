@@ -26,12 +26,14 @@ const NAMES = {
  * One box to move a page a day or a week back or forward, or straight to a date. By weeks, `value` is the
  * first of the seven days. `children` stand beside it.
  */
-export function DayPicker({ path, by, value, today, children }: {
+export function DayPicker({ path, by, value, today, slim = false, children }: {
   path: string;
   /** Also the name in the web address. */
   by: "day" | "week";
   value: string;
   today: string;
+  /** Without a box, below a row of days. */
+  slim?: boolean;
   children?: ReactNode;
 }) {
   const router = useRouter();
@@ -40,18 +42,18 @@ export function DayPicker({ path, by, value, today, children }: {
   const step = by === "week" ? 7 : 1;
   const to = (date: string) => `${path}?${by}=${date}`;
   return (
-    <div className="flex flex-wrap items-center gap-3" aria-busy={pending}>
-      <div className="flex w-full items-center justify-between rounded-xl border border-[#7d8fa0] bg-white px-0.5 sm:w-auto">
+    <div className={`flex flex-wrap items-center ${slim ? "gap-x-3 max-[760px]:justify-between" : "gap-3"}`} aria-busy={pending}>
+      <div className={`flex items-center justify-between ${slim ? "-ml-3" : "w-full rounded-xl border border-[#7d8fa0] bg-white px-0.5 sm:w-auto"}`}>
         <Arrow back href={to(addDays(value, -step))} name={names.previous} />
         <DateJump
-          bare aria-label={names.pick} className={`justify-center sm:min-w-44 ${pending ? "opacity-60" : ""}`}
+          bare aria-label={names.pick} className={`justify-center ${slim ? "" : "sm:min-w-44"} ${pending ? "opacity-60" : ""}`}
           value={value} text={by === "week" ? (date) => daySpan(date, addDays(date, 6)) : undefined}
           onPick={(date) => start(() => router.push(to(date)))}
         />
         <Arrow href={to(addDays(value, step))} name={names.next} />
       </div>
       {children}
-      {value !== today && <PendingLink href={path} className={`${tapLink} max-sm:mx-auto`}>{names.now}</PendingLink>}
+      {value !== today && <PendingLink href={path} className={`${tapLink} ${slim ? "" : "max-sm:mx-auto"}`}>{names.now}</PendingLink>}
     </div>
   );
 }

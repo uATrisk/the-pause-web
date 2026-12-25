@@ -1,11 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
-type Seen = { times: number; from: number; to: number; touch: string };
+type Seen = { times: number; from: number; to: number; touch: string; drawn: string };
 
 /** Notes in the page when the opening comes and goes: it is too short to be looked for from outside. */
 async function watch(page: Page) {
   await page.addInitScript(() => {
-    const seen: Seen = { times: 0, from: 0, to: 0, touch: "" };
+    const seen: Seen = { times: 0, from: 0, to: 0, touch: "", drawn: "" };
     Object.assign(window, { seen });
     let there = false;
     new MutationObserver(() => {
@@ -13,7 +13,10 @@ async function watch(page: Page) {
       if (box && !there) {
         seen.times += 1;
         seen.from = performance.now();
-        requestAnimationFrame(() => { seen.touch = getComputedStyle(box).pointerEvents; });
+        requestAnimationFrame(() => {
+          seen.touch = getComputedStyle(box).pointerEvents;
+          seen.drawn = [...box.querySelectorAll("path, img")].map((e) => getComputedStyle(e).animationName).join();
+        });
       }
       if (!box && there) seen.to = performance.now();
       there = box !== null;
@@ -22,16 +25,19 @@ async function watch(page: Page) {
   return () => page.evaluate(() => (window as unknown as { seen: Seen }).seen);
 }
 
-test("the first page of a visit opens with a glimpse of the name, once", async ({ page }) => {
+test("the first page of a visit opens with the thread and the name, once", async ({ page }) => {
   const seen = await watch(page);
   await page.goto("/");
   const opening = page.locator(".opening");
   // It always takes itself away, and nothing under it is blocked meanwhile.
   await expect(opening).toHaveCount(0, { timeout: 5_000 });
-  const { times, from, to, touch } = await seen();
+  const { times, from, to, touch, drawn } = await seen();
   expect(times).toBe(1);
   expect(touch).toBe("none");
-  expect(to - from).toBeLessThan(2_000); // About 600 ms. The computer that tests is often busy.
+  expect(drawn).toBe("opening-draw,opening-logo");
+  // Long enough to see the thread come undone, and over in about 1.1 seconds. The computer that tests is often busy.
+  expect(to - from).toBeGreaterThan(850);
+  expect(to - from).toBeLessThan(2_500);
   await expect(page.locator(".actions").getByRole("button", { name: "Book a session" })).toBeVisible();
   await page.goto("/services");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

@@ -3,8 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import type { BookingStatus, CoordinatorBookingDto } from "@/lib/contracts";
-import { addDays, dayMonth, daysBetween, groupByDay, longDay } from "@/lib/dates";
+import { addDays, dayMonth, daysBetween, groupByDay, longDay, startsMonth } from "@/lib/dates";
 import { DateJump } from "../DateField";
+import { DayName } from "../desk/DayName";
 import { Empty } from "../Empty";
 import { field, outlineButton, wide } from "../styles";
 import { STATUS } from "../words";
@@ -15,7 +16,7 @@ import { MAX_DAYS } from "./range";
 let kept: { search: string; therapist: string; status: BookingStatus | "" } = { search: "", therapist: "", status: "" };
 
 /** Only the dates go in the web address. Names and filters stay on this screen. */
-export function BookingSearch({ bookings, from, to }: { bookings: CoordinatorBookingDto[]; from: string; to: string }) {
+export function BookingSearch({ bookings, from, to, today }: { bookings: CoordinatorBookingDto[]; from: string; to: string; today: string }) {
   const router = useRouter();
   const [loading, start] = useTransition();
   const [search, setSearch] = useState(kept.search);
@@ -33,6 +34,8 @@ export function BookingSearch({ bookings, from, to }: { bookings: CoordinatorBoo
         // A mobile number, however it is written: 98765 43210, +91 98765…
         (/^[\d\s+()-]{4,}$/.test(text) && b.patientPhone.includes(text.replace(/\D/g, "").replace(/^0/, ""))))
   );
+  const byDay = groupByDay(found);
+  const days = byDay.map(([day]) => day);
   const filtered = Boolean(text || therapist || status);
 
   /** The other end moves along when the days would be the wrong way round, or more than fit. */
@@ -46,7 +49,7 @@ export function BookingSearch({ bookings, from, to }: { bookings: CoordinatorBoo
   }
 
   return (
-    <div className={`${wide} pb-10 sm:pt-3`}>
+    <div className={wide}>
       <div className="grid grid-cols-2 gap-3 min-[1200px]:grid-cols-[1fr_12rem_12rem_10rem_10rem]" role="group" aria-label="Find bookings">
         <input id="search" aria-label="Patient name or reference, mobile or email" placeholder="Name, mobile or reference" type="search" autoComplete="off" value={search} onChange={(e) => setSearch(e.target.value)} className={`${field} app-search pl-11! max-[1199px]:col-span-2`} />
         <select id="therapist" aria-label="Therapist" value={therapist} onChange={(e) => setTherapist(e.target.value)} className={`${field} min-w-0`}>
@@ -63,7 +66,7 @@ export function BookingSearch({ bookings, from, to }: { bookings: CoordinatorBoo
         <DateJump aria-label="To" before="To" value={to} text={dayMonth} onPick={(date) => show({ to: date })} />
       </div>
 
-      <p role="status" className="mt-5 text-muted-foreground">
+      <p role="status" className="mt-5 text-muted-foreground min-[1200px]:mb-3">
         {loading ? "Loading…" : found.length === 1 ? "1 booking" : `${found.length} bookings`}
         {!loading && filtered && ` of ${bookings.length}`}
       </p>
@@ -76,10 +79,11 @@ export function BookingSearch({ bookings, from, to }: { bookings: CoordinatorBoo
           )}
         </Empty>
       ) : (
-        groupByDay(found).map(([day, items]) => (
-          <section key={day} aria-label={longDay(day)} className="mt-5">
-            <h2 className="mb-2 text-[1.2rem]">{longDay(day)}</h2>
-            <BookingList bookings={items} />
+        byDay.map(([day, items], i) => (
+          <section key={day} aria-label={longDay(day)} className="mt-7 min-[1200px]:mt-0 min-[1200px]:grid min-[1200px]:grid-cols-[8rem_1fr] min-[1200px]:border-t min-[1200px]:last:border-b">
+            <h2 className="mb-1 text-[1.45rem] min-[1200px]:hidden">{longDay(day)}</h2>
+            <DayName day={day} today={today} month={startsMonth(days, i, today)} className="pt-5 max-[1199px]:hidden" />
+            <BookingList bookings={items} plain />
           </section>
         ))
       )}

@@ -6,20 +6,22 @@ import { tapLink } from "../styles";
 import { METHOD, PAYMENT } from "../words";
 
 /** Bookings, usually of one day. Columns where there is room, stacked on a phone. */
-export function BookingList({ bookings, box = true, when }: {
+export function BookingList({ bookings, line = true, plain = false, when }: {
   bookings: CoordinatorBookingDto[];
-  /** With a border of its own. Off inside a box. */
-  box?: boolean;
+  /** With an ink line above. Off where the part already has one. */
+  line?: boolean;
+  /** Beside the day on a laptop, where the lines of the days are enough. */
+  plain?: boolean;
   /** What stands first in the row, when it is not only the time. */
   when?: (booking: CoordinatorBookingDto) => string;
 }) {
   return (
     <div className="@container">
-      <ul className={`app-list divide-y ${box ? "rounded-2xl border border-line bg-white" : "border-t max-sm:rounded-none! max-sm:border-x-0! max-sm:border-b-0!"}`}>
+      <ul className={`app-list desk-list divide-y ${line ? "" : "border-t-0!"} ${plain ? "min-[1200px]:border-y-0!" : ""}`}>
         {bookings.map((b) => (
           <li
             key={b.id}
-            className={`app-tap grid gap-x-4 gap-y-0.5 px-5 py-3 @3xl:items-center ${when
+            className={`app-tap grid gap-x-4 gap-y-0.5 py-3 @3xl:items-center ${when
               ? "grid-cols-1 @md:grid-cols-[1fr_auto] @3xl:grid-cols-[13rem_1.2fr_9.5rem_12rem_9.5rem]"
               : "grid-cols-[4.75rem_1fr] @md:grid-cols-[4.75rem_1fr_auto] @3xl:grid-cols-[4.75rem_1.4fr_1.2fr_8.5rem_9.5rem_9rem]"}`}
           >

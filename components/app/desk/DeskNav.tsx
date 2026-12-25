@@ -15,8 +15,10 @@ interface Place {
   under?: string;
   /** On a phone it stands behind "More". */
   more?: boolean;
-  /** A little room above it in the menu. */
-  apart?: boolean;
+  /** Only behind "More". On a laptop another page leads to it. */
+  behind?: boolean;
+  /** A page that only another place leads to: that place is lit on a laptop. */
+  also?: string;
 }
 
 const PLACES: Record<Exclude<UserRole, "patient">, Place[]> = {
@@ -30,10 +32,10 @@ const PLACES: Record<Exclude<UserRole, "patient">, Place[]> = {
     { href: "/coordinator/bookings", label: "Bookings", icon: "bookings", under: "/coordinator/bookings/" },
     { href: "/coordinator/availability", label: "Times", icon: "times" },
     { href: "/coordinator/patients", label: "Patients", icon: "profile", under: "/coordinator/patients/" },
-    { href: "/coordinator/therapists", label: "Therapists", icon: "team", under: "/coordinator/therapists/", more: true, apart: true },
+    { href: "/coordinator/therapists", label: "Therapists", icon: "team", under: "/coordinator/therapists/", more: true },
     { href: "/coordinator/money", label: "Money", icon: "money", more: true },
-    { href: "/coordinator/settings", label: "Settings", icon: "settings", more: true, apart: true },
-    { href: "/coordinator/changes", label: "Record of changes", icon: "record", more: true },
+    { href: "/coordinator/settings", label: "Settings", icon: "settings", more: true, also: "/coordinator/changes" },
+    { href: "/coordinator/changes", label: "Record of changes", icon: "record", more: true, behind: true },
   ],
 };
 
@@ -49,7 +51,7 @@ export function DeskNav({ role }: { role: keyof typeof PLACES }) {
   const link = (place: Place, onClick?: () => void) => (
     <PendingLink
       href={place.href} onClick={onClick}
-      aria-current={pathname === place.href ? "page" : undefined} data-open={isOpen(place) ? "" : undefined}
+      aria-current={pathname === place.href ? "page" : undefined} data-open={isOpen(place) || (!onClick && place.also === pathname) ? "" : undefined}
     >
       <BarIcon name={place.icon} />
       <span>{place.label}</span>
@@ -61,7 +63,7 @@ export function DeskNav({ role }: { role: keyof typeof PLACES }) {
     <nav ref={bar} aria-label="Main" className="phone-bar">
       <ul>
         {places.map((place) => (
-          <li key={place.href} data-more={place.more ? "" : undefined} data-apart={place.apart ? "" : undefined}>{link(place)}</li>
+          <li key={place.href} data-more={place.more ? "" : undefined} data-behind={place.behind ? "" : undefined}>{link(place)}</li>
         ))}
         {behind.length > 0 && (
           <li className="desk-more">

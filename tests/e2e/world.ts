@@ -226,8 +226,14 @@ const FROM_PLAYWRIGHT = "Service Worker registration blocked by Playwright";
 
 /** Everything the page printed, asked for or got back from this site. */
 export function record(page: Page) {
-  const seen = { console: [] as string[], urls: [] as string[], bodies: [] as Promise<string>[] };
-  page.on("console", (m) => { if (m.text() !== FROM_PLAYWRIGHT) seen.console.push(m.text()); });
+  const seen = { console: [] as string[], urls: [] as string[], bodies: [] as Promise<string>[], photosGone: [] as string[] };
+  page.on("console", (m) => {
+    if (m.text() === FROM_PLAYWRIGHT) return;
+    // Booking lists every therapist, also those of the tests that run beside this one, and they come and go.
+    const { url } = m.location();
+    if (m.text().includes("404") && url.includes("/therapist-photos/")) seen.photosGone.push(url);
+    else seen.console.push(m.text());
+  });
   page.on("pageerror", (e) => seen.console.push(`page error: ${e.message}`));
   page.on("request", (r) => seen.urls.push(r.url()));
   page.on("response", (r) => {

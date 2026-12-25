@@ -12,7 +12,7 @@ export default async function PatientsPage() {
   return (
     <>
       <PageHeading wide title="Patients" />
-      <div className={`${wide} pb-10 sm:pt-3`}><PatientSearch first={first} /></div>
+      <div className={wide}><PatientSearch first={first} /></div>
     </>
   );
 }

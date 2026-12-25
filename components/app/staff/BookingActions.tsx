@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { CoordinatorBookingDto, CoordinatorSlotDto } from "@/lib/contracts";
 import { recordOutcome } from "@/server/actions/coordinator";
+import { Panel } from "../desk/Panel";
 import { Notice } from "../Notice";
 import { outlineButton } from "../styles";
 import { CancelDialog } from "./CancelDialog";
@@ -29,7 +30,7 @@ export function BookingActions({ booking, openSlots, now }: {
   const { status } = booking;
   const canCancel = status === "confirmed" || status === "held";
   return (
-    <div className="grid gap-5 empty:hidden">
+    <div className="grid gap-9 empty:hidden">
       {message && <Notice tone="success">{message}</Notice>}
       {status === "confirmed" && booking.format === "online" && <MeetingLink key={booking.startsAt} booking={booking} />}
       <Outcome
@@ -42,12 +43,14 @@ export function BookingActions({ booking, openSlots, now }: {
         onSaved={() => done("Saved.")}
       />
       {canCancel && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {status === "confirmed" && (
-            <button type="button" className={outlineButton} onClick={() => { setMessage(""); setOpen("move"); }}>Move to another time</button>
-          )}
-          <button type="button" className={outlineButton} onClick={() => { setMessage(""); setOpen("cancel"); }}>Cancel booking</button>
-        </div>
+        <Panel id="change" title="Change this booking">
+          <div className="flex flex-wrap gap-3 pt-1.5">
+            {status === "confirmed" && (
+              <button type="button" className={outlineButton} onClick={() => { setMessage(""); setOpen("move"); }}>Move to another time</button>
+            )}
+            <button type="button" className={outlineButton} onClick={() => { setMessage(""); setOpen("cancel"); }}>Cancel booking</button>
+          </div>
+        </Panel>
       )}
       <MoveDialog open={open === "move"} onClose={() => setOpen(null)} booking={booking} slots={openSlots} onDone={done} />
       <CancelDialog open={open === "cancel"} onClose={() => setOpen(null)} booking={booking} onDone={done} />

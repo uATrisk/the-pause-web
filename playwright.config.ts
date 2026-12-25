@@ -11,7 +11,7 @@ export default defineConfig({
   retries: 0,
   reporter: "list",
   // Room for a database that is far away or has just woken up.
-  timeout: 90_000,
+  timeout: 120_000,
   expect: { timeout: 15_000 },
   use: {
     baseURL,

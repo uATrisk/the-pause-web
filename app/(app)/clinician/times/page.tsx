@@ -18,7 +18,7 @@ export default async function MyTimesPage({ searchParams }: PageProps<"/clinicia
   return (
     <>
       <PageHeading wide title="My times" />
-      <div className={`${wide} pb-10 sm:pt-3`}>
+      <div className={wide}>
         <RefreshOnReturn />
         <Availability
           one own path="/clinician/times" week={week} today={today} now={new Date().toISOString()} onlineEnabled={onlineEnabled} slots={slots}

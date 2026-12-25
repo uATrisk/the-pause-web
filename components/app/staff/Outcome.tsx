@@ -37,8 +37,8 @@ export function Outcome({ bookingId, status, startsAt, now, record, onSaved }: {
 
   if (!started || !["confirmed", "completed", "no_show"].includes(current)) return null;
   return (
-    <section aria-labelledby="outcome" className="min-w-0 rounded-2xl border border-line bg-white px-5 pt-4 pb-5">
-      <h2 id="outcome" className="mb-2 text-[1.35rem] leading-tight">What happened?</h2>
+    <section aria-labelledby="outcome" className="desk-part">
+      <h2 id="outcome" className="mb-2 text-[1.6rem] leading-tight">What happened?</h2>
       {current !== "confirmed" && !saved && <p className="mb-3">Recorded as <strong>{STATUS[current]}</strong>.</p>}
           <div className="flex flex-wrap gap-3">
             {(["completed", "no_show"] as const).map((outcome) => (

@@ -41,9 +41,9 @@ export default async function BookingPage({ params }: PageProps<"/coordinator/bo
       <PageHeading wide title={booking.patientName} back={<BackLink href="/coordinator/bookings" name="Back to bookings">Bookings</BackLink>}>
         <span className="flex flex-wrap items-center gap-x-4"><span>{booking.reference}</span><Standing status={booking.status} /></span>
       </PageHeading>
-      <div className={`${wide} pb-10 sm:pt-3`}>
-        <div className="grid gap-5 min-[1100px]:grid-cols-[1fr_1fr] min-[1100px]:items-start">
-          <div className="grid min-w-0 gap-5">
+      <div className={wide}>
+        <div className="grid gap-x-12 gap-y-9 min-[1100px]:grid-cols-[1fr_1fr] min-[1100px]:items-start">
+          <div className="grid min-w-0 gap-9">
             <Panel id="session" title="Session" aside={<PendingLink href={`/coordinator?day=${indiaDate(booking.startsAt)}`} className={tapLink}>See this day</PendingLink>}>
               <Details
                 items={[
@@ -53,19 +53,15 @@ export default async function BookingPage({ params }: PageProps<"/coordinator/bo
                   ["Where", booking.format === "online" && booking.status === "confirmed" && booking.endsAt > now
                     ? <SoundChoice key="sound" staff bookingId={booking.id} audioOnly={booking.audioOnly} />
                     : formatPlace(booking)],
+                  [booking.topics.length + Number(booking.ownWords) > 1 ? "Topics" : "Topic", (
+                    <ul key="topics">
+                      {booking.topics.map((topic) => <li key={topic} className="break-words">{topic}</li>)}
+                      {booking.ownWords && <li className="font-normal text-muted-foreground">In their own words. Only the therapist can read them.</li>}
+                    </ul>
+                  )],
+                  ["Private questions", booking.intakeSubmitted ? "Answered" : "Not answered"],
                 ]}
               />
-              <div className="border-t py-3">
-                <h3 className="font-sans font-bold tracking-normal">{booking.topics.length > 1 ? "Topics" : "Topic"}</h3>
-                <ul className="mt-1 text-muted-foreground">
-                  {booking.topics.map((topic) => <li key={topic} className="break-words">{topic}</li>)}
-                  {booking.ownWords && <li>In their own words. Only the therapist can read them.</li>}
-                </ul>
-              </div>
-              <div className="flex flex-wrap items-baseline justify-between gap-x-6 border-t pt-3">
-                <h3 className="font-sans font-bold tracking-normal">Private questions</h3>
-                <p className="text-muted-foreground">{booking.intakeSubmitted ? "Answered" : "Not answered"}</p>
-              </div>
             </Panel>
             <Panel id="patient" title="Patient" aside={<PendingLink href={`/coordinator/patients/${booking.patientId}`} className={tapLink}>All bookings and payments</PendingLink>}>
               <Details
@@ -76,7 +72,7 @@ export default async function BookingPage({ params }: PageProps<"/coordinator/bo
               />
             </Panel>
           </div>
-          <div className="grid min-w-0 gap-5">
+          <div className="grid min-w-0 gap-9">
             <BookingActions booking={booking} openSlots={openSlots} now={now} />
             <Panel id="payment" title="Payment">
               <Details

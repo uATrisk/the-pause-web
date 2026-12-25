@@ -2,7 +2,7 @@ import "server-only";
 import { asc, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, type Db, type Tx } from "@/db";
-import { clinicSetting, therapistTopic, topic } from "@/db/schema";
+import { booking, bookingTopic, clinicSetting, therapistTopic, topic } from "@/db/schema";
 import { clinicOf, FIRST_FACTS, hoursInWords } from "@/lib/clinic";
 import { NOT_SURE, type ClinicDto, type ClinicFacts, type StaffTopicDto } from "@/lib/contracts";
 import { tidyLines, tidyList } from "@/lib/tidy";
@@ -38,12 +38,13 @@ const SECTIONS = {
     changeHours: z.number("Choose how many hours.").int("Use whole hours.").min(0, "Use 0 or more.").max(168, "Use up to 168 hours, which is 7 days."),
     maxMoves: z.number("Choose how many times.").int("Use a whole number.").min(0, "Use 0 or more.").max(10, "Use up to 10."),
   }),
+  words: z.object({ ownWords: z.boolean() }),
 } as const;
 export type ClinicSection = keyof typeof SECTIONS;
 
 const LABELS: Record<keyof ClinicFacts, string> = {
   street: "address", city: "address", state: "address", postcode: "address", mapsLink: "map link", phone: "phone number",
-  hours: "opening hours", paymentMethods: "ways to pay", changeHours: "cancel rule", maxMoves: "moves",
+  hours: "opening hours", paymentMethods: "ways to pay", changeHours: "cancel rule", maxMoves: "moves", ownWords: "own words",
 };
 
 export async function saveClinic(actorId: string, section: ClinicSection, input: unknown): Promise<ClinicDto> {
@@ -59,6 +60,7 @@ export async function saveClinic(actorId: string, section: ClinicSection, input:
       const said = changed.map((name) => {
         if (name === "changeHours") return `cancel rule from ${hoursInWords(before.changeHours)} to ${hoursInWords(data.changeHours!)}`;
         if (name === "maxMoves") return `moves from ${before.maxMoves} to ${data.maxMoves}`;
+        if (name === "ownWords") return data.ownWords ? "patients can write in their own words" : "patients can no longer write in their own words";
         return LABELS[name];
       });
       await note(tx, actorId, "settings_changed", { detail: [...new Set(said)].join(", ") });
@@ -69,9 +71,12 @@ export async function saveClinic(actorId: string, section: ClinicSection, input:
 
 // ---------- Topics ----------
 
+const isUsed = sql<boolean>`(exists (select 1 from ${booking} b where b.topic_id = ${topic.id}) or exists (select 1 from ${bookingTopic} bt where bt.topic_id = ${topic.id}))`;
+
 export async function staffTopics(): Promise<StaffTopicDto[]> {
   return getDb().select({
     slug: topic.slug, label: topic.label, hidden: topic.hidden, therapists: sql<number>`count(${therapistTopic.therapistId})::int`,
+    used: isUsed,
   }).from(topic).leftJoin(therapistTopic, eq(therapistTopic.topicId, topic.id))
     .groupBy(topic.id).orderBy(asc(topic.displayOrder), asc(topic.label));
 }
@@ -136,17 +141,31 @@ export async function hideTopic(actorId: string, slug: string, hidden: boolean) 
   });
 }
 
-/** One place up or down among the others. */
+/** For good. Only a topic that was removed first and that no booking says. */
+export async function deleteTopic(actorId: string, slug: string) {
+  return getDb().transaction(async (tx) => {
+    const row = await lockedTopic(tx, slug);
+    const [{ used }] = await tx.select({ used: isUsed }).from(topic).where(eq(topic.id, row.id));
+    if (!row.hidden || used) throw new AppError("WRONG_STATE", undefined, "Earlier bookings show this topic, so it can’t be deleted.");
+    await tx.delete(topic).where(eq(topic.id, row.id));
+    await note(tx, actorId, "topic_deleted", { detail: row.label });
+    return { deleted: true };
+  });
+}
+
+/** One place up or down among the ones that are shown. */
 export async function moveTopic(actorId: string, slug: string, by: -1 | 1) {
   return getDb().transaction(async (tx) => {
-    const all = await tx.select().from(topic).where(ne(topic.slug, NOT_SURE)).orderBy(asc(topic.displayOrder), asc(topic.label)).for("update");
+    const every = await tx.select().from(topic).where(ne(topic.slug, NOT_SURE)).orderBy(asc(topic.displayOrder), asc(topic.label)).for("update");
+    // The removed ones keep their order behind the others, so one step is always one step on the page.
+    const all = every.filter((t) => !t.hidden);
     const from = all.findIndex((t) => t.slug === slug);
     if (from < 0) throw new AppError("NOT_FOUND");
     const to = from + by;
     if (to < 0 || to >= all.length) return { moved: false };
     [all[from], all[to]] = [all[to], all[from]];
-    for (const [i, t] of all.entries()) await tx.update(topic).set({ displayOrder: i }).where(eq(topic.id, t.id));
-    await tx.update(topic).set({ displayOrder: all.length }).where(eq(topic.slug, NOT_SURE));
+    for (const [i, t] of [...all, ...every.filter((t) => t.hidden)].entries()) await tx.update(topic).set({ displayOrder: i }).where(eq(topic.id, t.id));
+    await tx.update(topic).set({ displayOrder: every.length }).where(eq(topic.slug, NOT_SURE));
     await note(tx, actorId, "topic_moved", { detail: all[to].label });
     return { moved: true };
   });
