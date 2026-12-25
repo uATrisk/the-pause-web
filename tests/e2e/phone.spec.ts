@@ -170,6 +170,192 @@ test.describe("on a phone", () => {
     await expect(page.locator(".wait")).toHaveCount(0);
   });
 
+  test("moving between the site and the profile shows the logo and tab at once, resets on Back, and quick moves stay quiet", async ({ world, browser, baseURL }) => {
+    // Block service workers here so route interception reliably holds full-document navigations (sw.js has its own test below).
+    const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+    const page = await context.newPage();
+    try {
+      const active = "rgb(34, 86, 172)";
+      const quiet = "rgb(60, 80, 100)";
+      const holdGet = async (path: string) => {
+        let release = () => {};
+        let hit = () => {};
+        const gate = new Promise<void>((done) => { release = done; });
+        const requested = new Promise<void>((done) => { hit = done; });
+        const pending: Promise<void>[] = [];
+        const handler = async (route: Parameters<Parameters<Page["route"]>[1]>[0]) => {
+          if (route.request().method() !== "GET") {
+            await route.continue();
+            return;
+          }
+          const work = (async () => {
+            hit();
+            await gate;
+            await route.continue();
+          })();
+          pending.push(work);
+          await work;
+        };
+        const pattern = (url: URL) => url.pathname === path;
+        await page.route(pattern, handler);
+        return {
+          requested,
+          async release() {
+            release();
+            await Promise.all(pending);
+            await page.unroute(pattern, handler);
+          },
+        };
+      };
+      const checkTap = async (held: { requested: Promise<void>; release: () => Promise<void> }, tappedLabel: string, previousLabel: string) => {
+        let reported: { atClick: unknown; atFrame: unknown } | null = null;
+        let onReport = () => {};
+        const gotReport = new Promise<void>((done) => { onReport = done; });
+        const listen = (msg: { text: () => string }) => {
+          if (!msg.text().startsWith("TAP_SNAP ")) return;
+          reported = JSON.parse(msg.text().slice("TAP_SNAP ".length)) as { atClick: unknown; atFrame: unknown };
+          onReport();
+        };
+        page.on("console", listen);
+        try {
+          await page.evaluate(({ tappedLabel, previousLabel }) => {
+            const snap = () => {
+              const wait = document.querySelector(".wait");
+              const links = [...document.querySelectorAll(".phone-bar a")];
+              const byLabel = (label: string) => links.find((a) => a.textContent?.trim() === label);
+              const tapped = byLabel(tappedLabel);
+              const previous = byLabel(previousLabel);
+              const box = wait ? getComputedStyle(wait) : null;
+              const img = wait?.querySelector("img") ?? null;
+              const face = img ? getComputedStyle(img) : null;
+              const tint = (el?: Element) => {
+                const path = el?.querySelector(".tint");
+                return path ? getComputedStyle(path).fill : null;
+              };
+              return {
+                waitNow: wait?.classList.contains("wait-now") ?? false,
+                opacity: box?.opacity,
+                visibility: box?.visibility,
+                animation: box?.animationName,
+                imgSrc: img?.getAttribute("src"),
+                imgVisibility: face?.visibility,
+                imgDelay: face?.animationDelay,
+                imgOpacity: face ? Number(face.opacity) : null,
+                tappedColor: tapped ? getComputedStyle(tapped).color : null,
+                tappedTint: tint(tapped),
+                previousColor: previous ? getComputedStyle(previous).color : null,
+                previousTint: tint(previous),
+                barVisible: Boolean(document.querySelector(".phone-bar")?.checkVisibility()),
+              };
+            };
+            window.addEventListener("click", () => {
+              const atClick = snap();
+              requestAnimationFrame(() => {
+                console.log("TAP_SNAP " + JSON.stringify({ atClick, atFrame: snap() }));
+              });
+            }, { once: true });
+          }, { tappedLabel, previousLabel });
+          await bar(page).getByRole("link", { name: tappedLabel }).click();
+          await Promise.all([gotReport, held.requested]);
+          for (const phase of [reported!.atClick, reported!.atFrame]) {
+            expect(phase).toMatchObject({
+              waitNow: true,
+              opacity: "1",
+              visibility: "visible",
+              animation: "none",
+              imgSrc: "/brand/logo-colour.svg",
+              imgVisibility: "visible",
+              imgDelay: "0s",
+              tappedColor: active,
+              tappedTint: "rgb(127, 178, 255)",
+              previousColor: quiet,
+              previousTint: "rgb(255, 254, 250)",
+              barVisible: true,
+            });
+            expect((phase as { imgOpacity: number }).imgOpacity).toBeGreaterThanOrEqual(0.9);
+          }
+          // Playwright locator checks wait for in-flight navigations, so capture the painted state before navigation finishes above.
+          expect(new URL(page.url()).pathname).toBe(previousLabel === "Services" ? "/services" : "/account");
+        } finally {
+          page.off("console", listen);
+        }
+      };
+
+      await world.logIn(context, await world.patient("Meera Example"), baseURL!);
+      await page.goto("/services");
+      await expect(bar(page).getByRole("link", { name: "Profile" })).toBeVisible();
+
+      // Quick move inside the public site: Services -> Our team never visibly shows the logo.
+      await page.evaluate(() => {
+        const state = { shown: false };
+        (window as Window & { __waitCheck?: typeof state }).__waitCheck = state;
+        const check = () => {
+          const el = document.querySelector(".wait");
+          if (el) {
+            const style = getComputedStyle(el);
+            if (el.classList.contains("wait-now") || (style.visibility !== "hidden" && Number(style.opacity) > 0)) {
+              state.shown = true;
+            }
+          }
+        };
+        new MutationObserver(check).observe(document.body, { childList: true, subtree: true, attributes: true });
+        const tick = () => {
+          check();
+          if (location.pathname !== "/team") requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+      await bar(page).getByRole("link", { name: "Our team" }).click();
+      await expect(page).toHaveURL(/\/team$/);
+      await expect(page.locator(".wait")).toHaveCount(0);
+      expect(await page.evaluate(() => (window as Window & { __waitCheck?: { shown: boolean } }).__waitCheck?.shown)).toBe(false);
+
+      // Back to Services, then Services -> Profile (cross-document, held back).
+      await bar(page).getByRole("link", { name: "Services" }).click();
+      await expect(page).toHaveURL(/\/services$/);
+      const account = await holdGet("/account");
+      try {
+        await checkTap(account, "Profile", "Services");
+      } finally {
+        await account.release();
+      }
+      await expect(page).toHaveURL(/\/account$/);
+      await expect(page.locator(".wait")).toHaveCount(0);
+
+      // Back to Services: no logo and Services is coloured again.
+      await page.goBack();
+      await expect(page).toHaveURL(/\/services$/);
+      await expect(page.locator(".wait")).toHaveCount(0);
+      await expect(bar(page)).not.toHaveAttribute("data-leaving");
+      await expect(bar(page).locator("[data-tapped]")).toHaveCount(0);
+      await expect(bar(page).getByRole("link", { name: "Services" })).toHaveAttribute("aria-current", "page");
+      expect(await bar(page).getByRole("link", { name: "Services" }).evaluate((e) => getComputedStyle(e).color)).toBe(active);
+      expect(await bar(page).getByRole("link", { name: "Profile" }).evaluate((e) => getComputedStyle(e).color)).toBe(quiet);
+
+      // Profile -> Home (cross-document, held back), then Back to Profile.
+      await page.goto("/account");
+      await expect(bar(page).getByRole("link", { name: "Profile" })).toHaveAttribute("aria-current", "page");
+      const home = await holdGet("/");
+      try {
+        await checkTap(home, "Home", "Profile");
+      } finally {
+        await home.release();
+      }
+      await expect(page).toHaveURL(/\/$/);
+      await expect(page.locator(".wait")).toHaveCount(0);
+      await page.goBack();
+      await expect(page).toHaveURL(/\/account$/);
+      await expect(page.locator(".wait")).toHaveCount(0);
+      await expect(bar(page)).not.toHaveAttribute("data-leaving");
+      await expect(bar(page).locator("[data-tapped]")).toHaveCount(0);
+      await expect(bar(page).getByRole("link", { name: "Profile" })).toHaveAttribute("aria-current", "page");
+      expect(await bar(page).getByRole("link", { name: "Profile" }).evaluate((e) => getComputedStyle(e).color)).toBe(active);
+      expect(await bar(page).getByRole("link", { name: "Home" }).evaluate((e) => getComputedStyle(e).color)).toBe(quiet);
+    } finally {
+      await context.close();
+    }
+  });
+
   test("the box for the login code is still there after the phone unloads the page", async ({ page, world }) => {
     await page.goto("/login");
     await page.getByLabel("Email").fill(world.email("away"));

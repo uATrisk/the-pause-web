@@ -41,12 +41,27 @@ export function PhoneBar({ place, member }: {
   }, []);
 
   function leave(event: MouseEvent, href: string) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    if (leaving) {
+      event.preventDefault();
+      return;
+    }
     setLeaving(href);
   }
 
   return (
-    <nav ref={bar} className="phone-bar phone-bar-visitor" aria-label="Quick links" data-leaving={leaving ? "" : undefined}>
+    <nav
+      ref={bar}
+      className="phone-bar phone-bar-visitor"
+      aria-label="Quick links"
+      data-leaving={leaving ? "" : undefined}
+      onClickCapture={(event) => {
+        if (leaving) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }}
+    >
       <ul>
         {TABS.filter((tab) => member === undefined || !tab.only || (tab.only === "member") === member).map((tab) => {
           const { href, label, icon, only, under } = tab;

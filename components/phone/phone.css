@@ -28,6 +28,7 @@ html[data-member] .phone-bar [data-only=guest],html:not([data-member]) .phone-ba
   .phone-bar :is(a,button):is([data-open],[data-tapped]) .tint,.phone-bar :is(a,button):has(.app-asked) .tint{fill:#7fb2ff}
   .phone-bar:is([data-leaving],:has(.app-asked)) a[data-open]:not([data-tapped],:has(.app-asked)){color:#3c5064}
   .phone-bar:is([data-leaving],:has(.app-asked)) a[data-open]:not([data-tapped],:has(.app-asked)) .tint{fill:#fffefa}
+  .phone-bar[data-leaving] :is(a,button),.phone-bar[data-leaving] .tint{transition:none}
   .phone-bar .app-asked{display:none}
   .phone-bar a{opacity:1!important}
   /* The bar holds the main places, so the top keeps only the logo and the profile icon. A page without the bar keeps its menu. */
@@ -47,6 +48,8 @@ html[data-member] .phone-bar [data-only=guest],html:not([data-member]) .phone-ba
 /* When the next page takes longer than a moment: the logo, gently moving. Until it shows, it can't be in the way of a tap. */
 .wait{position:fixed;inset:0;z-index:24;display:flex;align-items:center;justify-content:center;padding-bottom:12vh;background:#f7f3eb url(/home/paper-cream.webp);background-size:512px;animation:wait-in .2s ease .4s both}
 .wait img{width:min(38vw,168px);height:auto;animation:wait-breathe 1.7s ease-in-out .4s infinite alternate}
+.wait.wait-now{animation:none}
+.wait.wait-now img{animation:wait-breathe 1.7s ease-in-out infinite alternate-reverse}
 body:has(.desk) .wait{background:#fff}
 body:has(.desk) .wait img{width:132px}
 @keyframes wait-in{from{opacity:0;visibility:hidden}}

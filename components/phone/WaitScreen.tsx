@@ -18,8 +18,9 @@ export function WaitScreen() {
   }, []);
 
   if (place === null) return null;
+  const { now, ...style } = place;
   return (
-    <div className="wait" style={place} aria-hidden="true">
+    <div className={now ? "wait wait-now" : "wait"} style={style} aria-hidden="true">
       {/* The file is already here: it is the logo of every page. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/brand/logo-colour.svg" alt="" width="1010" height="204" />

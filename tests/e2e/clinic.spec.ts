@@ -289,7 +289,8 @@ test("a finger that slips a little still opens the page, once", async ({ world, 
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
   const client = await phone.newCDPSession(page);
   let opened = 0;
-  page.on("framenavigated", (frame) => { if (frame === page.mainFrame()) opened++; });
+  // Count actual document navigations (Next.js calls history.replaceState on hydration, which also fires framenavigated).
+  page.on("request", (req) => { if (req.isNavigationRequest() && req.frame() === page.mainFrame()) opened++; });
   const touch = (type: "touchStart" | "touchMove" | "touchEnd", dx = 0) =>
     client.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: x + dx, y }] });
   // A long slide is not a tap.
@@ -302,6 +303,7 @@ test("a finger that slips a little still opens the page, once", async ({ world, 
   await touch("touchMove", 17);
   await touch("touchEnd");
   await expect(page).toHaveURL("/");
+  await page.waitForTimeout(400);
   expect(opened).toBe(1);
   await phone.close();
 });
