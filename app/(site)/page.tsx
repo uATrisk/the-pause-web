@@ -118,7 +118,7 @@ export default async function HomePage() {
                 <br /> your mind?
               </h2>
               <p>
-                Pick the one that sounds like you. We’ve written a first line to help you begin.
+                You don’t have to find the perfect words. Sometimes, it helps to start with something that feels familiar.
               </p>
               <img
                 className="conversation"
