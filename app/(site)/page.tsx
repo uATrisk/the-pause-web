@@ -45,7 +45,8 @@ export default async function HomePage() {
                   <FeelHeardWriting />
                 </h1>
                 <p>
-                  Therapy for the loud thoughts, the quiet ones, and the ones you haven’t told anyone yet.
+                  For the loud thoughts, the&nbsp;quiet&nbsp;ones, and everything in between.
+                  <b>Making space for mental health.</b>
                 </p>
                 <div className="actions">
                   <BookButton className="solid">
