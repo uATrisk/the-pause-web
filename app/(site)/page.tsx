@@ -58,7 +58,7 @@ export default async function HomePage() {
                     <span>
                       <i className="mark" aria-hidden="true" />
                     </span>
-                    Take a minute
+                    <b>Take a minute</b>
                   </button>
                 </div>
               </div>

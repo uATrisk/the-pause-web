@@ -290,8 +290,9 @@ h1{font:400 clamp(3rem,6.98vw,116px)/.99 Fraunces,Georgia,serif;letter-spacing:-
 .actions{margin-top:clamp(27px,2.55vw,45px);gap:clamp(22px,2.2vw,42px)}
 .solid,.minute{min-height:55px;padding:.95em 1.65em;font-size:clamp(1rem,1.16vw,1.3rem)}
 .minute{padding:0}
-.minute span{display:grid;place-items:center;width:2.15em;height:2.15em;border:1.35px solid;border-radius:100%;transition:background .18s ease,color .18s ease}
-.minute .mark{font-size:.84em}
+.minute span{display:grid;place-items:center;width:2.75em;height:2.75em;border:1.35px solid;border-radius:100%;transition:background .18s ease,color .18s ease}
+.minute .mark{font-size:1.05em}
+.minute b{font-size:1.14em;font-weight:inherit}
 .gallery{width:100%;aspect-ratio:1.28;position:relative;isolation:isolate;container-type:inline-size}
 .print{position:absolute;display:block;cursor:zoom-in;transform:rotate(var(--a));background:#fffaf0;box-shadow:0 1px 2px #3124153d,1px 5px 7px #2f424a2a,4px 16px 21px -7px #25456347;transition:transform .18s var(--ease),box-shadow .18s ease}
 .print img{display:block;width:100%;height:100%;object-fit:cover}
