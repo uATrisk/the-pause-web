@@ -18,9 +18,14 @@ export const faqs: Faq[] = [
     action: { kind: "book", label: "Book a session" },
   },
   {
+    question: "What happens in my first session?",
+    answer:
+      "It’s a chance to get to know your therapist and talk about what brings you here, at your own pace. They may ask questions to understand your experiences, talk about your goals and explain how therapy works. The first session doesn’t have to solve everything. It’s a place to begin.",
+  },
+  {
     question: "What if I don’t know what to say?",
     answer:
-      "“I’m not sure where to start” is a perfectly good first sentence. Bring a question, a note on your phone, or just how today went.",
+      "You don’t need a prepared explanation. Start with whatever has been on your mind, even if it feels unclear. Your therapist will guide the conversation with questions and give you time.",
     sketch: "registration",
   },
   ...(BOOKING_OPEN && ONLINE_OPEN
@@ -39,12 +44,14 @@ export const faqs: Faq[] = [
           answer:
             "Yes. Open the session in “My profile”. It shows until when you can change or cancel it yourself. After that, call the clinic.",
         },
-        {
-          question: "Can I see a different therapist next time?",
-          answer: "Yes. You choose the therapist each time you book.",
-        },
       ]
     : []),
+  {
+    question: "What if I don’t feel comfortable with my therapist?",
+    answer:
+      "Feeling comfortable matters, and it can take a little time. If another professional may suit you better, you can ask the clinic for a change, subject to who is available and suitable.",
+    action: { kind: "contact", label: "Contact the clinic" },
+  },
   {
     question: "What does a session cost?",
     answer: BOOKING_OPEN
