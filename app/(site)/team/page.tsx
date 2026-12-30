@@ -28,6 +28,7 @@ function ToBeConfirmed() {
 
 export default async function TeamPage() {
   const { team } = await getSiteContent();
+  const placeholdersOnly = team.every(isPlaceholder);
   return (
     <>
       <StructuredData page="team" />
@@ -39,11 +40,16 @@ export default async function TeamPage() {
         <section className="sp-intro sp-intro-team sp-scene">
           <div className="wrap">
             <h1>Who you’ll talk to</h1>
-            <p className="sp-intro-lead">A few lines about each therapist. Go with the one you’d feel at ease with.</p>
+            <p className="sp-intro-lead">
+              {placeholdersOnly
+                ? "Our therapists’ profiles are on the way. Call or message the clinic and we’ll tell you who you can see."
+                : "A few lines about each therapist. Go with the one you’d feel at ease with."}
+            </p>
           </div>
           <Scene name="walk" first />
         </section>
 
+        {!placeholdersOnly && (
         <section className="sp-team-section" aria-label="Therapists">
           <div className="wrap sp-cards sp-deck">
             {team.map((member, index) => (
@@ -184,6 +190,7 @@ export default async function TeamPage() {
             ))}
           </div>
         </section>
+        )}
 
         <section className="sp-closing sp-scene sp-scene-end">
           <div className="wrap sp-closing-inner">
