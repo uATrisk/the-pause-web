@@ -23,6 +23,9 @@ const REST_PHRASES = [
   "That was your minute. Take it with you.",
 ] as const;
 
+const REST_OPENING = "The world can wait a minute.";
+const OPENING_SECONDS = 5;
+
 type IdleCallbackWindow = Window & {
   requestIdleCallback?: (
     callback: () => void,
@@ -51,7 +54,7 @@ export function HomeExperience({ children }: HomeExperienceProps) {
   const [soundLabel, setSoundLabel] = useState("Sound off");
   const [isResting, setIsResting] = useState(false);
   const [timerText, setTimerText] = useState("1:00");
-  const [phrase, setPhrase] = useState<string>(REST_PHRASES[0]);
+  const [phrase, setPhrase] = useState<string>(REST_OPENING);
   const [finishLabel, setFinishLabel] = useState("End early");
 
   const natureRef = useRef<NatureSoundController | null>(null);
@@ -129,7 +132,11 @@ export function HomeExperience({ children }: HomeExperienceProps) {
       progressRef.current.style.strokeDashoffset = String(1 - seconds / 60);
     }
     const phase = Math.floor((60 - seconds) / 12);
-    setPhrase(REST_PHRASES[Math.min(phase, REST_PHRASES.length - 1)]);
+    setPhrase(
+      60 - seconds < OPENING_SECONDS
+        ? REST_OPENING
+        : REST_PHRASES[Math.min(phase, REST_PHRASES.length - 1)]
+    );
     if (seconds === 0) {
       if (intervalRef.current !== null) {
         clearInterval(intervalRef.current);
@@ -442,8 +449,8 @@ export function HomeExperience({ children }: HomeExperienceProps) {
         aria-labelledby="rest-label"
         hidden={!isResting}
       >
-        <h2 id="rest-label" className="sr-only">
-          One quiet minute
+        <h2 id="rest-label" className="rest-name">
+          One Quiet Minute · The Pause
         </h2>
         <div className="dial">
           <svg viewBox="0 0 204 204" aria-hidden="true">
@@ -460,7 +467,10 @@ export function HomeExperience({ children }: HomeExperienceProps) {
           <i className="mark" aria-hidden="true" />
           <span role="timer">{timerText}</span>
         </div>
-        <p aria-live="polite">{phrase}</p>
+        <p aria-live="polite">
+          {phrase}
+          {phrase === REST_OPENING && <span>Take a breath. Listen. Be here.</span>}
+        </p>
         <button id="finish" ref={finishRef} type="button" onClick={endRest}>
           {finishLabel}
         </button>
