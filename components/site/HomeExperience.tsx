@@ -15,11 +15,11 @@ const SCENE_ITEMS = [
 ] as const;
 
 const REST_PHRASES = [
-  "Put the day down for a minute.",
-  "Find the furthest thing you can see.",
-  "Let your shoulders drop.",
-  "What’s the quietest thing you can hear?",
-  "These last few seconds are all yours.",
+  "Notice three things around you.",
+  "What can you hear right now?",
+  "What would you say to yourself if you were being a little kinder?",
+  "Is there something you can allow yourself not to solve right now?",
+  "Notice where your body is supported.",
   "That was your minute. Take it with you.",
 ] as const;
 
