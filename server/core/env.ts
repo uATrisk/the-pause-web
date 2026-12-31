@@ -1,6 +1,6 @@
 import "server-only";
 
-const onVercel = () => Boolean(process.env.VERCEL);
+const isHosted = () => Boolean(process.env.VERCEL) || process.env.HOSTED === "true";
 
 export function appUrl() {
   const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
@@ -38,7 +38,7 @@ export function paymentConfig(): PaymentConfig {
   }
   if (process.env.PAYMENTS_MODE === "mock") {
     // Pretend payments confirm bookings for free, so never on a public site.
-    if (onVercel()) throw new Error("PAYMENTS_MODE=mock is only for a local computer.");
+    if (isHosted()) throw new Error("PAYMENTS_MODE=mock is only for a local computer.");
     return { mode: "mock" };
   }
   const keyId = process.env.RAZORPAY_KEY_ID;
@@ -62,7 +62,7 @@ export function emailReachesEveryone() {
 export function emailConfig(): EmailConfig {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
-    if (onVercel()) throw new Error("RESEND_API_KEY is missing.");
+    if (isHosted()) throw new Error("RESEND_API_KEY is missing.");
     return { mode: "console" };
   }
   return { mode: "resend", apiKey, from: process.env.EMAIL_FROM || "The Pause <onboarding@resend.dev>" };

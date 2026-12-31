@@ -54,3 +54,7 @@ Two values are fixed when the site is built, so rebuild after changing them:
 - `NEXT_PUBLIC_ONLINE_OPEN=true` makes Services and Fees say sessions are also online. `ONLINE_BOOKING_ENABLED=true` is what lets people book online sessions.
 
 `PAYMENTS_MODE=demo` is for an online test site: payments are pretend and every booking screen says so. It refuses to run with `PAYMENTS_LIVE=true` or `SITE_INDEXABLE=true`. Remove it once the clinic's Razorpay keys are in place.
+
+## Hosting on Netlify
+
+Netlify does not set `VERCEL`, so set `HOSTED=true` and `BETTER_AUTH_URL` to the live site address in its environment settings. Never set `PAYMENTS_MODE=mock` there (the app refuses it when `HOSTED=true`). `vercel.json` is not used on Netlify, so the daily job (`/api/cron/daily`) is not yet scheduled there.

@@ -14,7 +14,7 @@ const holder = vi.hoisted(() => ({ db: undefined as unknown }));
 vi.mock("@/db", () => ({ getDb: () => holder.db }));
 
 import * as bookings from "@/server/core/bookings";
-import { bookingEmail, sendQueuedEmails } from "@/server/core/email";
+import { bookingEmail, sendLoginCode, sendQueuedEmails } from "@/server/core/email";
 import { toFailure } from "@/server/core/errors";
 import { withinLimit } from "@/server/core/limits";
 import { confirmPayment, processRefunds, reconcilePayments, settle } from "@/server/core/payments";
@@ -49,6 +49,7 @@ beforeEach(async () => {
   vi.stubEnv("ONLINE_BOOKING_ENABLED", "true");
   vi.stubEnv("RESEND_API_KEY", "");
   vi.stubEnv("VERCEL", "");
+  vi.stubEnv("HOSTED", "");
   vi.spyOn(console, "info").mockImplementation(() => undefined);
   await db.execute(sql`truncate "user", therapist, topic, usage_counter cascade`);
   await db.insert(user).values([
@@ -537,6 +538,14 @@ describe("Razorpay", () => {
     await expect(bookings.startBooking(ann, details(slotId))).rejects.toThrow("local computer");
   });
 
+  it("refuses pretend payments when HOSTED=true and VERCEL is not set", async () => {
+    const slotId = await addSlot(48);
+    vi.stubEnv("VERCEL", "");
+    vi.stubEnv("HOSTED", "true");
+    vi.stubEnv("PAYMENTS_MODE", "mock");
+    await expect(bookings.startBooking(ann, details(slotId))).rejects.toThrow("local computer");
+  });
+
   it("allows demo payments on Vercel, but never on a real site", async () => {
     const slotId = await addSlot(48);
     vi.stubEnv("PAYMENTS_MODE", "demo");
@@ -551,6 +560,13 @@ describe("Razorpay", () => {
 });
 
 describe("emails, reminders and limits", () => {
+  it("refuses a missing RESEND_API_KEY when HOSTED=true and VERCEL is not set", async () => {
+    vi.stubEnv("VERCEL", "");
+    vi.stubEnv("HOSTED", "true");
+    vi.stubEnv("RESEND_API_KEY", "");
+    await expect(sendLoginCode(ann.email, "123456")).rejects.toThrow("RESEND_API_KEY is missing.");
+  });
+
   it("sends once, and retries a failure later", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     await booked(await addSlot(48));
